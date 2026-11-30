@@ -6,7 +6,8 @@ const external = Object.keys(pkg.dependencies ?? {});
 
 export default defineConfig({
   entry: ["src/index.ts"],
-  minify: false,
+  minify: true,
+  keepNames: true,
   splitting: false,
   sourcemap: false,
   external,
