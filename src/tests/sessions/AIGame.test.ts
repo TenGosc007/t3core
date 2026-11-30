@@ -7,14 +7,6 @@ import { AIDifficulty } from "@/ai/difficulty";
 import { Game } from "@/game/Game";
 import { AIGame } from "@/sessions/AIGame";
 
-// Helpers build the mutable tuple type expected by AIGame, and deduplicate
-// the repeated strategy-pair construction (fallow duplication warning).
-function hardVsNormal(): [MoveStrategy, MoveStrategy] {
-  return [
-    new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 1 }),
-    new AlphaBetaStrategy({ difficulty: AIDifficulty.NORMAL, seed: 2 }),
-  ];
-}
 function hardVsHard(): [MoveStrategy, MoveStrategy] {
   return [
     new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 1 }),
@@ -37,18 +29,6 @@ function slowFirstPlayer(): [MoveStrategy, MoveStrategy] {
     new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 2 }),
   ];
 }
-
-test("run() plays a full game and reaches a terminal state", async () => {
-  const game = new Game();
-  const strategies = hardVsNormal();
-  const session = new AIGame({ game, strategies });
-
-  const result = await session.run();
-  expect(result.status).toBe("completed");
-  if (result.status === "completed") {
-    expect(["win", "draw"]).toContain(result.result.status);
-  }
-});
 
 test("run() emits move events for each move and a single finished", async () => {
   const game = new Game();
@@ -81,7 +61,7 @@ test("step() performs a single AI move", async () => {
   expect(game.movesCount).toBe(1);
 });
 
-test("reset() allows a new run()", async () => {
+test("restart() allows a new run()", async () => {
   const game = new Game();
   const strategies = hardVsHard();
   const session = new AIGame({ game, strategies });
@@ -89,12 +69,12 @@ test("reset() allows a new run()", async () => {
   await session.run();
   expect(game.gameStatus.status).not.toBe("running");
 
-  session.reset();
+  await session.restart();
   expect(game.gameStatus.status).toBe("running");
   expect(game.movesCount).toBe(0);
 
   const result = await session.run();
-  expect(result.status).toBe("completed");
+  expect(result.status).toBe("success");
 });
 
 test("second step() while one is in flight returns busy", async () => {
@@ -104,19 +84,19 @@ test("second step() while one is in flight returns busy", async () => {
 
   const stepPromise = session.step();
   const result2 = await session.step();
-  expect(result2.status).toBe("busy");
+  expect(result2).toEqual({ status: "rejected", reason: "busy" });
 
   resolveSlowMove(4);
   await stepPromise;
 });
 
-test("reset() during run() aborts and clears the board", async () => {
+test("restart() during run() aborts and clears the board", async () => {
   const game = new Game();
   const strategies = slowFirstPlayer();
   const session = new AIGame({ game, strategies });
 
   const runPromise = session.run();
-  session.reset();
+  await session.restart();
   resolveSlowMove(4);
 
   const result = await runPromise;

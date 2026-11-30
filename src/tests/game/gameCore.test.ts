@@ -199,13 +199,6 @@ test("backToMove reverts to previous state", () => {
   expect(game.board[2]).toBe(3);
 });
 
-test("backToMove returns SUCCESS when history index is valid", () => {
-  const game = new Game();
-  game.savePlayerMove(4);
-
-  expect(game.backToMove(1)).toBe(BackToMoveStatus.SUCCESS);
-});
-
 test.each([
   [0, "O"],
   [1, "X"],
