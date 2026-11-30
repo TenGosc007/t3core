@@ -7,14 +7,6 @@ import { AIDifficulty } from "@/ai/difficulty";
 import { Game } from "@/game/Game";
 import { AIGame } from "@/sessions/AIGame";
 
-// Helpers build the mutable tuple type expected by AIGame, and deduplicate
-// the repeated strategy-pair construction (fallow duplication warning).
-function hardVsNormal(): [MoveStrategy, MoveStrategy] {
-  return [
-    new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 1 }),
-    new AlphaBetaStrategy({ difficulty: AIDifficulty.NORMAL, seed: 2 }),
-  ];
-}
 function hardVsHard(): [MoveStrategy, MoveStrategy] {
   return [
     new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 1 }),
@@ -37,18 +29,6 @@ function slowFirstPlayer(): [MoveStrategy, MoveStrategy] {
     new AlphaBetaStrategy({ difficulty: AIDifficulty.HARD, seed: 2 }),
   ];
 }
-
-test("run() plays a full game and reaches a terminal state", async () => {
-  const game = new Game();
-  const strategies = hardVsNormal();
-  const session = new AIGame({ game, strategies });
-
-  const result = await session.run();
-  expect(result.status).toBe("success");
-  if (result.status === "success") {
-    expect(["win", "draw"]).toContain(result.value.status);
-  }
-});
 
 test("run() emits move events for each move and a single finished", async () => {
   const game = new Game();

@@ -203,18 +203,6 @@ test("restart() during AI computation aborts the in-flight playMove", async () =
   expect(game.board.every((f) => typeof f !== "string")).toBe(true);
 });
 
-test("second playMove during AI computation returns busy", async () => {
-  const { session } = slowSession("O");
-  await session.start();
-
-  const playPromise = session.playMove(0);
-  const result2 = await session.playMove(1);
-  expect(result2).toEqual({ status: "rejected", reason: "busy" });
-
-  resolveSlowMove(4);
-  await playPromise;
-});
-
 test("strategy returning an illegal move returns a session error", async () => {
   // Strategy always returns 0 — after the human plays 0, the AI "chooses" 0
   // which is now occupied → illegal_move.

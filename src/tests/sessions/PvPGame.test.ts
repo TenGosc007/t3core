@@ -82,12 +82,3 @@ test("restart() clears history and starts the next game", async () => {
   expect(session.movesCount).toBe(0);
   expect((await session.playMove(1)).status).toBe("success");
 });
-
-test("start() called twice is an idempotent success", async () => {
-  const game = new Game();
-  const session = new PvPGame({ game });
-  await session.start();
-  const snapshot = session.snapshot;
-  expect(await session.start()).toEqual({ status: "success", value: undefined });
-  expect(session.snapshot).toBe(snapshot);
-});

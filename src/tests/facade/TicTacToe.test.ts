@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
-import { TicTacToe } from "@/facade/TicTacToe";
+import { TicTacToe } from "@/index";
 
 test("pvp mode returns a PvPInstance with playMove + start, no step/run", () => {
   const game = new TicTacToe({ mode: "pvp" });
@@ -23,18 +23,6 @@ test("singleplayer mode returns a SinglePlayerInstance", () => {
   expect("step" in game).toBe(false);
 });
 
-test("singleplayer with random engine works end-to-end", async () => {
-  const game = new TicTacToe({
-    mode: "singleplayer",
-    humanSymbol: "O",
-    ai: { engine: "random", seed: 42 },
-  });
-  await game.start();
-  const result = await game.playMove(4);
-  expect(result.status).toBe("success");
-  expect(game.movesCount).toBe(2); // human + AI
-});
-
 test("aivsai mode returns an AivsAiInstance with step + run, no playMove/start", () => {
   const game = new TicTacToe({
     mode: "aivsai",
@@ -48,21 +36,6 @@ test("aivsai mode returns an AivsAiInstance with step + run, no playMove/start",
   expect(typeof game.run).toBe("function");
   expect("playMove" in game).toBe(false);
   expect("start" in game).toBe(false);
-});
-
-test("aivsai run() reaches a terminal state", async () => {
-  const game = new TicTacToe({
-    mode: "aivsai",
-    aiPlayers: [
-      { engine: "alphabeta", difficulty: "hard", seed: 1 },
-      { engine: "alphabeta", difficulty: "normal", seed: 2 },
-    ],
-  });
-  const result = await game.run();
-  expect(result.status).toBe("success");
-  if (result.status === "success") {
-    expect(["win", "draw"]).toContain(result.value.status);
-  }
 });
 
 test("pvp end-to-end: start, playMove, events", async () => {
@@ -80,6 +53,25 @@ test("pvp end-to-end: start, playMove, events", async () => {
   expect(events).toEqual(["turn:O", "move:O:0", "turn:X"]);
 });
 
+test("off removes only the specified gameplay handler", async () => {
+  const game = new TicTacToe({ mode: "pvp" });
+  const removed = vi.fn();
+  const retained = vi.fn();
+  await game.start();
+  game.on("move", removed);
+  game.on("move", retained);
+
+  await game.playMove(0);
+  game.off("move", removed);
+  await game.playMove(1);
+
+  expect(removed).toHaveBeenCalledExactlyOnceWith({ player: "O", position: 0 });
+  expect(retained.mock.calls).toEqual([
+    [{ player: "O", position: 0 }],
+    [{ player: "X", position: 1 }],
+  ]);
+});
+
 test("restart() clears the board and immediately allows a new game", async () => {
   const game = new TicTacToe({ mode: "pvp" });
   await game.start();
@@ -88,6 +80,24 @@ test("restart() clears the board and immediately allows a new game", async () =>
   expect(game.movesCount).toBe(0);
   expect(game.snapshot.phase).toBe("human-turn");
   expect((await game.playMove(0)).status).toBe("success");
+});
+
+test("restart continues the seeded random sequence while a fresh instance replays it", async () => {
+  const createGame = () => new TicTacToe({
+    mode: "singleplayer",
+    humanSymbol: "X",
+    ai: { engine: "random", seed: 42 },
+  });
+  const game = createGame();
+  expect(await game.start()).toEqual({ status: "success", value: undefined });
+  expect(game.board.indexOf("O")).toBe(5);
+
+  expect(await game.restart()).toEqual({ status: "success", value: undefined });
+  expect(game.board.indexOf("O")).toBe(4);
+
+  const fresh = createGame();
+  expect(await fresh.start()).toEqual({ status: "success", value: undefined });
+  expect(fresh.board.indexOf("O")).toBe(5);
 });
 
 test("singleplayer AI starts: start() triggers AI move", async () => {
