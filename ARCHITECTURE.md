@@ -267,9 +267,10 @@ A ready-state publication releases its lock before notifying, but the operation
 keeps delivering its `move`/`turn` events until its own `finally`. A
 `start`/`playMove`/`step`/`run` requested during that delivery is accepted and
 deferred until the events are delivered; it then validates the current state.
-If restart, stop, undo or dispose intervenes before the deferred action resumes
-(checked in its own continuation), it reports `aborted`. Those four actions still cancel immediately. Human moves are also
-validated before claiming an operation, so a rejected move never supersedes one.
+If restart, stop, a valid undo or disposal invalidates the operation before the
+deferred action resumes, the deferred action checks its generation and reports
+`aborted`. Invalidation happens immediately. Human moves are validated before
+claiming an operation, so a rejected move never supersedes one.
 
 [`getUndoTarget`](src/sessions/state/getUndoTarget.ts) finds the previous decision
 using the current number of plies and fixed alternating O/X turns. PvP/AI-vs-AI

@@ -96,9 +96,10 @@ supersedes the remaining notification delivery for the old snapshot. A move,
 step, run or start requested from a ready-state callback waits until the old
 operation has delivered its `move`/`turn` events. The deferred action then
 validates the current state and returns its own result: `success`, `rejected`,
-`error` or `aborted`. Restart, stop, undo or dispose before the deferred action
-resumes aborts it. Only the owning operation releases its lock. Restart also
-invalidates late AI results and rejections.
+`error` or `aborted`. If restart, stop, a valid undo or disposal invalidates the
+operation before the deferred action resumes, the deferred action returns
+`aborted`. Only the owning operation releases its lock. Restart also invalidates
+late AI results and rejections.
 
 Application callback exceptions propagate without rollback. If a callback
 interrupts an AI turn before completion, the session publishes `paused` instead
@@ -127,8 +128,8 @@ is a successful no-op; it cannot clear a failure and bypass error recovery.
 before the last human decision, including any subsequent AI reply. A lone AI
 opening is preserved. A valid undo cancels pending work and clears error state.
 It restores a human turn or `ai-ready`, preserves an existing pause, and does
-not emit new-move/turn events or start AI. No history means a `no_history`
-refusal without cancelling the current calculation.
+not emit new-move/turn events or start AI. A `no_history` refusal leaves pending
+work in place, including any deferred action.
 
 `dispose()` cancels work, publishes one final frozen `disposed` snapshot,
 removes subscriptions and gameplay listeners, and permanently closes the session.
