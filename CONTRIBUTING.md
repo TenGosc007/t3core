@@ -53,10 +53,24 @@ the use case, proposed API, alternatives, and compatibility concerns.
 The [pull request template](.github/PULL_REQUEST_TEMPLATE.md) covers user
 impact, compatibility and migration, verification results, and documentation
 updates. Mark checks you ran and explain skipped ones; use a Conventional
-Commit PR title as described below. In Claude Code, the
-[`/pr-description`](.claude/skills/pr-description/SKILL.md) skill drafts the
-title and an English description from this template for the current branch
-as Markdown to copy into GitHub (`/pr-description [base] [--run-checks]`).
+Commit PR title as described below.
+
+## Project skills
+
+| Skill | Use it to |
+| --- | --- |
+| [`t3core-api-review`](.agents/skills/t3core-api-review/SKILL.md) | Review changes to the public API, behavior contracts, or npm package. |
+| [`t3core-session-regression`](.agents/skills/t3core-session-regression/SKILL.md) | Reproduce or test session lifecycle, cancellation, and notification bugs. |
+| [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+
+In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
+Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
+use `$pr-description main --run-checks` or `/pr-description main --run-checks`.
+Without `--run-checks`, the skill validates the title but skips project
+verification. It drafts text only and does not open a PR.
+
+Edit workflow instructions in `.agents/skills`; the `.claude/skills` entries
+delegate to those same files.
 
 ## Local Git checks and commit messages
 
