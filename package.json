@@ -1,6 +1,6 @@
 {
   "name": "t3core",
-  "version": "1.6.0",
+  "version": "2.0.0-canary.1",
   "description": "Reusable TypeScript core library for Tic Tac Toe games",
   "scripts": {
     "build": "rm -rf dist && tsup",
