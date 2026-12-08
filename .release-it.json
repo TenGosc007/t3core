@@ -4,9 +4,9 @@
     "before:init": "yarn release:check"
   },
   "git": {
-    "requireBranch": "main",
+    "requireBranch": "release/*",
     "requireCleanWorkingDir": true,
-    "requireUpstream": true,
+    "requireUpstream": false,
     "requireCommits": true,
     "addUntrackedFiles": false,
     "commitMessage": "chore: release v${version}",
@@ -19,6 +19,7 @@
   },
   "github": {
     "release": true,
+    "draft": true,
     "releaseName": "v${version}"
   },
   "plugins": {

@@ -42,32 +42,38 @@ Use Node.js from [`.nvmrc`](../.nvmrc) and the Yarn version pinned in
 [`package.json`](../package.json). The development setup is described in
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Merge the changes to be released into `main` before starting. Then update
-your local `main` and install the locked dependencies:
+Releases are prepared on a `release/*` branch and reach `main` through a
+pull request. Merge the changes to be released into `main` before starting.
+Then create the release branch from an up-to-date `main` and install the
+locked dependencies:
 
 ```bash
 git switch main
 git pull --ff-only origin main
+git switch -c release/v2.0.0
 nvm install
 nvm use
 corepack enable
 yarn install --frozen-lockfile
 ```
 
-Releases require `main`, a clean working tree, an upstream branch, and
-commits since the latest release tag. The release commit is pushed to
-`origin/main`, so the maintainer must have permission to push it.
+Releases require a branch matching `release/*`, a clean working tree, and
+commits since the latest release tag. release-it pushes the release commit
+and tag to that branch and sets its upstream; it does not create the branch
+and does not push to `main`.
 
 ### GitHub release authentication
 
-For automatic GitHub Release creation, make a GitHub personal access token
-available locally as `GITHUB_TOKEN`. A fine-grained token needs access to
-`TenGosc007/t3core` with **Contents: Read and write**. Git push continues to
-use your configured Git credentials.
+release-it creates the GitHub Release as a **draft** with the generated
+notes. A draft does not start the npm workflow. For automatic draft
+creation, make a GitHub personal access token available locally as
+`GITHUB_TOKEN`. A fine-grained token needs access to `TenGosc007/t3core`
+with **Contents: Read and write**. Git push continues to use your configured
+Git credentials.
 
-Without `GITHUB_TOKEN`, release-it opens a prefilled GitHub Release form.
-Review it and select **Publish release** to start the npm workflow. This
-fallback lets you use your existing GitHub browser session.
+Without `GITHUB_TOKEN`, release-it opens a prefilled GitHub Release form
+instead. Select **Save draft**, not **Publish release**: publishing before
+the release pull request is merged would publish the package to npm first.
 
 The GitHub token is separate from npm authentication: local release-it has
 `npm.publish: false`, and npm publication uses OIDC in GitHub Actions.
@@ -106,10 +112,19 @@ yarn release 2.0.0
 After the checks pass, release-it updates `package.json`, prepends generated
 notes to [`CHANGELOG.md`](../CHANGELOG.md), creates a
 `chore: release v<VERSION>` commit, creates the `v<VERSION>` tag, and pushes
-the commit and tag. It then creates the GitHub Release using the generated
-notes, or opens its prefilled form when no GitHub token is available.
+the commit and tag to the release branch. It then creates a draft GitHub
+Release using the generated notes, or opens its prefilled form when no
+GitHub token is available.
 
-Publishing that GitHub Release triggers the existing npm workflow.
+Then finish the release on GitHub:
+
+1. Open a pull request from `release/v<VERSION>` to `main` with the title
+   `chore: release v<VERSION>`.
+2. Merge it with **Create a merge commit**. Do not squash or rebase: both
+   create new commits, so the tag would stay outside the history of `main`
+   and the next release would compare against an older tag.
+3. Publish the draft GitHub Release. This triggers the npm workflow.
+
 Pushing the tag alone does not publish the package. The previous Bash
 release script and manual release-branch preparation are replaced by this
 flow; existing notes in [`releases/`](releases/) remain available as history.
@@ -141,7 +156,12 @@ The same release command supports prereleases, including exact versions:
 ```bash
 yarn release 2.0.0-beta.1
 yarn release 2.0.0-rc.1
+yarn release --preRelease=canary # Next canary, e.g. 2.0.0-canary.1 -> 2.0.0-canary.2
 ```
+
+Always pass an exact prerelease version or `--preRelease` while the current
+version is a prerelease. A bare `yarn release`, `minor` or `major` increments
+`2.0.0-canary.1` to the stable `2.0.0`.
 
 The version, changelog, and Git tag are prepared together. release-it marks
 the GitHub Release as a prerelease based on the version.
@@ -193,8 +213,13 @@ it does not move npm dist-tags.
 - **Version already published:** the retry succeeds without publishing
   again. To release different code, prepare a new package version.
 - **Local release stops on Git checks:** merge the implementation first,
-  switch to an up-to-date `main`, and commit any intended local changes
-  before starting the release.
+  create a `release/*` branch from an up-to-date `main`, and commit any
+  intended local changes before starting the release.
 - **Push rejected:** the release flow pushes its version/changelog commit
-  and tag before creating the GitHub Release. Resolve the push failure
-  using the repository's release permissions before publishing that release.
+  and tag before creating the draft GitHub Release. Resolve the push
+  failure, for example a release branch that already exists on GitHub,
+  before publishing that release.
+- **Release pull request was squashed or rebased:** the tag is not in the
+  history of `main`, so the next release compares against an older tag and
+  its changelog repeats earlier entries. Do not move a published tag; pass
+  an explicit version and review the generated notes for the next release.
