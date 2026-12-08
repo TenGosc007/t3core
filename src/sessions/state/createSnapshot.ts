@@ -7,9 +7,9 @@ import type {
 } from "@/game/contracts";
 import type { Game } from "@/game/Game";
 
-import { getUndoTarget } from "./getUndoTarget";
+import { getUndoTargets } from "./getUndoTarget";
 
-const NO_MOVES: readonly [] = Object.freeze([]);
+const EMPTY: readonly [] = Object.freeze([]);
 const RUNNING = Object.freeze({ status: "running" as const });
 
 export function parsePlayerSymbol(value: string): PlayerSymbol {
@@ -32,10 +32,13 @@ function readStatus(game: Game, previous?: SessionSnapshot): GameStatus {
       : Object.freeze({ status: "draw" });
   }
   const winner = parsePlayerSymbol(status.winner);
-  if (previous?.gameStatus.status === "win" && previous.gameStatus.winner === winner) {
+  // Game keeps one status object per position, so phase-only changes share its lines.
+  if (previous?.gameStatus.status === "win" && previous.gameStatus.winner === winner &&
+      previous.gameStatus.lines === status.lines) {
     return previous.gameStatus;
   }
-  return Object.freeze({ status: "win", winner });
+  // Variant rules return frozen lines, so the snapshot can share them.
+  return Object.freeze({ status: "win", winner, lines: status.lines });
 }
 
 /** Build only at a session commit boundary, after Game callbacks have returned. */
@@ -51,23 +54,27 @@ export function createSnapshot(
   const currentPlayer = parsePlayerSymbol(game.currentPlayer);
   const gameStatus = readStatus(game, previous);
   const movesCount = board.filter((field) => typeof field === "string").length;
-  const legalMoves = previous?.board === board
-    ? previous.legalMoves
-    : game.getLegalMoves();
+  const unchanged = previous?.board === board;
+  const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
+  const undoTargets = unchanged && previous.phase !== "disposed"
+    ? previous.undoTargets
+    : getUndoTargets(game, identity);
   const common = {
     board,
     variant: game.variant,
     currentPlayer,
     movesCount,
     legalMoves,
-    canUndo: getUndoTarget(game, identity) !== null,
+    moves: game.moves,
+    undoTargets,
+    canUndo: undoTargets.length > 0,
   };
 
   if (phase === "disposed") {
-    return Object.freeze({ ...common, ...identity, phase, gameStatus, error: error === null ? null : Object.freeze({ ...error }), canPlay: false, canUndo: false });
+    return Object.freeze({ ...common, ...identity, phase, gameStatus, error: error === null ? null : Object.freeze({ ...error }), canPlay: false, canUndo: false, undoTargets: EMPTY });
   }
   if (gameStatus.status !== "running") {
-    return Object.freeze({ ...common, ...identity, phase: "finished", gameStatus, error: null, canPlay: false, legalMoves: NO_MOVES });
+    return Object.freeze({ ...common, ...identity, phase: "finished", gameStatus, error: null, canPlay: false, legalMoves: EMPTY });
   }
   const snapshot = createRunningSnapshot({ ...common, gameStatus, error: null }, identity, phase, error);
   if (snapshot === null) throw new Error(`Invalid session phase ${phase} for mode ${identity.mode}.`);

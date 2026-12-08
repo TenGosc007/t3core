@@ -1,5 +1,5 @@
 import type { CapabilitiesOptions, GameCapabilities } from "./catalog/types";
-import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, TicTacToeOptions } from "./options";
+import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
@@ -13,11 +13,12 @@ import type {
   StepResult,
   StopResult,
   UndoResult,
+  UndoToResult,
   RunResult,
   StartResult,
 } from "@/sessions/types";
 
-export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, TicTacToeOptions } from "./options";
+export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
 
 /** Common read-only accessors shared by all instance interfaces. */
 type InstanceAccessors<Mode extends SessionMode> = {
@@ -98,6 +99,19 @@ type InstanceEvents = {
    */
   undo(): UndoResult;
   /**
+   * Restores an earlier position in one step, like repeated undo() calls but with
+   * a single cancellation and notification. Valid targets are the snapshot's
+   * undoTargets; the same rules apply as for undo(), so singleplayer restores
+   * only positions where the human is to move.
+   * @param movesCount - Number of moves in the position to restore, from undoTargets.
+   * @returns Success, a no_history/invalid_undo_target/disposed refusal, or aborted
+   *   after a superseding callback. Refusals do not cancel pending work.
+   * @example
+   * const [first] = game.snapshot.undoTargets;
+   * if (first !== undefined) game.undoTo(first); // Back to the earliest restorable position.
+   */
+  undoTo(movesCount: number): UndoToResult;
+  /**
    * Permanently closes the game, cancels work, releases AI resources and removes
    * listeners. Repeated disposal is safe; the final snapshot remains readable.
    * Later actions refuse with disposed. For a reusable pause, call stop().
@@ -164,6 +178,9 @@ export interface AivsAiInstance extends InstanceAccessors<"aivsai">, InstanceEve
   readonly mode: "aivsai";
 }
 
+/** A human-driven instance (PvP or singleplayer) with start() and playMove(); narrow by mode. */
+export type HumanInstance = PvPInstance | SinglePlayerInstance;
+
 /** Game constructor and capability discovery; the instance API depends on mode. */
 export interface TicTacToeConstructor {
   /**
@@ -202,6 +219,17 @@ export interface TicTacToeConstructor {
    * const result = await game.run();
    */
   new <const Providers extends readonly AIProvider[] = readonly []>(options: AivsAiOptions<Providers>): AivsAiInstance;
+  /**
+   * Creates a human-driven game whose mode (PvP or singleplayer) is chosen at runtime.
+   * The result always has start() and playMove(); narrow it by mode for mode-specific data.
+   * @param options - PvP or singleplayer configuration.
+   * @throws Throws synchronously for invalid configuration or provider construction failure.
+   * @example
+   * const options: HumanOptions = vsComputer ? { mode: "singleplayer" } : { mode: "pvp" };
+   * const game = new TicTacToe(options); // HumanInstance
+   * await game.start();
+   */
+  new <const Providers extends readonly AIProvider[] = readonly []>(options: HumanOptions<Providers>): HumanInstance;
   /**
    * Creates a game whose mode is known only at runtime. Literal modes match the
    * overloads above and keep their precise instance types; narrow this result by mode.

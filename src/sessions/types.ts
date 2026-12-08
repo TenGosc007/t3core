@@ -1,5 +1,6 @@
-import type { PlayMoveResult, RestartResult, StartResult, StopResult, UndoResult } from "./results";
+import type { PlayMoveResult, RestartResult, StartResult, StopResult, UndoResult, UndoToResult } from "./results";
 import type { SessionSnapshot } from "./state/types";
+import type { GameMove } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -23,6 +24,7 @@ export type {
   StepResult,
   StopResult,
   UndoResult,
+  UndoToResult,
 } from "./results";
 
 /**
@@ -31,7 +33,7 @@ export type {
  */
 export type GameSessionEvent =
   /** A move has been applied and its snapshot published. */
-  | { type: "move"; player: PlayerSymbol; position: number }
+  | ({ type: "move" } & GameMove)
   /** AI calculation is about to begin, after the thinking snapshot is published. */
   | { type: "ai-thinking"; player: PlayerSymbol }
   /** Control passes to the next player, or start() announces the human opening. */
@@ -65,6 +67,7 @@ export interface GameSession {
   restart(): Promise<RestartResult>;
   stop(): StopResult;
   undo(): UndoResult;
+  undoTo(movesCount: number): UndoToResult;
   dispose(): void;
   on<K extends GameSessionEventType>(
     event: K,

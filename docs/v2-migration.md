@@ -1,17 +1,16 @@
-# V2 migration in progress
+# V2 migration
 
-This branch contains staged breaking changes intended for v2. It has not changed
-the package version or published a release. The completed stages change session observation, lifecycle and action results,
-and add shared rule validation, provider configuration, capability discovery
-and cooperative cancellation. Stage 5 consolidates exports and removes
-transitional session reset.
+V2 is published as prereleases on the npm `next` tag (`npm install t3core@next`);
+`latest` still installs 1.x. V2 changes session observation, lifecycle and action
+results, and adds shared rule validation, provider configuration, capability
+discovery and cooperative cancellation. It also consolidates exports and removes
+transitional session reset. Changes between v2 prereleases are listed in
+[Changes since 2.0.0-canary.1](#changes-since-200-canary1).
 
 ## Public entry point
 
-V2 deliberately reduces runtime exports to `TicTacToe` and `AIProviderError`.
-All other root exports are types. This is a major-version migration; do not
-publish this branch as a 1.x patch or minor release. The version stays unchanged
-until the explicit release process.
+V2 deliberately reduces runtime exports to `TicTacToe`, `AIProviderError` and
+frozen session enumerations with their type guards. All other root exports are types. This is a major-version migration.
 
 | Removed consumer API | Replacement |
 | --- | --- |
@@ -23,7 +22,7 @@ until the explicit release process.
 | `PlayerMoveStatus`, `BackToMoveStatus`, `BackToMoveStatusType` | Typed action results; use `playMove()` / `undo()` rather than domain mutation |
 | `IGame`, `IBoard`, `GameOptions`, `GameVariantType`, `PlayerSymbols`, `GameSession` | Mode-specific options/instances, `BoardSnapshot`, `PlayerSymbol`, `VariantId` |
 | `DEFAULT_GAME_SYMBOLS` | Fixed `'O'` / `'X'`; read `currentPlayer` and `humanSymbol` |
-| `backToMove(index)` | `undo()` for the supported previous decision; arbitrary history jumps/redo are outside the facade |
+| `backToMove(index)` | `undoTo(movesCount)` with a value from `snapshot.undoTargets`, or `undo()` for the previous decision; `snapshot.moves` lists the history. Redo is not available |
 | Session/facade `reset()` | `await restart()` for a new game; `stop()` for pause |
 
 `PlayerSymbol`, `BoardField`, `BoardSnapshot` and `GameStatus` now reference the
@@ -31,7 +30,7 @@ same immutable O/X contracts used by snapshots and providers. Custom TypeScript
 code accepting arbitrary string symbols must narrow to O/X. Constructor runtime
 validation also rejects unsupported symbols. Configuration, instance, snapshot,
 event, action result and provider types remain root type exports; see
-[src/index.ts](../src/index.ts) for the complete list.
+[src/index.ts](https://github.com/TenGosc007/t3core/blob/main/src/index.ts) for the complete list.
 
 ```js
 // Before: compose a domain game, strategy and session yourself.
@@ -213,3 +212,25 @@ violations use `illegal_ai_move`. Providers can throw `AIProviderError` with
 serializable error actions. Other calculation failures remain `ai_failed`.
 
 Worker/WASM execution and framework adapters remain later work.
+
+## Changes since 2.0.0-canary.1
+
+These changes come from integrating `2.0.0-canary.1` into a terminal UI.
+
+| Change | Who is affected | Required steps |
+| --- | --- | --- |
+| A win result now has `lines: readonly (readonly number[])[]`, every line completed by the final move. | Code that constructs a win `GameStatus` or `FinishedGameStatus` itself, such as test doubles, and deep-equality assertions on win results. Reading `status` and `winner` is unaffected. | Add `lines` when constructing a win; highlight cells with `gameStatus.lines.flat()` instead of re-implementing the rules. |
+| `RejectionReason` adds `invalid_undo_target`, returned only by the new `undoTo()`. | Exhaustive maps typed with the full `RejectionReason`, such as `Record<RejectionReason, string>`. Maps keyed by one method's refusals are unaffected. | Add an entry for `invalid_undo_target`. |
+| Snapshots add `moves` and `undoTargets`; instances add `undoTo(movesCount)`. | Apps that record notifications to rebuild history, or call `undo()` in a loop to reach a position. | Read `snapshot.moves` for the history and the latest move (`moves.at(-1)`), list `snapshot.undoTargets` as restorable positions, and call `undoTo(target)` once. |
+| `HumanOptions` and `HumanInstance` types, with a matching constructor overload. | Apps that support PvP and singleplayer but not AI-vs-AI, and split construction per mode. | Type the options as `HumanOptions`; the constructor returns a `HumanInstance` with `start()` and `playMove()`. |
+| Runtime `SESSION_PHASES` and `REJECTION_REASONS`, with `isSessionPhase()` and `isRejectionReason()`. | Apps that duplicate these unions as runtime values. | Import the frozen lists or guards instead of maintaining a copy. |
+| The npm package includes `docs/`. | Readers of the bundled README in `node_modules`. | None. |
+| `move` event payload fields are `readonly`, matching `GameMove`. | Code that assigns to a received `move` payload. | Copy the payload before changing it. |
+
+```js
+// Before (2.0.0-canary.1): undo repeatedly to reach a recorded position.
+while (game.movesCount > target && game.undo().status === 'success') {}
+
+// After: one cancellation and one notification; refused if not in undoTargets.
+game.undoTo(target);
+```

@@ -23,6 +23,7 @@ export type RejectionReason =
   | "invalid_index"
   | "already_selected"
   | "no_history"
+  | "invalid_undo_target"
   | "session_error"
   | "disposed";
 
@@ -107,6 +108,15 @@ export type StopResult =
 export type UndoResult =
   | ActionSuccess
   | ActionRejected<"no_history" | "disposed">
+  | ActionAborted;
+
+/**
+ * Synchronous undoTo outcome. no_history and invalid_undo_target refuse without
+ * cancelling pending work; a valid target is one of the snapshot's undoTargets.
+ */
+export type UndoToResult =
+  | ActionSuccess
+  | ActionRejected<"no_history" | "invalid_undo_target" | "disposed">
   | ActionAborted;
 
 /** Internal completion of an operation that has already passed its guards. */

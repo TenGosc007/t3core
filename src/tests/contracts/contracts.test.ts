@@ -1,6 +1,7 @@
-import type { AIConfig, TicTacToeOptions } from "@/facade/options";
+import type { AIConfig, HumanOptions, TicTacToeOptions } from "@/facade/options";
 import type {
   AivsAiInstance,
+  HumanInstance,
   PvPInstance,
   SinglePlayerInstance,
   TicTacToeConstructor,
@@ -87,6 +88,26 @@ test("a runtime-selected options union constructs an instance union, while liter
   expect(game.mode).toBe("aivsai");
   if (game.mode === "aivsai") expectTypeOf(game.run).returns.toEqualTypeOf<Promise<RunResult>>();
   game.dispose();
+});
+
+test("runtime-selected human options construct a human instance with start and playMove", async () => {
+  expectTypeOf<HumanOptions>().toEqualTypeOf<
+    Extract<TicTacToeOptions, { mode: "pvp" | "singleplayer" }>
+  >();
+  expectTypeOf<HumanInstance>().toEqualTypeOf<PvPInstance | SinglePlayerInstance>();
+  const create = (options: HumanOptions) => new TicTacToe(options);
+  expectTypeOf(create).returns.toEqualTypeOf<HumanInstance>();
+  expectTypeOf(new TicTacToe({ mode: "singleplayer" })).toEqualTypeOf<SinglePlayerInstance>();
+
+  for (const options of [{ mode: "pvp" }, { mode: "singleplayer", ai: { seed: 1 } }] satisfies HumanOptions[]) {
+    const game = create(options);
+    expect(game.mode).toBe(options.mode);
+    await expect(game.start()).resolves.toEqual({ status: "success", value: undefined });
+    await expect(game.playMove(4)).resolves.toMatchObject({ status: "success" });
+    // @ts-expect-error Human instances have no AI-vs-AI stepping.
+    expect(game.step).toBeUndefined();
+    game.dispose();
+  }
 });
 
 test("usage scenarios complete against the runtime facade", async () => {

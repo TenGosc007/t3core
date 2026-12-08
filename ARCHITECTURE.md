@@ -8,8 +8,10 @@ the runtime library has no React dependency.
 ## Public API and internal modules
 
 The public API is the set of values and types re-exported by
-[`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its only runtime exports are `TicTacToe` and
-`AIProviderError`; other exports are types.
+[`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
+`AIProviderError`, and the frozen [session enumerations](src/sessions/constants.ts)
+`SESSION_PHASES` and `REJECTION_REASONS` with their type guards; other exports are types.
+Contract tests check that each enumeration lists exactly the members of its union type.
 [`package.json`](package.json) exposes the package root and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
@@ -18,8 +20,7 @@ public to npm consumers.
 The [README](README.md) describes public usage and action outcomes; the
 [provider guide](docs/ai-providers.md) covers custom AI engines. The
 [migration notes](docs/v2-migration.md) describe breaking API changes.
-The descriptions below cover the current working branch; the package version
-is unchanged.
+The descriptions below cover the v2 API published as `next` prereleases.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
@@ -100,7 +101,10 @@ return the same array until a board mutation, history restore, or reset.
 Writing a field records a new history array. `backToMove(index)` restores
 an existing history entry; making a subsequent move truncates its future.
 `movesCount` counts recorded moves, so restoring history alone does not
-truncate that count.
+truncate that count. Board also records the cell written by each move;
+`Game.moves` exposes the moves up to the restored history entry as a cached,
+frozen list of `{ player, position }`, and the next move truncates it with the
+board history.
 
 `Game.snapshot` caches `{ board, currentPlayer, gameStatus }`. Its reference
 remains stable between accepted state operations and changes after a
@@ -112,11 +116,14 @@ low-level guarantee; treat the surrounding objects as read-only too.
 Sessions own a separate [SessionStore](src/sessions/state/SessionStore.ts).
 `snapshot` and stable bound `getSnapshot()` return the same full session state:
 board, resolved variant, mode, human symbol, current player, result, phase,
-input availability, legal moves, current move count, undo availability and error.
+input availability, legal moves, current move count, move history, undo
+availability and targets, and error.
 The entire snapshot, including nested arrays and metadata, is frozen.
 Repeated reads reuse its reference. A phase-only change reuses the board and
-legal-moves array. Session `movesCount` counts occupied fields in the current
-position; it does not count retained future history.
+legal-moves, moves and undo-target arrays. Session `movesCount` counts occupied
+fields in the current position; it does not count retained future history.
+A win result carries every line completed by the final move; the classic rules
+return frozen references to their winning combinations.
 
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
@@ -195,7 +202,7 @@ flowchart LR
 
 The diagram shows the main single-player turn. Stop enters `paused`; start
 resumes it. Restart resets and starts a human-driven game, or returns AI-vs-AI
-to `ai-ready`. Undo restores a decision without triggering AI. Dispose is final.
+to `ai-ready`. Undo and undoTo restore a decision without triggering AI. Dispose is final.
 
 ```mermaid
 stateDiagram-v2
@@ -272,14 +279,21 @@ deferred action resumes, the deferred action checks its generation and reports
 `aborted`. Invalidation happens immediately. Human moves are validated before
 claiming an operation, so a rejected move never supersedes one.
 
-[`getUndoTarget`](src/sessions/state/getUndoTarget.ts) finds the previous decision
-using the current number of plies and fixed alternating O/X turns. PvP/AI-vs-AI
-undo one ply. Single-player restores the position before the last human move:
-one ply if AI has not replied (including a terminal human move), otherwise two.
-An AI opening alone has no undo target. The target is a Game history index;
-restoring and branching use the existing domain history. Undo clears errors,
-preserves pause, emits no new-move/turn events and never starts AI.
-A no-history refusal does not cancel work.
+[`getUndoTargets`](src/sessions/state/getUndoTarget.ts) lists the restorable
+positions using the current number of plies and fixed alternating O/X turns.
+PvP/AI-vs-AI can restore every earlier ply. Single-player can restore only
+positions where the human is to move, so `undo()` (the latest target) restores
+the position before the last human move: one ply if AI has not replied
+(including a terminal human move), otherwise two. An AI opening alone has no
+undo target. The same list supplies the snapshot's `undoTargets` and `canUndo`,
+so they cannot disagree with the actions. Targets are Game history indices;
+restoring and branching use the existing domain history.
+
+`undo()` and `undoTo(movesCount)` share one restore path: a single operation,
+`backToMove` and publication. They clear errors, preserve pause, emit no
+new-move/turn events and never start AI. Targets are validated before
+invalidating operations, so a no-history or invalid-target refusal does not
+cancel work.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in

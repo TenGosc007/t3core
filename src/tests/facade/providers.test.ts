@@ -76,7 +76,7 @@ test("a custom provider is selected by engine and receives immutable data and re
   played[0] = "O";
   played[1] = "O";
   played[2] = "O";
-  expect(input.rules.getStatus(played)).toEqual({ status: "win", winner: "O" });
+  expect(input.rules.getStatus(played)).toEqual({ status: "win", winner: "O", lines: [[0, 1, 2]] });
   game.dispose();
   game.dispose();
   expect(custom.cleanups[0]).toHaveBeenCalledTimes(1);

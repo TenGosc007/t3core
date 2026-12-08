@@ -56,7 +56,8 @@
   },
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

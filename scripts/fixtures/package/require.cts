@@ -1,7 +1,8 @@
 import core = require("t3core");
 
 async function verifyRequire() {
-  if (Object.keys(core).sort().join() !== "AIProviderError,TicTacToe") {
+  if (Object.keys(core).sort().join() !==
+      "AIProviderError,REJECTION_REASONS,SESSION_PHASES,TicTacToe,isRejectionReason,isSessionPhase") {
     throw new Error("Unexpected CommonJS public exports");
   }
   const capabilities: core.GameCapabilities = core.TicTacToe.getCapabilities();
