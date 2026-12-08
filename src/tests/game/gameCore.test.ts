@@ -74,7 +74,7 @@ test("Check if the game is won", () => {
   game.savePlayerMove(2);
   game.savePlayerMove(7);
 
-  expect(game.gameStatus).toEqual({ status: "win", winner: "O" });
+  expect(game.gameStatus).toEqual({ status: "win", winner: "O", lines: [[1, 4, 7]] });
   expect(game.isFieldSelectedByIndex(4)).toBe(true);
   expect(game.isFieldSelectedByIndex(8)).toBe(false);
 });
@@ -96,7 +96,7 @@ test("savePlayerMove returns INVALID_INDEX for out-of-range or non-integer index
 test("savePlayerMove returns GAME_NOT_RUNNING after game is won", () => {
   const game = createGameWonByO();
 
-  expect(game.gameStatus).toEqual({ status: "win", winner: "O" });
+  expect(game.gameStatus).toEqual({ status: "win", winner: "O", lines: [[0, 1, 2]] });
   const result = game.savePlayerMove(8);
   expect(result).toBe("game_not_running");
 });

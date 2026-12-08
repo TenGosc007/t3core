@@ -26,6 +26,8 @@ export class Board implements IBoard {
   private readonly _size: number;
   private _snapshot: BoardSnapshot | null = null;
   private _boardSnapshots: BoardField[][];
+  /** Cell index written by each recorded move; `_positions[i]` produced snapshot `i + 1`. */
+  private _positions: number[] = [];
   private _currentFields: BoardField[];
   private _currentSnapshotIndex: number | null = null;
 
@@ -59,6 +61,14 @@ export class Board implements IBoard {
    */
   get snapshotCount() {
     return this._boardSnapshots.length - 1;
+  }
+
+  /**
+   * Returns the cell indices of the moves that produced the current position,
+   * oldest first. Moves retained after a history restore are excluded.
+   */
+  get positions(): readonly number[] {
+    return this._positions.slice(0, this._currentSnapshotIndex ?? this._positions.length);
   }
 
   /**
@@ -107,9 +117,11 @@ export class Board implements IBoard {
         0,
         this._currentSnapshotIndex + 1,
       );
+      this._positions = this._positions.slice(0, this._currentSnapshotIndex);
     }
 
     this._boardSnapshots.push(newFields);
+    this._positions.push(index);
     this._currentFields = newFields;
     this._snapshot = null;
     this._currentSnapshotIndex = null;
@@ -140,6 +152,7 @@ export class Board implements IBoard {
    */
   reset() {
     this._boardSnapshots = [new Array(this._size).fill(0).map(fillFields)];
+    this._positions = [];
     this._currentFields = getLastArrayItem(this._boardSnapshots);
     this._snapshot = null;
     this._currentSnapshotIndex = null;

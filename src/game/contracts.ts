@@ -6,6 +6,9 @@ export type BoardField = number | PlayerSymbol;
 /** Read-only row-major board array; snapshots supplied by the game are frozen. */
 export type BoardSnapshot = readonly BoardField[];
 
+/** One applied move: the symbol placed and its zero-based row-major cell index. */
+export type GameMove = { readonly player: PlayerSymbol; readonly position: number };
+
 /** Supported variant identifier. Currently only classic-3x3 is implemented. */
 export type VariantId = "classic-3x3";
 
@@ -26,9 +29,17 @@ export type VariantDescriptor = {
 /** Position without a winner or draw; session phase determines whether play is enabled. */
 export type RunningGameStatus = { readonly status: "running" };
 
-/** Terminal position: a win with its winning symbol, or a draw. */
+/** Terminal position: a win with its winning symbol and lines, or a draw. */
 export type FinishedGameStatus =
-  | { readonly status: "win"; readonly winner: PlayerSymbol }
+  | {
+    readonly status: "win";
+    readonly winner: PlayerSymbol;
+    /**
+     * Every completed line of the winner, each as zero-based row-major cell
+     * indices. One move can complete two lines at once; highlight `lines.flat()`.
+     */
+    readonly lines: readonly (readonly number[])[];
+  }
   | { readonly status: "draw" };
 
 /** Position result, separate from the session lifecycle phase. */

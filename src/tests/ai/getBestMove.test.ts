@@ -231,7 +231,9 @@ test("HARD selects an immediate win over a forced win in three plies", () => {
     for (const move of [...moves, 5, reply, reply === 3 ? 7 : 3]) {
       slowerWin.savePlayerMove(move);
     }
-    expect(slowerWin.gameStatus).toEqual({ status: "win", winner: "O" });
+    expect(slowerWin.gameStatus).toEqual({
+      status: "win", winner: "O", lines: [reply === 3 ? [1, 4, 7] : [3, 4, 5]],
+    });
   }
 
   expect(

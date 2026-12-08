@@ -29,3 +29,24 @@ export function getWinnerFromFields<TSymbol extends string>(
 
   return null;
 }
+
+/**
+ * Finds the winner and every line it completed, for result reporting.
+ * Use {@link getWinnerFromFields} in search loops, where only the symbol matters.
+ *
+ * @param fields - Board slice matching {@link BoardSnapshot}.
+ * @param winningCombinations - List of index combinations that define a win.
+ * @returns The winning symbol with its completed combinations (the same
+ *   references as in `winningCombinations`), or `null` if there is no winner.
+ */
+export function getWinningLines<TSymbol extends string>(
+  fields: readonly (number | TSymbol)[],
+  winningCombinations: readonly (readonly number[])[],
+): { winner: TSymbol; lines: readonly (readonly number[])[] } | null {
+  const winner = getWinnerFromFields(fields, winningCombinations);
+  if (winner === null) return null;
+  const lines = winningCombinations.filter(
+    (combination) => combination.length > 0 && combination.every((i) => fields[i] === winner),
+  );
+  return { winner, lines };
+}

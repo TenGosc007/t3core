@@ -3,6 +3,7 @@ import type { EngineError } from "../results";
 import type {
   BoardSnapshot,
   FinishedGameStatus,
+  GameMove,
   GameStatus,
   PlayerSymbol,
   RunningGameStatus,
@@ -47,6 +48,17 @@ type SnapshotBase = {
   readonly movesCount: number;
   /** Whether a prior decision can be restored; an AI opening alone is not undoable. */
   readonly canUndo: boolean;
+  /**
+   * Frozen moves that produced the current position, oldest first. Undone moves
+   * are excluded. The latest move is `moves.at(-1)`; replaying `moves.slice(0, n)`
+   * from an empty board gives the position after n moves.
+   */
+  readonly moves: readonly GameMove[];
+  /**
+   * Frozen `movesCount` values that undoTo() can restore, in ascending order.
+   * The last entry is the target of undo(); empty exactly when canUndo is false.
+   */
+  readonly undoTargets: readonly number[];
 };
 
 type RunningState = {
@@ -130,6 +142,8 @@ export type SessionSnapshot = SnapshotBase & (
     readonly canPlay: false;
     /** Always false after permanent disposal. */
     readonly canUndo: false;
+    /** Always empty after permanent disposal. */
+    readonly undoTargets: readonly [];
     /** Legal zero-based cells for the position; use canPlay to gate human input. */
     readonly legalMoves: readonly number[];
     /** Serializable AI failure, or null when no AI error is retained. */

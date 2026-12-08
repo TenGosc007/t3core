@@ -62,6 +62,10 @@ export type AivsAiOptions<Providers extends readonly AIProvider[] = readonly []>
   readonly ai?: never;
 };
 
+/** Configuration for a human-driven mode: local PvP or human-vs-AI. */
+export type HumanOptions<Providers extends readonly AIProvider[] = readonly []> =
+  | PvpOptions<Providers> | SinglePlayerOptions<Providers>;
+
 /** Mode-specific game configuration accepted by the TicTacToe constructor. */
 export type TicTacToeOptions<Providers extends readonly AIProvider[] = readonly []> =
   | PvpOptions<Providers> | SinglePlayerOptions<Providers> | AivsAiOptions<Providers>;

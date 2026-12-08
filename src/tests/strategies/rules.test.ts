@@ -53,7 +53,7 @@ test("metadata and legal moves come from rules, while history restoration recomp
   expect(Object.isFrozen(game.variant)).toBe(true);
   expect(Object.isFrozen(game.getLegalMoves())).toBe(true);
   for (const move of [0, 3, 1, 5, 2]) game.savePlayerMove(move);
-  expect(game.gameStatus).toEqual({ status: "win", winner: "O" });
+  expect(game.gameStatus).toEqual({ status: "win", winner: "O", lines: [[0, 1, 2]] });
   expect(game.getLegalMoves()).toEqual([]);
   game.backToMove(4);
   expect(game.gameStatus).toEqual({ status: "running" });

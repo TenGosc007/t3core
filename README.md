@@ -3,22 +3,21 @@
 A framework-independent TypeScript engine for Tic Tac Toe. Use one facade to
 create a game, observe its state and manage human or AI turns.
 
-> This branch implements the **v2 API**. The package version is still `1.6.0`;
-> these breaking changes must ship in a major release. See the
-> [migration guide](docs/v2-migration.md). No release has been published here.
+> This README describes the **v2 API**, published as prereleases on the npm
+> `next` tag. The `latest` tag still installs 1.x. The v2 API may change between
+> prereleases; see the [migration guide](docs/v2-migration.md).
 >
 > Looking for the CLI? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
 
 ## Installation
 
-This command installs the published 1.x package. The examples below need the
-v2 API, which is not published yet.
+Install the v2 prerelease used by the examples below:
 
 ```sh
-npm install t3core
+npm install t3core@next
 ```
 
-The examples below describe this branch's v2 API. TypeScript consumers need
+`npm install t3core` installs the 1.x release, which has a different API. TypeScript consumers need
 TypeScript 5.4 or newer. ESM and CommonJS are supported; importing the package
 requires no DOM, React or Worker globals.
 
@@ -90,13 +89,24 @@ game.dispose();
 
 The instance exposes only its mode's actions, in both JavaScript and TypeScript.
 Options typed as `TicTacToeOptions`, with the mode chosen at runtime, return a
-union of instance types; narrow it with `game.mode`.
+union of instance types; narrow it with `game.mode`. Options typed as
+`HumanOptions` (PvP or singleplayer) return a `HumanInstance`, which always has
+`start()` and `playMove()`:
+
+```ts
+import { TicTacToe, type HumanOptions } from 't3core';
+
+const options: HumanOptions = vsComputer ? { mode: 'singleplayer' } : { mode: 'pvp' };
+const game = new TicTacToe(options); // HumanInstance
+await game.start();
+```
 
 ## Observe and control a game
 
 `getSnapshot()` and `subscribe(callback)` are stable, bound functions. The full
 snapshot is frozen and cached until a state change. Repeated reads return the
-same reference. A phase change preserves the board and legal-moves references.
+same reference. A phase change preserves the board, legal-moves, moves and
+undo-target references.
 Subscription registration does not notify immediately; render once explicitly.
 Each registration returns independent, idempotent cleanup.
 
@@ -107,12 +117,26 @@ Each registration returns independent, idempotent cleanup.
 | `canPlay`, `legalMoves` | Human input availability and legal zero-based indices |
 | `mode`, `humanSymbol`, `variant` | Mode, human symbol or null, and resolved variant descriptor |
 | `movesCount`, `canUndo`, `error` | Moves in the current position, undo availability, serializable AI failure or null |
+| `moves` | Frozen `{ player, position }` entries that produced the current position, oldest first |
+| `undoTargets` | Ascending `movesCount` values that `undoTo()` can restore; the last one is the `undo()` target |
+
+Board cells are row-major. An empty cell holds a one-based numeric label
+(`index + 1`), and an occupied cell holds `'O'` or `'X'`. Every action, legal
+move and event position uses the zero-based index, so test emptiness with
+`typeof field === 'number'` rather than comparing the label with the index.
 
 Show a thinking indicator when `phase === 'ai-thinking'`, and disable input
 unless `canPlay` is true. Subscribers see the human move with `ai-thinking`,
 then the AI reply with `human-turn` or `finished`. A snapshot is published before
-its gameplay event. Short 3×3 calculations may finish before the browser paints;
-future costly providers will need background execution or cooperative scheduling.
+its gameplay event.
+
+In singleplayer, `playMove()` resolves only after the AI reply. For feedback on
+the human move itself, such as a sound, listen to `on('move')`, which fires
+before the AI starts. Built-in 3×3 calculations usually finish within a frame,
+so an indicator shown for every `ai-thinking` snapshot can flicker. Show it only
+after a short delay, and clear the timer when the phase changes; the game is
+not slowed down and no timer outlives the turn. Future costly providers will
+need background execution or cooperative scheduling.
 
 | Method | Behavior |
 | --- | --- |
@@ -121,6 +145,7 @@ future costly providers will need background execution or cooperative scheduling
 | `restart()` | Cancel old work, clear history and start human-driven modes; AI-vs-AI returns to `ai-ready` |
 | `stop()` | Synchronously pause while preserving the board; resume through start/step/run |
 | `undo()` | Synchronously restore one ply in PvP/AI-vs-AI or the last human decision including its AI reply |
+| `undoTo(movesCount)` | Synchronously restore any position listed in `undoTargets`, with one notification |
 | `dispose()` | Permanently close, cancel work, release AI resources and remove listeners |
 | `getSnapshot()` / `snapshot` | Read the same complete session snapshot |
 | `board`, `currentPlayer`, `gameStatus`, `movesCount`, `mode` | Convenient read-only accessors |
@@ -136,6 +161,34 @@ readable after disposal, while later actions refuse with `disposed`.
 Events are `move: { player, position }`, `turn: { player }`,
 `ai-thinking: { player }`, and `finished: { result }`. They describe gameplay;
 snapshot subscriptions supply render state.
+
+### Move history
+
+`snapshot.moves` lists the moves that produced the current position, with the
+same `{ player, position }` shape as the `move` event. The latest move is
+`moves.at(-1)`, and replaying `moves.slice(0, n)` gives the position after `n`
+moves. Undone moves are not listed. Read history from the snapshot rather than
+recording notifications, because notifications can skip intermediate positions.
+
+`snapshot.undoTargets` lists the positions that undo can restore, as move counts.
+PvP and AI-vs-AI list every earlier position. Singleplayer lists only positions
+where the human is to move, so an AI opening alone cannot be undone.
+`undoTo(movesCount)` restores one of them in a single step:
+
+```js
+const { moves, undoTargets } = game.getSnapshot();
+// Render one history entry per target; selecting one calls undoTo:
+if (undoTargets.length > 0) game.undoTo(undoTargets[0]); // Earliest restorable position.
+```
+
+`undoTo()` follows the same rules as `undo()`: it cancels pending work, clears an
+AI error, preserves pause and never starts AI. A target that is not listed,
+including the current position, is refused with `invalid_undo_target` without
+cancelling anything. Redo is not available; a new move replaces undone moves.
+
+A win result lists every line its final move completed, as zero-based cell
+indices: `{ status: 'win', winner: 'O', lines: [[0, 4, 8]] }`. One move can
+complete two lines, so highlight `gameStatus.lines.flat()`.
 
 ## Action results and errors
 
@@ -158,11 +211,12 @@ switch (result.status) {
 | `restart()` | `Promise<RestartResult>` | `disposed` |
 | `stop()` | `StopResult` | `disposed` |
 | `undo()` | `UndoResult` | `no_history`, `disposed` |
+| `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disposed` |
 | `dispose()` | `void` | None; repeated disposal is safe. |
 
 Success contains `value: undefined`, except `run()`, whose value is a win or draw.
 Repeating `run()` after completion returns the existing terminal result without
-notifications. Restart and valid undo cancel pending work instead of refusing
+notifications. Restart and a valid undo or undoTo cancel pending work instead of refusing
 with `busy`. Stop and undo can report `aborted` when a reentrant callback
 supersedes them; neither runs AI or returns an AI error. A move, step or run
 called from a subscriber waits until the current move's events are delivered.
@@ -191,9 +245,18 @@ select it with `ai.engine` or either `aiPlayers` entry. Options are tied to the
 registered engine ID. See the [provider guide](docs/ai-providers.md) for the full
 contract, simulation rules, cancellation, failures and cleanup.
 
-The only runtime exports are `TicTacToe` and `AIProviderError`. Configuration,
-instances, snapshots, domain data, action results, events, rules and provider
-contracts are `export type` entries in [src/index.ts](src/index.ts). Internal
+The runtime exports are `TicTacToe`, `AIProviderError`, and frozen enumerations
+for validating external input: `SESSION_PHASES` and `REJECTION_REASONS`, with
+the type guards `isSessionPhase(value)` and `isRejectionReason(value)`.
+
+```js
+import { isSessionPhase } from 't3core';
+
+const phase = isSessionPhase(saved.phase) ? saved.phase : 'idle';
+```
+
+Configuration, instances, snapshots, domain data, action results, events, rules and provider
+contracts are `export type` entries in [src/index.ts](https://github.com/TenGosc007/t3core/blob/main/src/index.ts). Internal
 classes and source paths are not supported consumer imports.
 
 ## Framework integration
@@ -210,7 +273,7 @@ snapshot data across server/client boundaries, never game class instances.
 Create browser-side instances in the client; avoid shared module-level games.
 
 For contributor setup, checks and package verification, see
-[CONTRIBUTING.md](CONTRIBUTING.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+[CONTRIBUTING.md](https://github.com/TenGosc007/t3core/blob/main/CONTRIBUTING.md) and [ARCHITECTURE.md](https://github.com/TenGosc007/t3core/blob/main/ARCHITECTURE.md).
 Larger boards, actual Worker/WASM execution and framework adapters remain
 outside this 3×3 implementation.
 

@@ -2,14 +2,14 @@ import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
-import { getWinnerFromFields } from "@/utils/getWinnerFromFields";
+import { getWinnerFromFields, getWinningLines } from "@/utils/getWinnerFromFields";
 
-/** Shared with the classic alpha-beta search. */
-export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = [
+/** Shared with the classic alpha-beta search; frozen because win results expose these lines. */
+export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.freeze([
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
   [0, 4, 8], [2, 4, 6],
-];
+].map((line) => Object.freeze(line)));
 
 const descriptor = Object.freeze({
   id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const,
@@ -18,8 +18,8 @@ const getWinner = (fields: BoardSnapshot) =>
   getWinnerFromFields(fields, WINNING_COMBINATIONS_3X3);
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {
-  const winner = getWinner(fields);
-  if (winner !== null) return Object.freeze({ status: "win", winner });
+  const win = getWinningLines(fields, WINNING_COMBINATIONS_3X3);
+  if (win !== null) return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(win.lines) });
   return Object.freeze({ status: fields.every((field) => typeof field === "string") ? "draw" : "running" });
 }
 

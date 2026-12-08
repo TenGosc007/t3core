@@ -4,6 +4,9 @@ import type {
   AIRequest,
   BoardSnapshot,
   GameCapabilities,
+  GameMove,
+  HumanInstance,
+  HumanOptions,
   PlayerSymbol,
   PvPInstance,
   RestartResult,
@@ -12,10 +15,11 @@ import type {
   StopResult,
   TicTacToeOptions,
   UndoResult,
+  UndoToResult,
 } from "t3core";
 
 import * as core from "t3core";
-import { AIProviderError, TicTacToe } from "t3core";
+import { AIProviderError, SESSION_PHASES, TicTacToe, isRejectionReason, isSessionPhase } from "t3core";
 
 let providerFactories = 0;
 let providerDisposals = 0;
@@ -48,8 +52,13 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 };
 
 async function verifyConsumer() {
-  if (Object.keys(core).sort().join() !== "AIProviderError,TicTacToe") {
+  if (Object.keys(core).sort().join() !==
+      "AIProviderError,REJECTION_REASONS,SESSION_PHASES,TicTacToe,isRejectionReason,isSessionPhase") {
     throw new Error("The runtime public API contains unexpected exports");
+  }
+  if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||
+      !isRejectionReason("invalid_undo_target")) {
+    throw new Error("Runtime enumerations or guards are broken");
   }
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
@@ -93,6 +102,23 @@ async function verifyConsumer() {
   }
   pvp.dispose();
   if ("reset" in pvp) throw new Error("The transitional reset method must be absent");
+
+  const humanOptions: HumanOptions = { mode: "pvp" };
+  const human: HumanInstance = new TicTacToe(humanOptions);
+  await human.start();
+  for (const move of [0, 3, 1, 4, 2]) await human.playMove(move);
+  const won = human.snapshot.gameStatus;
+  const moves: readonly GameMove[] = human.snapshot.moves;
+  if (won.status !== "win" || won.lines.length !== 1 || won.lines[0]?.join() !== "0,1,2" ||
+      moves.length !== 5 || moves[4]?.position !== 2 || !Object.isFrozen(moves)) {
+    throw new Error("Move history or winning lines are broken");
+  }
+  const jumped: UndoToResult = human.undoTo(1);
+  if (jumped.status !== "success" || human.movesCount !== 1 || human.snapshot.undoTargets.join() !== "0" ||
+      human.undoTo(3).status !== "rejected") {
+    throw new Error("undoTo or undo targets are broken");
+  }
+  human.dispose();
 
   const ai = new TicTacToe({
     mode: "aivsai",
@@ -174,6 +200,12 @@ export function checkInvalidCalls() {
   void core.SinglePlayerGame;
   // @ts-expect-error PvP exposes human input, not AI stepping.
   pvp.step();
+  const humanGame = new TicTacToe(Math.random() > 0.5 ? { mode: "pvp" } : { mode: "singleplayer" });
+  void humanGame.playMove(0);
+  // @ts-expect-error A human instance has no AI-vs-AI stepping.
+  void humanGame.run();
+  // @ts-expect-error Move history is immutable.
+  state.moves.push({ player: "O", position: 0 });
   // @ts-expect-error Board indices must be numeric.
   pvp.playMove("4");
   // @ts-expect-error AI-vs-AI requires both configurations.

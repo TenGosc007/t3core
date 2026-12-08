@@ -1,3 +1,4 @@
+import type { GameMove } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol, PlayerSymbols } from "@/game/types/Symbol.types";
 import type { GameRules, GameStrategy } from "@/strategies";
@@ -35,6 +36,7 @@ export class Game implements IGame {
 
   private _emitter = new EventEmitter<GameEventMap>();
   private _snapshot: GameEventPayload;
+  private _moves: readonly GameMove[] | null = null;
 
   /**
    * Creates a new game instance.
@@ -88,6 +90,7 @@ export class Game implements IGame {
    */
   private _updateGameState() {
     this._updateGameStatus();
+    this._moves = null;
     this._snapshot = {
       board: this._board.fields,
       currentPlayer: this._currentPlayer,
@@ -126,6 +129,19 @@ export class Game implements IGame {
    */
   get board(): BoardSnapshot {
     return this._board.fields;
+  }
+
+  /**
+   * Returns the moves that produced the current position, oldest first.
+   * The frozen array keeps its reference until a move, history restore or reset.
+   * Moves retained after a history restore are excluded.
+   */
+  get moves(): readonly GameMove[] {
+    this._moves ??= Object.freeze(this._board.positions.map((position, ply) => Object.freeze({
+      player: ply % 2 === 0 ? this._symbols[0] : this._symbols[1],
+      position,
+    })));
+    return this._moves;
   }
 
   /**

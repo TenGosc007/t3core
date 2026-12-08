@@ -8,6 +8,7 @@ import type {
   StartResult,
   StopResult,
   UndoResult,
+  UndoToResult,
 } from "./results";
 import type { SessionIdentity, SessionSnapshot } from "./state/types";
 import type {
@@ -28,7 +29,7 @@ import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
 import { SessionOperation } from "./operations/SessionOperation";
-import { getUndoTarget } from "./state/getUndoTarget";
+import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
 import { SessionStore } from "./state/SessionStore";
 
 export type { SessionOperation } from "./operations/SessionOperation";
@@ -114,6 +115,20 @@ export abstract class BaseSession {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
     const target = getUndoTarget(this._game, this._identity);
     if (target === null) return { status: "rejected", reason: "no_history" };
+    return this._restore(target);
+  }
+
+  undoTo(movesCount: number): UndoToResult {
+    if (this._disposed) return { status: "rejected", reason: "disposed" };
+    const targets = getUndoTargets(this._game, this._identity);
+    if (targets.length === 0) return { status: "rejected", reason: "no_history" };
+    // Validate before cancelling, so a refused target leaves pending work intact.
+    if (!targets.includes(movesCount)) return { status: "rejected", reason: "invalid_undo_target" };
+    return this._restore(movesCount);
+  }
+
+  /** Restores a validated undo target in one operation and one publication. */
+  private _restore(target: number): ActionSuccess | ActionAborted {
     const paused = this.snapshot.phase === "paused";
     const generation = this._invalidateOperations();
     if (!this._canBegin(generation)) return { status: "aborted" };

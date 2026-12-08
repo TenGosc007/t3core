@@ -30,6 +30,7 @@ class SessionFacade<Session extends BaseSession> {
   restart() { return this._session.restart(); }
   stop() { return this._session.stop(); }
   undo() { return this._session.undo(); }
+  undoTo(movesCount: number) { return this._session.undoTo(movesCount); }
   dispose(): void { this._session.dispose(); }
 }
 
