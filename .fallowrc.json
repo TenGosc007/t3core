@@ -18,6 +18,14 @@
     "unused-files": "warn",
     "unused-exports": "warn"
   },
+  "overrides": [
+    {
+      "files": ["src/tests/**/*.test.ts"],
+      "rules": {
+        "complexity-crap": "off"
+      }
+    }
+  ],
   "health": {
     "coverage": "./coverage/coverage-final.json",
     "ignore": ["scripts/**"]

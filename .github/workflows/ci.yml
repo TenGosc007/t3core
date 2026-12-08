@@ -44,7 +44,7 @@ jobs:
       - name: Tests with coverage
         run: yarn test:coverage
 
-      - uses: fallow-rs/fallow@v2
+      - uses: fallow-rs/fallow@v3
         with:
           command: health
           coverage: coverage/coverage-final.json
