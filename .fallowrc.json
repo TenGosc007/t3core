@@ -1,17 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}", "scripts/*.test.mjs"],
-  "ignoreDependencies": ["jiti", "eslint-import-resolver-typescript"],
+  "entry": ["src/main.{ts,tsx,js,jsx}", "scripts/*.test.mjs"],
+  "ignoreDependencies": ["eslint-import-resolver-typescript"],
   "ignorePatterns": [
     "scripts/fixtures/**",
-    "**/*.d.ts",
     "**/vitest.config.*",
-    "**/jest.config.*",
     "./package.json"
   ],
   "duplicates": {
-    "minOccurrences": 3,
-    "ignore": ["**/generated/**"]
+    "minOccurrences": 3
   },
   "rules": {
     "unused-dependencies": "warn",
