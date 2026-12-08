@@ -136,6 +136,10 @@ yarn package:check
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
 coverage report. `yarn release:check` runs lint, TypeScript checks, tests
 with coverage, Fallow, and the package check in order, stopping on the first failure.
+CI and local checks use the exact Fallow version declared in `package.json`.
+Vitest measures coverage for the code exercised by tests. Fallow skips estimated
+CRAP findings for `src/tests/**/*.test.ts` and still checks their cyclomatic
+and cognitive complexity.
 
 `yarn package:check` creates an npm tarball (building through `prepack`),
 installs it in a temporary consumer project, and checks both types and runtime
