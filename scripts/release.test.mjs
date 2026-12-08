@@ -67,6 +67,7 @@ function createFixture(message = "fix: reject invalid moves") {
   git("commit", "-m", "chore: initial release");
   git("tag", "v1.0.0");
   git("commit", "--allow-empty", "-m", message);
+  git("switch", "-c", "release/next");
 
   const run = (args = [], environment = {}) => {
     const result = spawnSync(process.execPath, [releaseBin, "--ci", ...args], {
@@ -108,6 +109,18 @@ test.each([
   expect(fixture.git("status", "--porcelain")).toBe("");
 }, 15_000);
 
+test("pushes the release branch and tag without an existing upstream", () => {
+  const fixture = createFixture();
+  const result = fixture.run(["--git.push"]);
+
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const remote = fixture.git("ls-remote", "origin");
+  const head = fixture.git("rev-parse", "HEAD");
+  expect(remote).toContain(`${head}\trefs/heads/release/next`);
+  expect(remote).toContain("refs/tags/v1.0.1");
+  expect(fixture.git("rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/release/next");
+}, 15_000);
+
 test("prepares an explicit prerelease with a matching version and tag", () => {
   const fixture = createFixture("feat: add a new game variant");
   const result = fixture.run(["2.0.0-beta.1"]);
@@ -132,13 +145,13 @@ test("stops before changing files or tagging when quality checks fail", () => {
   expect(fixture.git("tag", "--list")).toBe("v1.0.0");
 }, 15_000);
 
-test("rejects releases outside main", () => {
+test.each(["main", "feature/test"])("rejects releases from %s", (branch) => {
   const fixture = createFixture();
-  fixture.git("checkout", "-b", "feature/test");
+  fixture.git("switch", "-C", branch);
   const result = fixture.run();
 
   expect(result.status).not.toBe(0);
-  expect(result.stdout + result.stderr).toContain("Must be on branch main");
+  expect(result.stdout + result.stderr).toContain("Must be on branch release/*");
   expect(JSON.parse(fixture.read("package.json")).version).toBe("1.0.0");
   expect(fixture.git("tag", "--list")).toBe("v1.0.0");
 }, 15_000);
