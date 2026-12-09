@@ -1,5 +1,10 @@
 # t3core
 
+[![npm](https://img.shields.io/npm/v/t3core?label=npm)](https://www.npmjs.com/package/t3core)
+[![npm next](https://img.shields.io/npm/v/t3core/next?label=next)](https://www.npmjs.com/package/t3core?activeTab=versions)
+[![CI](https://github.com/TenGosc007/t3core/actions/workflows/ci.yml/badge.svg)](https://github.com/TenGosc007/t3core/actions/workflows/ci.yml)
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](LICENSE)
+
 A framework-independent TypeScript engine for Tic Tac Toe. Use one facade to
 create a game, observe its state and manage human or AI turns.
 
@@ -8,6 +13,28 @@ create a game, observe its state and manage human or AI turns.
 > prereleases; see the [migration guide](docs/v2-migration.md).
 >
 > Looking for the CLI? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
+
+## Key features
+
+- **Three modes**: local PvP, human vs AI, and AI vs AI with `step()` and `run()`.
+- **AI engines**: alpha-beta with `easy`, `normal`, `hard` and `expert` presets
+  or custom search parameters, a random engine, and your own providers.
+- **Setup discovery**: frozen lists, type guards and capability queries for
+  building a pre-game screen without casts.
+- **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`
+  pair that fits React's `useSyncExternalStore`.
+- **Game control**: undo, jumps through move history, restart, stop and
+  cancellation of pending AI work.
+- **Portable**: ESM and CommonJS, TypeScript declarations, no UI or DOM dependencies.
+
+## Documentation
+
+- [Documentation index](docs/README.md): guides and references in this repository.
+- [Custom AI and setup screens](#custom-ai-and-availability): capabilities, variants and difficulty options.
+- [AI provider guide](docs/ai-providers.md): implementing and registering your own engine.
+- [v2 migration guide](docs/v2-migration.md): breaking changes from 1.x and between v2 prereleases.
+- [Changelog](CHANGELOG.md): release notes generated from commit messages.
+- [Public exports](src/index.ts): every runtime value and type the package supports.
 
 ## Installation
 
@@ -356,11 +383,18 @@ For SSR, retain a suitable initial snapshot as `getServerSnapshot`. Pass plain
 snapshot data across server/client boundaries, never game class instances.
 Create browser-side instances in the client; avoid shared module-level games.
 
-For contributor setup, checks and package verification, see
-[CONTRIBUTING.md](https://github.com/TenGosc007/t3core/blob/main/CONTRIBUTING.md) and [ARCHITECTURE.md](https://github.com/TenGosc007/t3core/blob/main/ARCHITECTURE.md).
 Larger boards, actual Worker/WASM execution and framework adapters remain
 outside this 3×3 implementation.
 
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/TenGosc007/t3core/blob/main/CONTRIBUTING.md)
+for setup, checks and package verification, and
+[ARCHITECTURE.md](https://github.com/TenGosc007/t3core/blob/main/ARCHITECTURE.md)
+for module responsibilities. Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md) and report vulnerabilities as described in
+the [security policy](SECURITY.md), not in public issues.
+
 ## License
 
-[ISC](LICENSE).
+t3core is licensed under the [ISC License](LICENSE).

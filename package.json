@@ -21,7 +21,12 @@
   },
   "keywords": [
     "tic-tac-toe",
+    "tictactoe",
     "game",
+    "game-engine",
+    "ai",
+    "alpha-beta",
+    "minimax",
     "typescript",
     "nodejs"
   ],

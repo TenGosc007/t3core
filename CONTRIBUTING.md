@@ -55,6 +55,14 @@ impact, compatibility and migration, verification results, and documentation
 updates. Mark checks you ran and explain skipped ones; use a Conventional
 Commit PR title as described below.
 
+Report vulnerabilities privately as described in the
+[security policy](SECURITY.md), never in a public issue. Participation in
+issues, pull requests and discussions follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+New consumer documentation belongs in the [README](README.md) or in
+[`docs/`](docs/README.md); add new guides to the documentation index.
+
 ## Project skills
 
 | Skill | Use it to |

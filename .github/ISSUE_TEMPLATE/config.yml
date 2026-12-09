@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Documentation
-    url: https://github.com/TenGosc007/t3core#readme
-    about: Read installation instructions, examples, and the public API reference.
+    url: https://github.com/TenGosc007/t3core/blob/main/docs/README.md
+    about: Read installation instructions, guides, examples, and the public API reference.
+  - name: Report a security vulnerability
+    url: https://github.com/TenGosc007/t3core/security/advisories/new
+    about: Report vulnerabilities privately; do not open a public issue.
