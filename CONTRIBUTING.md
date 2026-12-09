@@ -69,7 +69,10 @@ New consumer documentation belongs in the [README](README.md) or in
 | --- | --- |
 | [`t3core-api-review`](.agents/skills/t3core-api-review/SKILL.md) | Review changes to the public API, behavior contracts, or npm package. |
 | [`t3core-session-regression`](.agents/skills/t3core-session-regression/SKILL.md) | Reproduce or test session lifecycle, cancellation, and notification bugs. |
+| [`t3core-architecture-review`](.agents/skills/t3core-architecture-review/SKILL.md) | Review module responsibilities, design patterns, and dependency direction for a structural change. |
+| [`fallow`](.agents/skills/fallow/SKILL.md) | Investigate code health, unused code, duplication, and import cycles with the pinned Fallow version. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+| [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
