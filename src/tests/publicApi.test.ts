@@ -1,16 +1,23 @@
-import type { AIInput, BoardSnapshot, GameStatus, PlayerSymbol, RejectionReason, SessionPhase } from "@/index";
+import type {
+  AIConfig, AIDifficulty, AIInput, BoardSnapshot, GameStatus, PlayerSymbol, RejectionReason,
+  SessionMode, SessionPhase, VariantId,
+} from "@/index";
 
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "@/index";
 import {
-  AIProviderError, REJECTION_REASONS, SESSION_PHASES, TicTacToe, isRejectionReason, isSessionPhase,
+  AIProviderError, AI_DIFFICULTIES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES, SESSION_PHASES,
+  TicTacToe, VARIANT_IDS, isAIDifficulty, isPlayerSymbol, isRejectionReason, isSessionMode,
+  isSessionPhase, isVariantId,
 } from "@/index";
+import { resolveGameStrategy } from "@/strategies/strategies";
 
 test("the public runtime API consists of the facade, provider error and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
-    "AIProviderError", "REJECTION_REASONS", "SESSION_PHASES", "TicTacToe",
-    "isRejectionReason", "isSessionPhase",
+    "AIProviderError", "AI_DIFFICULTIES", "PLAYER_SYMBOLS", "REJECTION_REASONS", "SESSION_MODES",
+    "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isPlayerSymbol",
+    "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
   expect(TicTacToe.getCapabilities().variant.id).toBe("classic-3x3");
@@ -70,4 +77,61 @@ test("enumeration guards narrow untrusted values", () => {
   expect(isRejectionReason("invalid_undo_target")).toBe(true);
   expect(isRejectionReason("toString")).toBe(false);
   expect(isRejectionReason(null)).toBe(false);
+});
+
+test("difficulty list matches AIConfig and the alpha-beta capabilities, easiest first", () => {
+  type AlphaBetaDifficulty = NonNullable<Extract<AIConfig, { engine?: "alphabeta" }>["difficulty"]>;
+  expectTypeOf<(typeof AI_DIFFICULTIES)[number]>().toEqualTypeOf<AIDifficulty>();
+  expectTypeOf<AlphaBetaDifficulty>().toEqualTypeOf<AIDifficulty>();
+  expect(AI_DIFFICULTIES).toEqual(["easy", "normal", "hard", "perfect"]);
+  expect(Object.isFrozen(AI_DIFFICULTIES)).toBe(true);
+  const alphaBeta = TicTacToe.getCapabilities().aiEngines.find((engine) => engine.id === "alphabeta");
+  expect(alphaBeta).toMatchObject({ difficulties: AI_DIFFICULTIES, defaultDifficulty: "normal" });
+});
+
+test("a guarded difficulty is accepted by the constructor without a cast", () => {
+  const selected: unknown = "perfect";
+  if (!isAIDifficulty(selected)) throw new Error("Expected a difficulty");
+  expectTypeOf(selected).toEqualTypeOf<AIDifficulty>();
+  const game = new TicTacToe({ mode: "singleplayer", ai: { engine: "alphabeta", difficulty: selected } });
+  expect(game.snapshot.phase).toBe("idle");
+  game.dispose();
+  for (const value of ["Hard", "random", "toString", "", null, 1]) expect(isAIDifficulty(value)).toBe(false);
+});
+
+test("setup enumerations list exactly the symbol, variant and mode types, frozen", () => {
+  expectTypeOf<(typeof PLAYER_SYMBOLS)[number]>().toEqualTypeOf<PlayerSymbol>();
+  expectTypeOf<(typeof VARIANT_IDS)[number]>().toEqualTypeOf<VariantId>();
+  expectTypeOf<(typeof SESSION_MODES)[number]>().toEqualTypeOf<SessionMode>();
+  expect(PLAYER_SYMBOLS).toEqual(["O", "X"]);
+  expect(new TicTacToe({ mode: "pvp" }).currentPlayer).toBe(PLAYER_SYMBOLS[0]);
+  expect(SESSION_MODES).toEqual(["pvp", "singleplayer", "aivsai"]);
+  for (const list of [PLAYER_SYMBOLS, VARIANT_IDS, SESSION_MODES]) {
+    expect(Object.isFrozen(list)).toBe(true);
+    expect(new Set(list).size).toBe(list.length);
+  }
+  for (const variant of VARIANT_IDS) {
+    expect(resolveGameStrategy({ variant }).descriptor.id).toBe(variant);
+    expect(TicTacToe.getCapabilities({ variant }).variant.id).toBe(variant);
+  }
+  expect(TicTacToe.getCapabilities().modes).toBe(SESSION_MODES);
+});
+
+test("setup guards narrow untrusted values so they reach the constructor without a cast", () => {
+  const saved: Record<string, unknown> = { mode: "singleplayer", variant: "classic-3x3", symbol: "X" };
+  const { mode, variant, symbol } = saved;
+  if (!isSessionMode(mode) || !isVariantId(variant) || !isPlayerSymbol(symbol)) {
+    throw new Error("Expected valid settings");
+  }
+  expectTypeOf(mode).toEqualTypeOf<SessionMode>();
+  expectTypeOf(variant).toEqualTypeOf<VariantId>();
+  expectTypeOf(symbol).toEqualTypeOf<PlayerSymbol>();
+  const game = mode === "singleplayer"
+    ? new TicTacToe({ mode, variant, humanSymbol: symbol })
+    : new TicTacToe({ mode: "pvp", variant });
+  expect(game.snapshot).toMatchObject({ mode: "singleplayer", humanSymbol: "X" });
+  game.dispose();
+  for (const value of ["o", "gomoku", "PvP", "toString", "", null, 3]) {
+    expect(isPlayerSymbol(value) || isVariantId(value) || isSessionMode(value)).toBe(false);
+  }
 });

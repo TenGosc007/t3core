@@ -7,19 +7,21 @@ import type {
 } from "@/game/contracts";
 import type { Game } from "@/game/Game";
 
+import { isPlayerSymbol } from "@/game/constants";
+
 import { getUndoTargets } from "./getUndoTarget";
 
 const EMPTY: readonly [] = Object.freeze([]);
 const RUNNING = Object.freeze({ status: "running" as const });
 
 export function parsePlayerSymbol(value: string): PlayerSymbol {
-  if (value === "O" || value === "X") return value;
+  if (isPlayerSymbol(value)) return value;
   throw new RangeError(`Expected player symbol O or X, got: ${value}`);
 }
 
 function isSessionBoard(board: readonly (number | string)[]): board is BoardSnapshot {
   return board.every(
-    (field) => typeof field === "number" || field === "O" || field === "X",
+    (field) => typeof field === "number" || isPlayerSymbol(field),
   );
 }
 

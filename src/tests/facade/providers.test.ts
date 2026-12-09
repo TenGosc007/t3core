@@ -15,7 +15,10 @@ test("capabilities are frozen metadata and never validate options or create engi
     variant: { id: "classic-3x3", rows: 3, columns: 3, winLength: 3 },
     modes: ["pvp", "singleplayer", "aivsai"], defaultAIEngine: "alphabeta",
     aiEngines: [
-      { id: "alphabeta", version: "1.0.0", difficulties: ["normal", "hard"], defaultDifficulty: "normal" },
+      {
+        id: "alphabeta", version: "2.0.0",
+        difficulties: ["easy", "normal", "hard", "perfect"], defaultDifficulty: "normal",
+      },
       { id: "random", version: "1.0.0", difficulties: [], defaultDifficulty: null },
       { id: "choice", version: "1.0.0", difficulties: [], defaultDifficulty: null },
     ],
@@ -105,7 +108,7 @@ test("factories create separate players and sessions, with independently typed c
 for (const invalid of [
   { mode: "singleplayer", ai: { engine: "missing" } },
   { mode: "singleplayer", ai: { engine: "random", difficulty: "hard" } },
-  { mode: "singleplayer", ai: { difficulty: "easy" } },
+  { mode: "singleplayer", ai: { difficulty: "medium" } },
   { mode: "singleplayer", ai: { seed: Infinity } },
   { mode: "singleplayer", ai: { budget: 20 } },
   { mode: "singleplayer", ai: null },

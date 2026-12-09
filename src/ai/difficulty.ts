@@ -1,22 +1,50 @@
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
 
-/** Built-in alpha-beta difficulty levels for human-vs-AI and AI-vs-AI modes. */
-export const AIDifficulty = {
+/**
+ * Built-in alpha-beta difficulty levels, ordered from easiest to strongest.
+ * Frozen; the single source of truth for the provider metadata, option
+ * validation and the `AIDifficulty` type.
+ */
+export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "perfect"] as const);
+
+/** Built-in alpha-beta difficulty level; see {@link AI_DIFFICULTIES} for the order. */
+export type AIDifficulty = (typeof AI_DIFFICULTIES)[number];
+
+/** Named difficulty levels for internal callers and tests. */
+export const AIDifficulty = Object.freeze({
   /**
-   * Casual level. The AI sees only its immediate move (depth 1) and blunders
-   * frequently (~30% random moves). Very beatable — intended for players
-   * learning the game or wanting a relaxed match.
+   * Casual level. Searches only its own move (depth 1), so it takes an
+   * immediate win but does not look ahead to block, and plays ~30% random moves.
+   */
+  EASY: "easy",
+
+  /**
+   * Middle level and the facade default. Searches two plies, so it wins and
+   * blocks immediate threats, and plays ~15% random moves.
    */
   NORMAL: "normal",
 
   /**
-   * Strong level. The AI looks 4 plies ahead and blunders rarely (~10% random
-   * moves). Search depth and random mistakes keep this level beatable;
-   * it does not guarantee perfect play on 3x3.
+   * Strong level. Searches four plies and plays ~10% random moves, so it
+   * stays beatable.
    */
   HARD: "hard",
-} as const;
-export type AIDifficulty = (typeof AIDifficulty)[keyof typeof AIDifficulty];
+
+  /** Unbeatable level on 3x3: full search, no random moves. */
+  PERFECT: "perfect",
+} as const satisfies Record<string, AIDifficulty>);
+
+const difficulties: ReadonlySet<string> = new Set(AI_DIFFICULTIES);
+
+/**
+ * Checks untrusted data, such as a menu selection, saved settings or a CLI
+ * flag, for a built-in alpha-beta difficulty.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link AI_DIFFICULTIES}.
+ */
+export function isAIDifficulty(value: unknown): value is AIDifficulty {
+  return typeof value === "string" && difficulties.has(value);
+}
 
 /** Internal options for the stateless `getBestMove` helper. */
 export type AIOptions = {

@@ -86,7 +86,9 @@ resources. Each provider validates its own fields and defaults; it should copy
 mutable option data it retains. The catalog checks engine compatibility and
 difficulty membership first, supplying `defaultDifficulty` when omitted.
 An engine with no difficulty profiles uses `[]` and `null`; the catalog then
-removes an explicit `difficulty: undefined` before validation.
+removes an explicit `difficulty: undefined` before validation. List
+`difficulties` from easiest to strongest, as the built-in alpha-beta provider
+does, so a setup screen can show them in order without knowing the engine.
 
 When validation fills defaults, declare the caller input as a third generic so
 configurations may omit those fields while `create()` keeps the normalized type:

@@ -1,5 +1,6 @@
 import type {
   AIConfig,
+  AIDifficulty,
   AIProvider,
   AIRequest,
   BoardSnapshot,
@@ -19,7 +20,10 @@ import type {
 } from "t3core";
 
 import * as core from "t3core";
-import { AIProviderError, SESSION_PHASES, TicTacToe, isRejectionReason, isSessionPhase } from "t3core";
+import {
+  AIProviderError, AI_DIFFICULTIES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
+  isAIDifficulty, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
+} from "t3core";
 
 let providerFactories = 0;
 let providerDisposals = 0;
@@ -53,13 +57,26 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,REJECTION_REASONS,SESSION_PHASES,TicTacToe,isRejectionReason,isSessionPhase") {
+      "AIProviderError,AI_DIFFICULTIES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES,TicTacToe,VARIANT_IDS," +
+      "isAIDifficulty,isPlayerSymbol,isRejectionReason,isSessionMode,isSessionPhase,isVariantId") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||
       !isRejectionReason("invalid_undo_target")) {
     throw new Error("Runtime enumerations or guards are broken");
   }
+  const selected: unknown = "perfect";
+  if (!Object.isFrozen(AI_DIFFICULTIES) || !isAIDifficulty(selected)) {
+    throw new Error("Difficulty enumeration or guard is broken");
+  }
+  const difficulty: AIDifficulty = selected;
+  const mode: unknown = "singleplayer";
+  const variant: unknown = VARIANT_IDS[0];
+  const humanSymbol: unknown = "X";
+  if (!isSessionMode(mode) || mode !== "singleplayer" || !isVariantId(variant) || !isPlayerSymbol(humanSymbol)) {
+    throw new Error("Setup guards are broken");
+  }
+  new TicTacToe({ mode, variant, humanSymbol, ai: { engine: "alphabeta", difficulty } }).dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice")) {

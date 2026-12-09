@@ -1,6 +1,8 @@
 import type { TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
 
+import { isPlayerSymbol } from "@/game/constants";
+
 type Options = TicTacToeOptions<readonly AIProvider[]>;
 
 const COMMON_KEYS = ["mode", "variant", "aiProviders"] as const;
@@ -33,7 +35,7 @@ function validateModeOptions(options: Options): readonly string[] {
     case "pvp":
       return [];
     case "singleplayer":
-      if (options.humanSymbol !== undefined && options.humanSymbol !== "O" && options.humanSymbol !== "X") {
+      if (options.humanSymbol !== undefined && !isPlayerSymbol(options.humanSymbol)) {
         throw new RangeError("Human symbol must be O or X.");
       }
       return ["humanSymbol", "ai"];

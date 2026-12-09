@@ -1,3 +1,4 @@
+import type { AIDifficulty } from "@/ai/difficulty";
 import type { AIProvider, ProviderConfig } from "@/ai/providers/types";
 import type { PlayerSymbol, VariantId } from "@/game/contracts";
 
@@ -10,8 +11,11 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
   | {
     /** Built-in alpha-beta search; the default engine when omitted. */
     readonly engine?: "alphabeta";
-    /** Search preset: normal (default) or hard. Neither guarantees perfect play. */
-    readonly difficulty?: "normal" | "hard";
+    /**
+     * Search preset, easiest to strongest: easy, normal (default), hard, perfect.
+     * Only perfect is unbeatable. Validate untrusted input with isAIDifficulty().
+     */
+    readonly difficulty?: AIDifficulty;
     /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
     readonly seed?: number
   }
