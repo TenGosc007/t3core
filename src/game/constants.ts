@@ -1,0 +1,34 @@
+/** Runtime lists of player symbols and variant IDs, for validating external input. */
+import type { PlayerSymbol, VariantId } from "./contracts";
+
+/** Both player symbols, in turn order: O always starts. Frozen; contract tests keep it in sync with PlayerSymbol. */
+export const PLAYER_SYMBOLS = Object.freeze(["O", "X"] as const satisfies readonly PlayerSymbol[]);
+
+/**
+ * Every implemented variant ID. Frozen; contract tests keep it in sync with
+ * VariantId and the rule catalog. Pass an ID to `TicTacToe.getCapabilities()`
+ * for its dimensions, modes and AI engines.
+ */
+export const VARIANT_IDS = Object.freeze(["classic-3x3"] as const satisfies readonly VariantId[]);
+
+const symbols: ReadonlySet<string> = new Set(PLAYER_SYMBOLS);
+const variants: ReadonlySet<string> = new Set(VARIANT_IDS);
+
+/**
+ * Checks untrusted data, such as saved settings or a CLI flag, for a player symbol.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link PLAYER_SYMBOLS}.
+ */
+export function isPlayerSymbol(value: unknown): value is PlayerSymbol {
+  return typeof value === "string" && symbols.has(value);
+}
+
+/**
+ * Checks untrusted data for an implemented variant ID, before calling
+ * `getCapabilities()` or the constructor, which throw for unknown IDs.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link VARIANT_IDS}.
+ */
+export function isVariantId(value: unknown): value is VariantId {
+  return typeof value === "string" && variants.has(value);
+}

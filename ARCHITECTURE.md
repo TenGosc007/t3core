@@ -9,9 +9,10 @@ the runtime library has no React dependency.
 
 The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
-`AIProviderError`, and the frozen [session enumerations](src/sessions/constants.ts)
-`SESSION_PHASES` and `REJECTION_REASONS`, and the [difficulty list](src/ai/difficulty.ts)
-`AI_DIFFICULTIES`, each with its type guard; other exports are types.
+`AIProviderError`, and frozen enumerations, each with its type guard:
+[session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES` and `REJECTION_REASONS`;
+[game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
+[difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
 [`package.json`](package.json) exposes the package root and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.

@@ -2,8 +2,9 @@
 export { TicTacToe } from "./facade/TicTacToe";
 export { AIProviderError } from "./ai/providers/AIProviderError";
 export {
-  SESSION_PHASES, REJECTION_REASONS, isSessionPhase, isRejectionReason,
+  SESSION_MODES, SESSION_PHASES, REJECTION_REASONS, isSessionMode, isSessionPhase, isRejectionReason,
 } from "./sessions/constants";
+export { PLAYER_SYMBOLS, VARIANT_IDS, isPlayerSymbol, isVariantId } from "./game/constants";
 export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";

@@ -3,6 +3,7 @@ import type { AIProvider, AIStrategy } from "@/ai/providers/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
+import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 function isOptionsObject(value: unknown): value is object {
@@ -17,6 +18,8 @@ function resolveDifficulty(provider: AIProvider, requested: unknown): string | u
   }
   return requested;
 }
+
+const PVP_ONLY = Object.freeze(["pvp"] as const);
 
 /** Per-construction catalog. No global registrations or engine initialization. */
 export class ProviderCatalog {
@@ -50,8 +53,7 @@ export class ProviderCatalog {
       provider.supportedVariants.includes(this.rules.descriptor.id));
     return Object.freeze({
       variant: this.rules.descriptor,
-      modes: Object.freeze(compatible.length > 0
-        ? ["pvp", "singleplayer", "aivsai"] as const : ["pvp"] as const),
+      modes: compatible.length > 0 ? SESSION_MODES : PVP_ONLY,
       defaultAIEngine: compatible.some((provider) => provider.id === "alphabeta") ? "alphabeta" : null,
       aiEngines: Object.freeze(compatible.map(({ id, version, difficulties, defaultDifficulty }) =>
         Object.freeze({ id, version, difficulties, defaultDifficulty }))),

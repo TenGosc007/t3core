@@ -256,15 +256,28 @@ registered engine ID. See the [provider guide](docs/ai-providers.md) for the ful
 contract, simulation rules, cancellation, failures and cleanup.
 
 The runtime exports are `TicTacToe`, `AIProviderError`, and frozen enumerations
-for validating external input: `SESSION_PHASES`, `REJECTION_REASONS` and
-`AI_DIFFICULTIES`, with the type guards `isSessionPhase(value)`,
-`isRejectionReason(value)` and `isAIDifficulty(value)`.
+for listing choices and validating external input, each with a type guard:
+
+| List | Guard | Values |
+| --- | --- | --- |
+| `SESSION_MODES` | `isSessionMode` | Play modes; `getCapabilities({ variant }).modes` lists those a variant supports |
+| `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
+| `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
+| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta levels, easiest first |
+| `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
+| `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
+
+A value that passes its guard can go to the constructor without a cast:
 
 ```js
-import { isAIDifficulty, isSessionPhase } from 't3core';
+import { TicTacToe, isAIDifficulty, isPlayerSymbol, isVariantId } from 't3core';
 
-const phase = isSessionPhase(saved.phase) ? saved.phase : 'idle';
-const difficulty = isAIDifficulty(saved.difficulty) ? saved.difficulty : 'normal';
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  variant: isVariantId(saved.variant) ? saved.variant : 'classic-3x3',
+  humanSymbol: isPlayerSymbol(saved.symbol) ? saved.symbol : 'O',
+  ai: { difficulty: isAIDifficulty(saved.difficulty) ? saved.difficulty : 'normal' },
+});
 ```
 
 Configuration, instances, snapshots, domain data, action results, events, rules and provider

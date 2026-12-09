@@ -216,12 +216,14 @@ Worker/WASM execution and framework adapters remain later work.
 
 ## Changes since 2.0.0-canary.2
 
-These changes prepare a pre-game setup screen with a difficulty choice.
+These changes prepare a pre-game setup screen: choices it can list,
+validate and pass to the constructor without casts.
 
 | Change | Who is affected | Required steps |
 | --- | --- | --- |
 | Alpha-beta has four levels: `easy`, `normal`, `hard`, `perfect`. `easy` plays like the old `normal` (1 ply, 30% random moves). `normal`, still the default, now searches 2 plies with 15% random moves, so it blocks immediate threats. `hard` is unchanged. `perfect` is a full search without random moves and cannot lose. The alpha-beta provider `version` is `2.0.0`. | Apps that omit `difficulty` or pass `'normal'`: the AI is stronger. Tests that assert seeded `normal` move sequences or the provider version. | Pass `difficulty: 'easy'` to keep the previous default strength. Update seeded expectations and version checks. |
 | Runtime `AI_DIFFICULTIES` (easiest first) and `isAIDifficulty()`; the `AIDifficulty` type. `AIConfig` uses this type. | Apps that hard-code the difficulty list or cast a selected value to pass it to the constructor. | List levels from `AI_DIFFICULTIES` or capabilities, and narrow untrusted values with `isAIDifficulty()`. |
+| Runtime `SESSION_MODES`, `VARIANT_IDS` and `PLAYER_SYMBOLS`, with `isSessionMode()`, `isVariantId()` and `isPlayerSymbol()`. Capabilities return `SESSION_MODES` itself as `modes` when AI is supported. | Apps that keep their own copies of these unions as runtime values, or validate settings and CLI flags by hand. | Import the lists and guards; check a variant with `isVariantId()` before `getCapabilities()`. |
 
 ## Changes since 2.0.0-canary.1
 
