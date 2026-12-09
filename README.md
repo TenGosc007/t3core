@@ -54,8 +54,18 @@ performs the AI opening. Construction performs no moves, so subscribe before
 starting. A human move ending the game does not trigger an AI reply.
 
 Only `classic-3x3` is currently implemented. Omitted AI configuration selects
-alpha-beta at `normal` difficulty. `normal` searches one ply with a 30% mistake
-rate; `hard` searches four plies with a 10% mistake rate. Neither is unbeatable.
+alpha-beta at `normal` difficulty. The alpha-beta levels, easiest first:
+
+| Difficulty | Search | Random moves | Plays like |
+| --- | --- | --- | --- |
+| `easy` | 1 ply | 30% | Takes a winning move, doesn't look ahead to block |
+| `normal` (default) | 2 plies | 15% | Wins and blocks immediate threats |
+| `hard` | 4 plies | 10% | Strong, still beatable |
+| `perfect` | full | none | Unbeatable; varies among equally good moves |
+
+`AI_DIFFICULTIES` lists these levels in this order. For a setup screen, read
+them from `TicTacToe.getCapabilities()` or `AI_DIFFICULTIES`, and check a saved
+or typed value with `isAIDifficulty(value)` before passing it to the constructor.
 The random engine takes `{ engine: 'random', seed?: number }`, with no difficulty.
 Seeds must be finite numbers. Restart preserves the engine's RNG sequence;
 create a fresh instance with the same seed to replay it from the beginning.
@@ -246,13 +256,15 @@ registered engine ID. See the [provider guide](docs/ai-providers.md) for the ful
 contract, simulation rules, cancellation, failures and cleanup.
 
 The runtime exports are `TicTacToe`, `AIProviderError`, and frozen enumerations
-for validating external input: `SESSION_PHASES` and `REJECTION_REASONS`, with
-the type guards `isSessionPhase(value)` and `isRejectionReason(value)`.
+for validating external input: `SESSION_PHASES`, `REJECTION_REASONS` and
+`AI_DIFFICULTIES`, with the type guards `isSessionPhase(value)`,
+`isRejectionReason(value)` and `isAIDifficulty(value)`.
 
 ```js
-import { isSessionPhase } from 't3core';
+import { isAIDifficulty, isSessionPhase } from 't3core';
 
 const phase = isSessionPhase(saved.phase) ? saved.phase : 'idle';
+const difficulty = isAIDifficulty(saved.difficulty) ? saved.difficulty : 'normal';
 ```
 
 Configuration, instances, snapshots, domain data, action results, events, rules and provider

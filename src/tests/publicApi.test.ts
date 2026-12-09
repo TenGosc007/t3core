@@ -1,16 +1,19 @@
-import type { AIInput, BoardSnapshot, GameStatus, PlayerSymbol, RejectionReason, SessionPhase } from "@/index";
+import type {
+  AIConfig, AIDifficulty, AIInput, BoardSnapshot, GameStatus, PlayerSymbol, RejectionReason, SessionPhase,
+} from "@/index";
 
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "@/index";
 import {
-  AIProviderError, REJECTION_REASONS, SESSION_PHASES, TicTacToe, isRejectionReason, isSessionPhase,
+  AIProviderError, AI_DIFFICULTIES, REJECTION_REASONS, SESSION_PHASES, TicTacToe,
+  isAIDifficulty, isRejectionReason, isSessionPhase,
 } from "@/index";
 
 test("the public runtime API consists of the facade, provider error and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
-    "AIProviderError", "REJECTION_REASONS", "SESSION_PHASES", "TicTacToe",
-    "isRejectionReason", "isSessionPhase",
+    "AIProviderError", "AI_DIFFICULTIES", "REJECTION_REASONS", "SESSION_PHASES", "TicTacToe",
+    "isAIDifficulty", "isRejectionReason", "isSessionPhase",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
   expect(TicTacToe.getCapabilities().variant.id).toBe("classic-3x3");
@@ -70,4 +73,24 @@ test("enumeration guards narrow untrusted values", () => {
   expect(isRejectionReason("invalid_undo_target")).toBe(true);
   expect(isRejectionReason("toString")).toBe(false);
   expect(isRejectionReason(null)).toBe(false);
+});
+
+test("difficulty list matches AIConfig and the alpha-beta capabilities, easiest first", () => {
+  type AlphaBetaDifficulty = NonNullable<Extract<AIConfig, { engine?: "alphabeta" }>["difficulty"]>;
+  expectTypeOf<(typeof AI_DIFFICULTIES)[number]>().toEqualTypeOf<AIDifficulty>();
+  expectTypeOf<AlphaBetaDifficulty>().toEqualTypeOf<AIDifficulty>();
+  expect(AI_DIFFICULTIES).toEqual(["easy", "normal", "hard", "perfect"]);
+  expect(Object.isFrozen(AI_DIFFICULTIES)).toBe(true);
+  const alphaBeta = TicTacToe.getCapabilities().aiEngines.find((engine) => engine.id === "alphabeta");
+  expect(alphaBeta).toMatchObject({ difficulties: AI_DIFFICULTIES, defaultDifficulty: "normal" });
+});
+
+test("a guarded difficulty is accepted by the constructor without a cast", () => {
+  const selected: unknown = "perfect";
+  if (!isAIDifficulty(selected)) throw new Error("Expected a difficulty");
+  expectTypeOf(selected).toEqualTypeOf<AIDifficulty>();
+  const game = new TicTacToe({ mode: "singleplayer", ai: { engine: "alphabeta", difficulty: selected } });
+  expect(game.snapshot.phase).toBe("idle");
+  game.dispose();
+  for (const value of ["Hard", "random", "toString", "", null, 1]) expect(isAIDifficulty(value)).toBe(false);
 });

@@ -5,6 +5,8 @@ export {
   SESSION_PHASES, REJECTION_REASONS, isSessionPhase, isRejectionReason,
 } from "./sessions/constants";
 export type { SessionPhase } from "./sessions/constants";
+export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
+export type { AIDifficulty } from "./ai/difficulty";
 
 export type {
   AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,

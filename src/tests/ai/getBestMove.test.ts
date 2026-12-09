@@ -112,8 +112,8 @@ test("throws RangeError for a non-3x3 board", () => {
   ).toThrow(RangeError);
 });
 
-test("NORMAL sometimes fails to block (suboptimal within bounds)", () => {
-  // O has 0,1 (threatens 2). With NORMAL (depth 1, 30% mistakes), over many
+test("EASY sometimes fails to block (suboptimal within bounds)", () => {
+  // O has 0,1 (threatens 2). With EASY (depth 1, 30% mistakes), over many
   // seeds the AI should sometimes NOT block at 2. Assert at least one seed
   // produces a non-blocking move.
   const game = new Game();
@@ -124,7 +124,7 @@ test("NORMAL sometimes fails to block (suboptimal within bounds)", () => {
   let failedToBlock = false;
   for (let seed = 0; seed < 50; seed++) {
     const result = getBestMove(game, {
-      difficulty: AIDifficulty.NORMAL,
+      difficulty: AIDifficulty.EASY,
       symbol: "X",
       opponentSymbol: "O",
       seed,

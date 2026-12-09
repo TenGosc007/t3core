@@ -10,7 +10,8 @@ the runtime library has no React dependency.
 The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
 `AIProviderError`, and the frozen [session enumerations](src/sessions/constants.ts)
-`SESSION_PHASES` and `REJECTION_REASONS` with their type guards; other exports are types.
+`SESSION_PHASES` and `REJECTION_REASONS`, and the [difficulty list](src/ai/difficulty.ts)
+`AI_DIFFICULTIES`, each with its type guard; other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
 [`package.json`](package.json) exposes the package root and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.
@@ -381,8 +382,12 @@ recreate them (or the facade) to replay the original sequence. The stateless
 `getBestMove` helper instead creates an RNG on each call. It returns an
 `AIMoveResult` status and never applies the chosen move itself.
 
-Built-in provider behavior versions start at `1.0.0` and are independent of the
-package version. Normal/hard selection and seeded move sequences are preserved.
+Built-in provider behavior versions are independent of the package version.
+Alpha-beta is at `2.0.0`, because it added `easy` and `perfect` and changed
+`normal`; random stays at `1.0.0`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
+orders the levels from easiest to strongest. It supplies the provider metadata,
+option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
+must define every level.
 Provider catalogs are local; they never mutate a global registration list.
 
 ## Build and verification boundaries

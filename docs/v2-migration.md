@@ -5,6 +5,7 @@ V2 is published as prereleases on the npm `next` tag (`npm install t3core@next`)
 results, and adds shared rule validation, provider configuration, capability
 discovery and cooperative cancellation. It also consolidates exports and removes
 transitional session reset. Changes between v2 prereleases are listed in
+[Changes since 2.0.0-canary.2](#changes-since-200-canary2) and
 [Changes since 2.0.0-canary.1](#changes-since-200-canary1).
 
 ## Public entry point
@@ -212,6 +213,15 @@ violations use `illegal_ai_move`. Providers can throw `AIProviderError` with
 serializable error actions. Other calculation failures remain `ai_failed`.
 
 Worker/WASM execution and framework adapters remain later work.
+
+## Changes since 2.0.0-canary.2
+
+These changes prepare a pre-game setup screen with a difficulty choice.
+
+| Change | Who is affected | Required steps |
+| --- | --- | --- |
+| Alpha-beta has four levels: `easy`, `normal`, `hard`, `perfect`. `easy` plays like the old `normal` (1 ply, 30% random moves). `normal`, still the default, now searches 2 plies with 15% random moves, so it blocks immediate threats. `hard` is unchanged. `perfect` is a full search without random moves and cannot lose. The alpha-beta provider `version` is `2.0.0`. | Apps that omit `difficulty` or pass `'normal'`: the AI is stronger. Tests that assert seeded `normal` move sequences or the provider version. | Pass `difficulty: 'easy'` to keep the previous default strength. Update seeded expectations and version checks. |
+| Runtime `AI_DIFFICULTIES` (easiest first) and `isAIDifficulty()`; the `AIDifficulty` type. `AIConfig` uses this type. | Apps that hard-code the difficulty list or cast a selected value to pass it to the constructor. | List levels from `AI_DIFFICULTIES` or capabilities, and narrow untrusted values with `isAIDifficulty()`. |
 
 ## Changes since 2.0.0-canary.1
 

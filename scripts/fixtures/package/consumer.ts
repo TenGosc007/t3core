@@ -1,5 +1,6 @@
 import type {
   AIConfig,
+  AIDifficulty,
   AIProvider,
   AIRequest,
   BoardSnapshot,
@@ -19,7 +20,9 @@ import type {
 } from "t3core";
 
 import * as core from "t3core";
-import { AIProviderError, SESSION_PHASES, TicTacToe, isRejectionReason, isSessionPhase } from "t3core";
+import {
+  AIProviderError, AI_DIFFICULTIES, SESSION_PHASES, TicTacToe, isAIDifficulty, isRejectionReason, isSessionPhase,
+} from "t3core";
 
 let providerFactories = 0;
 let providerDisposals = 0;
@@ -53,13 +56,19 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,REJECTION_REASONS,SESSION_PHASES,TicTacToe,isRejectionReason,isSessionPhase") {
+      "AIProviderError,AI_DIFFICULTIES,REJECTION_REASONS,SESSION_PHASES,TicTacToe,isAIDifficulty,isRejectionReason,isSessionPhase") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||
       !isRejectionReason("invalid_undo_target")) {
     throw new Error("Runtime enumerations or guards are broken");
   }
+  const selected: unknown = "perfect";
+  if (!Object.isFrozen(AI_DIFFICULTIES) || !isAIDifficulty(selected)) {
+    throw new Error("Difficulty enumeration or guard is broken");
+  }
+  const difficulty: AIDifficulty = selected;
+  new TicTacToe({ mode: "singleplayer", ai: { engine: "alphabeta", difficulty } }).dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice")) {
