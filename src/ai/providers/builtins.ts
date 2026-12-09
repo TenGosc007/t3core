@@ -53,6 +53,7 @@ const alphaBetaProvider: AIProvider<"alphabeta", { seed?: number; difficulty?: A
     supportedVariants,
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
+    acceptsSeed: true,
     validateOptions: (options: unknown) => validate(options, true),
     create: (options: { seed?: number; difficulty?: AIDifficulty }) => adapt(new AlphaBetaStrategy(options)),
   });
@@ -63,6 +64,7 @@ const randomProvider: AIProvider<"random", { seed?: number }> = Object.freeze({
   supportedVariants,
   difficulties: Object.freeze([]),
   defaultDifficulty: null,
+  acceptsSeed: true,
   validateOptions: (options: unknown) => validate(options, false),
   create: (options: { seed?: number }) => adapt(new RandomStrategy(options)),
 });

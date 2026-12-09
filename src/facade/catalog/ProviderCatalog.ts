@@ -1,17 +1,22 @@
 import type { GameCapabilities } from "./types";
-import type { AIProvider, AIStrategy } from "@/ai/providers/types";
+import type { AICustomParameters, AIProvider, AIStrategy } from "@/ai/providers/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
 import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
+import { resolveCustomParameters } from "./customParameters";
+
 function isOptionsObject(value: unknown): value is object {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Return the requested or default difficulty; undefined when the engine has none. */
-function resolveDifficulty(provider: AIProvider, requested: unknown): string | undefined {
+function resolveDifficulty(
+  provider: Pick<AIProvider, "id" | "difficulties" | "defaultDifficulty">,
+  requested: unknown,
+): string | undefined {
   if (requested === undefined) return provider.defaultDifficulty ?? undefined;
   if (typeof requested !== "string" || !provider.difficulties.includes(requested)) {
     throw new TypeError("Unsupported difficulty for AI engine " + provider.id);
@@ -21,10 +26,16 @@ function resolveDifficulty(provider: AIProvider, requested: unknown): string | u
 
 const PVP_ONLY = Object.freeze(["pvp"] as const);
 
+/** A frozen provider copy whose option metadata is resolved for the catalog's variant. */
+type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters"> & {
+  readonly acceptsSeed: boolean;
+  readonly customParameters: AICustomParameters | null;
+};
+
 /** Per-construction catalog. No global registrations or engine initialization. */
 export class ProviderCatalog {
   readonly rules: GameStrategy;
-  private readonly _providers = new Map<string, AIProvider>();
+  private readonly _providers = new Map<string, CatalogProvider>();
 
   constructor(
     variant?: string,
@@ -42,6 +53,8 @@ export class ProviderCatalog {
         supportedVariants: Object.freeze([...provider.supportedVariants]),
         difficulties: Object.freeze([...provider.difficulties]),
         defaultDifficulty: provider.defaultDifficulty,
+        acceptsSeed: provider.acceptsSeed === true,
+        customParameters: resolveCustomParameters(provider, this.rules.descriptor.id),
         validateOptions: provider.validateOptions.bind(provider),
         create: provider.create.bind(provider),
       }));
@@ -55,8 +68,9 @@ export class ProviderCatalog {
       variant: this.rules.descriptor,
       modes: compatible.length > 0 ? SESSION_MODES : PVP_ONLY,
       defaultAIEngine: compatible.some((provider) => provider.id === "alphabeta") ? "alphabeta" : null,
-      aiEngines: Object.freeze(compatible.map(({ id, version, difficulties, defaultDifficulty }) =>
-        Object.freeze({ id, version, difficulties, defaultDifficulty }))),
+      aiEngines: Object.freeze(compatible.map(({
+        id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters,
+      }) => Object.freeze({ id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters }))),
     });
   }
 
@@ -79,7 +93,7 @@ export class ProviderCatalog {
   }
 
   /** Resolve an explicit or default engine that supports this catalog's variant. */
-  private _resolveProvider(selectedEngine: unknown): AIProvider {
+  private _resolveProvider(selectedEngine: unknown): CatalogProvider {
     const engine = selectedEngine === undefined ? this.capabilities().defaultAIEngine : selectedEngine;
     if (typeof engine !== "string") throw new TypeError("No default AI engine for this variant.");
     const provider = this._providers.get(engine);
@@ -102,6 +116,7 @@ export class ProviderCatalog {
         (provider.difficulties.length === 0
           ? provider.defaultDifficulty !== null
           : typeof provider.defaultDifficulty !== "string" || !provider.difficulties.includes(provider.defaultDifficulty)) ||
+        (provider.acceptsSeed !== undefined && typeof provider.acceptsSeed !== "boolean") ||
         typeof provider.validateOptions !== "function" || typeof provider.create !== "function") {
       throw new TypeError("Invalid AI provider metadata.");
     }

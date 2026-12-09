@@ -25,8 +25,10 @@ export type {
   RestartResult, StopResult, UndoResult, UndoToResult, EngineError, RejectionReason,
 } from "./sessions/results";
 export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload } from "./sessions/types";
-export type { AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata } from "./ai/providers/types";
 export type {
-  GameCapabilities, CapabilitiesOptions, SelectableVariant, VariantsOptions,
+  AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata, AIParameterSpec, AICustomParameters,
+} from "./ai/providers/types";
+export type {
+  GameCapabilities, CapabilitiesOptions, AIEngineCapabilities, SelectableVariant, VariantsOptions,
 } from "./facade/catalog/types";
 export type { GameRules } from "./strategies/strategies.types";

@@ -46,6 +46,24 @@ export interface AIStrategy {
   dispose(): void;
 }
 
+/**
+ * One numeric engine option that a setup screen can render as a field or slider.
+ * Metadata only: describes the accepted range and the value used when omitted.
+ */
+export type AIParameterSpec = {
+  /** integer accepts whole numbers only; number accepts any finite value. */
+  readonly type: "integer" | "number";
+  /** Smallest accepted value, inclusive. */
+  readonly min: number;
+  /** Largest accepted value, inclusive. */
+  readonly max: number;
+  /** Value used when the option is omitted; within min and max. */
+  readonly default: number;
+};
+
+/** Parameters of an engine's custom difficulty on one variant, keyed by option name. */
+export type AICustomParameters = Readonly<Record<string, AIParameterSpec>>;
+
 /** Engine identity, compatibility and difficulty profiles for capability discovery. */
 export type AIEngineMetadata = {
   /** Nonempty engine ID, unique within the game, including built-in IDs. */
@@ -58,6 +76,17 @@ export type AIEngineMetadata = {
   readonly difficulties: readonly string[];
   /** Member of difficulties used when omitted, or null when difficulties is empty. */
   readonly defaultDifficulty: string | null;
+  /**
+   * Whether the options accept a finite numeric seed; omitted means false.
+   * Metadata for setup screens only: validateOptions() still checks the seed.
+   */
+  readonly acceptsSeed?: boolean;
+  /**
+   * Parameters of the custom difficulty, keyed by supported variant ID. A
+   * variant without an entry has no custom difficulty. Omit for engines without one.
+   * Each entry needs at least one parameter whose default lies within its range.
+   */
+  readonly customParameters?: Readonly<Record<string, AICustomParameters>>;
 };
 
 /**
@@ -84,6 +113,17 @@ export interface AIProvider<
   readonly difficulties: readonly string[];
   /** Member of difficulties used when omitted, or null when difficulties is empty. */
   readonly defaultDifficulty: string | null;
+  /**
+   * Whether the options accept a finite numeric seed; omitted means false.
+   * Metadata for setup screens only: validateOptions() still checks the seed.
+   */
+  readonly acceptsSeed?: boolean;
+  /**
+   * Parameters of the custom difficulty, keyed by supported variant ID. A
+   * variant without an entry has no custom difficulty. Omit for engines without one.
+   * Each entry needs at least one parameter whose default lies within its range.
+   */
+  readonly customParameters?: Readonly<Record<string, AICustomParameters>>;
   /**
    * Validates and normalizes options without allocating engine resources.
    * The catalog checks compatibility and difficulty first and supplies the default

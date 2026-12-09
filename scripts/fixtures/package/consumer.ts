@@ -88,7 +88,8 @@ async function verifyConsumer() {
   new TicTacToe({ mode: "aivsai", variant: listedVariant, aiPlayers: [{}, {}] }).dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
-      !capabilities.aiEngines.some((engine) => engine.id === "choice")) {
+      !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||
+      !capabilities.aiEngines.every((engine) => engine.customParameters === null)) {
     throw new Error("Capabilities must expose metadata without creating an engine");
   }
   const custom = new TicTacToe({

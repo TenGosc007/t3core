@@ -394,6 +394,9 @@ orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
 must define every level.
 Provider catalogs are local; they never mutate a global registration list.
+A catalog copies each provider's option metadata (`acceptsSeed`, and the
+`customParameters` entry for its own variant) when it is built, so capabilities
+report `acceptsSeed: false` and `customParameters: null` for providers without them.
 
 ## Build and verification boundaries
 

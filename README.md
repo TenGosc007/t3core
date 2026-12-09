@@ -263,6 +263,9 @@ for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
 }
 ```
 
+Each engine entry also reports `acceptsSeed`, for showing a seed field, and
+`customParameters`, the ranges of a custom difficulty on that variant or `null`.
+
 Register your own `AIProvider<'engine-id', Options>` through `aiProviders` and
 select it with `ai.engine` or either `aiPlayers` entry. Options are tied to the
 registered engine ID. See the [provider guide](docs/ai-providers.md) for the full

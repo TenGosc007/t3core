@@ -15,7 +15,7 @@ const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
 console.log(capabilities.variant); // Dimensions, winLength and lineRule.
 console.log(capabilities.modes); // pvp, singleplayer, aivsai.
 console.log(capabilities.defaultAIEngine); // alphabeta.
-console.log(capabilities.aiEngines); // IDs, behavior versions and difficulties.
+console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
 ```
 
 `TicTacToe.getVariants({ mode, aiProviders })` lists the variants a mode can
@@ -93,6 +93,29 @@ An engine with no difficulty profiles uses `[]` and `null`; the catalog then
 removes an explicit `difficulty: undefined` before validation. List
 `difficulties` from easiest to strongest, as the built-in alpha-beta provider
 does, so a setup screen can show them in order without knowing the engine.
+
+Two optional metadata fields let a setup screen render engine options without
+knowing the engine:
+
+| Field | Meaning | Capabilities |
+| --- | --- | --- |
+| `acceptsSeed` | The options accept a finite numeric `seed`. | `acceptsSeed: boolean`; `false` when omitted. |
+| `customParameters` | Numeric parameters of a custom difficulty, keyed by supported variant ID, then by option name. Each `AIParameterSpec` has `type` (`integer` or `number`), inclusive `min` and `max`, and a `default` within them. | `customParameters` for the queried variant, or `null` when the provider has no entry for it. |
+
+```ts
+// Spread into a provider such as `choice` above.
+const optionMetadata: Pick<AIProvider, 'acceptsSeed' | 'customParameters'> = {
+  acceptsSeed: false,
+  customParameters: {
+    'classic-3x3': { depth: { type: 'integer', min: 1, max: 9, default: 2 } },
+  },
+};
+```
+
+Both fields are metadata only: `validateOptions` still validates every option
+it accepts. The catalog validates them when a game or query is built, copies
+and freezes them. A malformed entry, or an entry for a variant missing from
+`supportedVariants`, throws `TypeError`.
 
 When validation fills defaults, declare the caller input as a third generic so
 configurations may omit those fields while `create()` keeps the normalized type:
