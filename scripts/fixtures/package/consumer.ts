@@ -3,6 +3,7 @@ import type {
   AIDifficulty,
   AIProvider,
   AIRequest,
+  AlphaBetaCustomOptions,
   BoardSnapshot,
   GameCapabilities,
   GameMove,
@@ -79,6 +80,9 @@ async function verifyConsumer() {
     throw new Error("Setup guards are broken");
   }
   new TicTacToe({ mode, variant, humanSymbol, ai: { engine: "alphabeta", difficulty } }).dispose();
+  const knobs: AlphaBetaCustomOptions = { maxDepth: 3 };
+  const tuned: AIConfig = { difficulty: "custom", custom: knobs, seed: 1 };
+  new TicTacToe({ mode, variant, humanSymbol, ai: tuned }).dispose();
   const variants: readonly SelectableVariant[] = TicTacToe.getVariants({ mode, aiProviders: [choiceProvider] });
   const [listed] = variants;
   if (listed === undefined || !Object.isFrozen(variants) || providerFactories !== 0) {
@@ -89,7 +93,7 @@ async function verifyConsumer() {
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||
-      !capabilities.aiEngines.every((engine) => engine.customParameters === null)) {
+      capabilities.aiEngines.find((engine) => engine.id === "alphabeta")?.customParameters?.maxDepth?.max !== 9) {
     throw new Error("Capabilities must expose metadata without creating an engine");
   }
   const custom = new TicTacToe({

@@ -2,26 +2,45 @@ import type { GameCapabilities } from "./types";
 import type { AICustomParameters, AIProvider, AIStrategy } from "@/ai/providers/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
+import { CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
 import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
-import { resolveCustomParameters } from "./customParameters";
+import { normalizeCustomOptions, resolveCustomParameters } from "./customParameters";
 
 function isOptionsObject(value: unknown): value is object {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Return the requested or default difficulty; undefined when the engine has none. */
+/**
+ * Return the requested or default difficulty; undefined when the engine has none.
+ * custom is accepted when the engine has custom parameters for the catalog's variant.
+ */
 function resolveDifficulty(
-  provider: Pick<AIProvider, "id" | "difficulties" | "defaultDifficulty">,
+  provider: Pick<CatalogProvider, "id" | "difficulties" | "defaultDifficulty" | "customParameters">,
   requested: unknown,
 ): string | undefined {
   if (requested === undefined) return provider.defaultDifficulty ?? undefined;
+  if (requested === CUSTOM_DIFFICULTY && provider.customParameters !== null) return requested;
   if (typeof requested !== "string" || !provider.difficulties.includes(requested)) {
     throw new TypeError("Unsupported difficulty for AI engine " + provider.id);
   }
   return requested;
+}
+
+/**
+ * Engines with custom parameters reserve the custom option: it is required with
+ * the custom difficulty, normalized against the parameters, and rejected otherwise.
+ */
+function resolveCustom(
+  options: Record<string, unknown>,
+  difficulty: string | undefined,
+  parameters: AICustomParameters,
+): void {
+  if (difficulty === CUSTOM_DIFFICULTY) options.custom = normalizeCustomOptions(parameters, options.custom);
+  else if (options.custom === undefined) delete options.custom;
+  else throw new TypeError("AI option custom requires difficulty: custom.");
 }
 
 const PVP_ONLY = Object.freeze(["pvp"] as const);
@@ -85,6 +104,7 @@ export class ProviderCatalog {
     const difficulty = resolveDifficulty(provider, options.difficulty);
     if (difficulty === undefined) delete options.difficulty;
     else options.difficulty = difficulty;
+    if (provider.customParameters !== null) resolveCustom(options, difficulty, provider.customParameters);
     const normalized = provider.validateOptions(options);
     if (!isOptionsObject(normalized)) {
       throw new TypeError("AI option validation must return an options object.");
@@ -119,6 +139,9 @@ export class ProviderCatalog {
         (provider.acceptsSeed !== undefined && typeof provider.acceptsSeed !== "boolean") ||
         typeof provider.validateOptions !== "function" || typeof provider.create !== "function") {
       throw new TypeError("Invalid AI provider metadata.");
+    }
+    if (provider.difficulties.includes(CUSTOM_DIFFICULTY)) {
+      throw new TypeError("Invalid AI provider metadata: the difficulty name custom is reserved.");
     }
   }
 }

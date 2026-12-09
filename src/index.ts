@@ -8,6 +8,7 @@ export { PLAYER_SYMBOLS, VARIANT_IDS, isPlayerSymbol, isVariantId } from "./game
 export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";
+export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
 
 export type {
   AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,

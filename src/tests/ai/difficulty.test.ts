@@ -105,3 +105,31 @@ test("normal blocks an immediate threat unless it rolls a random move; easy does
   expect(blocks(AIDifficulty.EASY)).toBeLessThan(50);
   expect(blocks(AIDifficulty.EXPERT)).toBe(100);
 });
+
+test("custom with the normal values replays the normal move sequence for a seed", async () => {
+  const { maxDepth, mistakeRate } = ALPHA_BETA_CONFIG.normal;
+  for (let seed = 0; seed < 20; seed++) {
+    const normal = new AlphaBetaStrategy({ difficulty: AIDifficulty.NORMAL, seed });
+    const custom = new AlphaBetaStrategy({ difficulty: "custom", custom: { maxDepth, mistakeRate }, seed });
+    const game = new Game();
+    while (game.gameStatus.status === "running") {
+      const aiSymbol = game.currentPlayer;
+      const context = { aiSymbol, opponentSymbol: aiSymbol === "O" ? "X" as const : "O" as const, gameStatus: game.gameStatus };
+      const move = await normal.calculateMove(game.board, context);
+      expect(await custom.calculateMove(game.board, context)).toBe(move);
+      game.savePlayerMove(move);
+    }
+  }
+});
+
+test("custom with a full search and no random moves blocks every immediate threat", async () => {
+  const game = new Game();
+  game.savePlayerMove(0);
+  game.savePlayerMove(4);
+  game.savePlayerMove(1);
+  for (let seed = 0; seed < 50; seed++) {
+    const strategy = new AlphaBetaStrategy({ difficulty: "custom", custom: { maxDepth: 9, mistakeRate: 0 }, seed });
+    const context = { aiSymbol: "X" as const, opponentSymbol: "O" as const, gameStatus: game.gameStatus };
+    expect(await strategy.calculateMove(game.board, context)).toBe(2);
+  }
+});

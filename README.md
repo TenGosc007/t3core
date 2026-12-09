@@ -63,9 +63,29 @@ alpha-beta at `normal` difficulty. The alpha-beta levels, easiest first:
 | `hard` | 4 plies | 10% | Strong, still beatable |
 | `expert` | full | none | Unbeatable on 3×3; varies among equally good moves |
 
-`AI_DIFFICULTIES` lists these levels in this order. For a setup screen, read
-them from `TicTacToe.getCapabilities()` or `AI_DIFFICULTIES`, and check a saved
-or typed value with `isAIDifficulty(value)` before passing it to the constructor.
+`AI_DIFFICULTIES` lists these alpha-beta presets in this order. For a setup
+screen, read the levels of the selected engine and variant from
+`TicTacToe.getCapabilities({ variant }).aiEngines`, and check a saved or typed
+preset with `isAIDifficulty(value)` before passing it to the constructor.
+
+`difficulty: 'custom'` sets the search yourself instead of a preset. Omitted
+values use the `normal` preset; `getCapabilities()` reports the accepted ranges
+as `customParameters`:
+
+```js
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  ai: { difficulty: 'custom', custom: { maxDepth: 3, mistakeRate: 0.05 } },
+});
+```
+
+| Parameter | Range on `classic-3x3` | Default | Meaning |
+| --- | --- | --- | --- |
+| `maxDepth` | integer 1–9 | 2 | Plies searched; 9 is a full search |
+| `mistakeRate` | 0–1 | 0.15 | Probability of a random move |
+
+`custom` is not part of `AI_DIFFICULTIES`, which stays ordered by strength.
+Show it as an extra choice when the engine's `customParameters` is not `null`.
 The random engine takes `{ engine: 'random', seed?: number }`, with no difficulty.
 Seeds must be finite numbers. Restart preserves the engine's RNG sequence;
 create a fresh instance with the same seed to replay it from the beginning.
@@ -279,7 +299,7 @@ for listing choices and validating external input, each with a type guard:
 | `SESSION_MODES` | `isSessionMode` | Play modes; `getCapabilities({ variant }).modes` lists those a variant supports |
 | `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
 | `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
-| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta levels, easiest first |
+| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
 

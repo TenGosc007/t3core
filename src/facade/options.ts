@@ -1,10 +1,12 @@
 import type { AIDifficulty } from "@/ai/difficulty";
+import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { AIProvider, ProviderConfig } from "@/ai/providers/types";
 import type { PlayerSymbol, VariantId } from "@/game/contracts";
 
 /**
  * Selects a built-in or registered AI engine and its engine-specific options.
  * Omitted engine selects alpha-beta at normal difficulty. Random has no difficulty.
+ * Alpha-beta also accepts difficulty "custom" with its own search parameters.
  * Finite seeds reproduce move sequences; restart does not rewind them.
  */
 export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
@@ -16,6 +18,22 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
      * Only expert is unbeatable on classic-3x3. Validate untrusted input with isAIDifficulty().
      */
     readonly difficulty?: AIDifficulty;
+    /** Parameters are accepted only with difficulty: "custom". */
+    readonly custom?: never;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number
+  }
+  | {
+    /** Built-in alpha-beta search; the default engine when omitted. */
+    readonly engine?: "alphabeta";
+    /** Uses the parameters in custom instead of a preset. */
+    readonly difficulty: "custom";
+    /**
+     * Search depth and random-move rate. Omitted values use the normal preset;
+     * getCapabilities() lists the ranges as customParameters.
+     * @example { maxDepth: 3, mistakeRate: 0.05 }
+     */
+    readonly custom: AlphaBetaCustomOptions;
     /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
     readonly seed?: number
   }
@@ -24,6 +42,8 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     readonly engine: "random";
     /** Random selection does not accept a difficulty. */
     readonly difficulty?: never;
+    /** Random selection has no custom difficulty. */
+    readonly custom?: never;
     /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
     readonly seed?: number
   }

@@ -54,3 +54,35 @@ export function resolveCustomParameters(provider: AIProvider, variant: string): 
   }
   return resolved;
 }
+
+function normalizeValue(name: string, spec: AIParameterSpec, value: unknown): number {
+  if (value === undefined) return spec.default;
+  if (typeof value !== "number" || !Number.isFinite(value) || (spec.type === "integer" && !Number.isInteger(value))) {
+    throw new TypeError("Custom AI parameter " + name + " must be a finite " +
+      (spec.type === "integer" ? "integer." : "number."));
+  }
+  if (value < spec.min || value > spec.max) {
+    throw new RangeError("Custom AI parameter " + name + " must be between " + spec.min + " and " + spec.max + ".");
+  }
+  return value;
+}
+
+/**
+ * Fills defaults and checks a custom difficulty configuration against the
+ * engine's parameters for the catalog's variant. Undefined values count as omitted.
+ * @returns A frozen object with a value for every parameter.
+ * @throws {TypeError} If the configuration is not an object, names an unknown
+ *   parameter, or has a value that is not a finite number (or integer).
+ * @throws {RangeError} If a value lies outside its parameter's range.
+ */
+export function normalizeCustomOptions(parameters: AICustomParameters, value: unknown): Readonly<Record<string, number>> {
+  if (!isRecord(value)) throw new TypeError("The custom AI difficulty requires a custom options object.");
+  for (const key of Object.keys(value)) {
+    if (!Object.prototype.hasOwnProperty.call(parameters, key)) {
+      throw new TypeError("Unsupported custom AI parameter: " + key);
+    }
+  }
+  return Object.freeze(Object.fromEntries(
+    Object.entries(parameters).map(([name, spec]) => [name, normalizeValue(name, spec, value[name])]),
+  ));
+}

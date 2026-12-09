@@ -397,6 +397,10 @@ Provider catalogs are local; they never mutate a global registration list.
 A catalog copies each provider's option metadata (`acceptsSeed`, and the
 `customParameters` entry for its own variant) when it is built, so capabilities
 report `acceptsSeed: false` and `customParameters: null` for providers without them.
+`ProviderCatalog.prepare` accepts the reserved `custom` difficulty only for an
+engine with parameters for its variant and normalizes the `custom` object
+against them before `validateOptions`. Alpha-beta turns the normalized values
+into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CONFIG`.
 
 ## Build and verification boundaries
 

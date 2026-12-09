@@ -130,6 +130,24 @@ If construction fails after creating another player, that player's resources
 are disposed before the original exception is rethrown. A factory must clean up
 its own partially allocated resources if it throws before returning them.
 
+### Custom difficulty
+
+An engine with a `customParameters` entry for the variant accepts
+`difficulty: 'custom'` with a `custom` object, even though `custom` is not in
+`difficulties`. The catalog validates that object before `validateOptions`:
+
+- unknown parameter names, and values that are not finite numbers (or not
+  integers for `integer`), throw `TypeError`;
+- values outside `min`–`max` throw `RangeError`;
+- omitted or `undefined` values take the parameter's `default`.
+
+`validateOptions` then receives `{ difficulty: 'custom', custom }` with a
+frozen value for every parameter. For such an engine `custom` is reserved:
+passing it with another difficulty throws `TypeError`. The name `custom` is
+reserved in every provider's `difficulties`, so metadata listing it is rejected.
+Declare the caller input type, for example
+`AIProvider<'tuned', Options, { difficulty?: 'normal' | 'custom'; custom?: { depth?: number } }>`.
+
 ## Calculation, cancellation and ownership
 
 `calculateMove(input, request)` returns `Promise<number>` with a zero-based legal

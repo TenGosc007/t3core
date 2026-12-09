@@ -20,13 +20,13 @@ function engine(provider: AIProvider, id = provider.id): AIEngineCapabilities | 
   return TicTacToe.getCapabilities({ aiProviders: [provider] }).aiEngines.find((entry) => entry.id === id);
 }
 
-test("built-in engines accept a seed and have no custom difficulty", () => {
+test("built-in engines accept a seed; only alpha-beta has a custom difficulty", () => {
   const { aiEngines } = TicTacToe.getCapabilities();
   expectTypeOf(aiEngines).toEqualTypeOf<readonly AIEngineCapabilities[]>();
-  expect(aiEngines.map(({ id, acceptsSeed, customParameters }) => ({ id, acceptsSeed, customParameters })))
+  expect(aiEngines.map(({ id, acceptsSeed, customParameters }) => ({ id, acceptsSeed, custom: customParameters !== null })))
     .toEqual([
-      { id: "alphabeta", acceptsSeed: true, customParameters: null },
-      { id: "random", acceptsSeed: true, customParameters: null },
+      { id: "alphabeta", acceptsSeed: true, custom: true },
+      { id: "random", acceptsSeed: true, custom: false },
     ]);
 });
 

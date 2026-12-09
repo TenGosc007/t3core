@@ -7,6 +7,12 @@ import type { PlayerSymbol } from "@/game/types/Symbol.types";
  */
 export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "expert"] as const);
 
+/**
+ * Name of the custom difficulty, whose parameters come from the configuration.
+ * Reserved for every provider: it is never part of a provider's difficulties list.
+ */
+export const CUSTOM_DIFFICULTY = "custom";
+
 /** Built-in alpha-beta difficulty level; see {@link AI_DIFFICULTIES} for the order. */
 export type AIDifficulty = (typeof AI_DIFFICULTIES)[number];
 
