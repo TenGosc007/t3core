@@ -10,6 +10,24 @@ export type CapabilitiesOptions = {
   readonly aiProviders?: readonly AIProvider[];
 };
 
+/** Mode filter and additional providers for listing variants without creating AI strategies. */
+export type VariantsOptions = {
+  /** Mode the variants must support; omitted lists every implemented variant. */
+  readonly mode?: SessionMode;
+  /** Additional providers included alongside built-ins for this query only. */
+  readonly aiProviders?: readonly AIProvider[];
+};
+
+/**
+ * Descriptor of an implemented variant, returned by `getVariants()`. Its ID is
+ * typed as {@link VariantId}, so it can be passed to `getCapabilities()` and the
+ * constructor without a guard.
+ */
+export type SelectableVariant = VariantDescriptor & {
+  /** Implemented variant identifier. */
+  readonly id: VariantId;
+};
+
 /** Frozen metadata describing available play modes and compatible AI engines. */
 export type GameCapabilities = {
   /** Resolved metadata for the queried variant. */

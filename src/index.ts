@@ -26,5 +26,7 @@ export type {
 } from "./sessions/results";
 export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload } from "./sessions/types";
 export type { AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata } from "./ai/providers/types";
-export type { GameCapabilities, CapabilitiesOptions } from "./facade/catalog/types";
+export type {
+  GameCapabilities, CapabilitiesOptions, SelectableVariant, VariantsOptions,
+} from "./facade/catalog/types";
 export type { GameRules } from "./strategies/strategies.types";

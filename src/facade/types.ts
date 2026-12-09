@@ -1,4 +1,4 @@
-import type { CapabilitiesOptions, GameCapabilities } from "./catalog/types";
+import type { CapabilitiesOptions, GameCapabilities, SelectableVariant, VariantsOptions } from "./catalog/types";
 import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
 import type { BoardSnapshot } from "@/game/types/Board.types";
@@ -191,6 +191,23 @@ export interface TicTacToeConstructor {
    * @throws {RangeError} If the variant is unsupported.
    */
   getCapabilities(options?: CapabilitiesOptions): GameCapabilities;
+  /**
+   * Lists the variants a setup screen can offer for a play mode, in catalog order.
+   * PvP lists every implemented variant; AI modes list only variants with at
+   * least one compatible engine, including engines from aiProviders.
+   * Never validates player options or creates engines.
+   * @param options - Optional mode filter and additional providers; omitted mode lists every variant.
+   * @returns A frozen list of the same frozen descriptors that getCapabilities() returns,
+   *   typed with VariantId so an entry can be passed on without a guard.
+   * @throws {TypeError} If the options or provider metadata are malformed, or IDs conflict.
+   * @throws {RangeError} If the mode is unsupported.
+   * @example
+   * for (const variant of TicTacToe.getVariants({ mode: "singleplayer" })) {
+   *   const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
+   *   renderVariantOption(variant, aiEngines);
+   * }
+   */
+  getVariants(options?: VariantsOptions): readonly SelectableVariant[];
   /**
    * Creates an idle PvP game. Subscribe, render once, then call start().
    * @param options - Local game configuration; no AI options are accepted.

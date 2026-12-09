@@ -11,12 +11,14 @@ import type {
   PlayerSymbol,
   PvPInstance,
   RestartResult,
+  SelectableVariant,
   SessionSnapshot,
   SnapshotFor,
   StopResult,
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  VariantId,
 } from "t3core";
 
 import * as core from "t3core";
@@ -77,6 +79,13 @@ async function verifyConsumer() {
     throw new Error("Setup guards are broken");
   }
   new TicTacToe({ mode, variant, humanSymbol, ai: { engine: "alphabeta", difficulty } }).dispose();
+  const variants: readonly SelectableVariant[] = TicTacToe.getVariants({ mode, aiProviders: [choiceProvider] });
+  const [listed] = variants;
+  if (listed === undefined || !Object.isFrozen(variants) || providerFactories !== 0) {
+    throw new Error("Variant discovery must list frozen descriptors without creating an engine");
+  }
+  const listedVariant: VariantId = listed.id;
+  new TicTacToe({ mode: "aivsai", variant: listedVariant, aiPlayers: [{}, {}] }).dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice")) {

@@ -250,6 +250,19 @@ console.log(capabilities.modes, capabilities.aiEngines);
 ```
 
 This returns frozen metadata without creating strategies or initializing AI.
+A setup screen can offer its choices in order: a mode from `SESSION_MODES`,
+then the variants for that mode, then the engines and difficulties for that
+variant. `getVariants({ mode })` lists every variant for PvP and only variants
+with a compatible engine for AI modes. Its IDs are typed as `VariantId`, so a
+selection needs no guard:
+
+```js
+for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
+  const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
+  console.log(variant.rows, variant.columns, aiEngines.map((engine) => engine.difficulties));
+}
+```
+
 Register your own `AIProvider<'engine-id', Options>` through `aiProviders` and
 select it with `ai.engine` or either `aiPlayers` entry. Options are tied to the
 registered engine ID. See the [provider guide](docs/ai-providers.md) for the full

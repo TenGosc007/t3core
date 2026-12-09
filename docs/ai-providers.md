@@ -18,6 +18,10 @@ console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, behavior versions and difficulties.
 ```
 
+`TicTacToe.getVariants({ mode, aiProviders })` lists the variants a mode can
+use. A variant appears for `singleplayer` and `aivsai` when at least one engine,
+built-in or registered, lists it in `supportedVariants`.
+
 Pass `aiProviders` to include custom providers in this query. The result is
 frozen metadata with no factories. Discovery checks metadata, but never calls
 `validateOptions` or `create` and never initializes engine resources. Unknown

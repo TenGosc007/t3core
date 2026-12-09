@@ -17,6 +17,10 @@ async function verifyRequire() {
       core.isVariantId("gomoku")) {
     throw new Error("CommonJS setup enumerations are broken");
   }
+  const variants: readonly core.SelectableVariant[] = core.TicTacToe.getVariants({ mode: "singleplayer" });
+  if (variants[0] !== capabilities.variant || !Object.isFrozen(variants)) {
+    throw new Error("CommonJS variant discovery does not work");
+  }
   const timeout = new core.AIProviderError("ai_timeout", "Search budget exhausted");
   if (timeout.code !== "ai_timeout") throw new Error("Provider errors are unavailable");
   const pvp: core.PvPInstance = new core.TicTacToe({ mode: "pvp" });

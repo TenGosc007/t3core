@@ -7,6 +7,13 @@ const GAME_STRATEGIES: ReadonlyMap<string, GameStrategy> = new Map([
   ["classic-3x3", classic3x3Strategy],
 ]);
 
+/** Rules of every implemented variant in catalog order; tests may supply an isolated catalog. */
+export function listGameStrategies(
+  strategies: ReadonlyMap<string, GameStrategy> = GAME_STRATEGIES,
+): readonly GameStrategy[] {
+  return [...strategies.values()];
+}
+
 export function resolveGameStrategy(
   options: { readonly variant?: string },
   strategies: ReadonlyMap<string, GameStrategy> = GAME_STRATEGIES,

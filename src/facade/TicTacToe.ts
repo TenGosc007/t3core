@@ -1,10 +1,21 @@
-import type { CapabilitiesOptions, GameCapabilities } from "./catalog/types";
+import type { CapabilitiesOptions, GameCapabilities, SelectableVariant, VariantsOptions } from "./catalog/types";
 import type { TicTacToeConstructor, TicTacToeOptions } from "./types";
 import type { AIProvider } from "@/ai/providers/types";
+import type { VariantDescriptor } from "@/game/contracts";
+
+import { isVariantId } from "@/game/constants";
+import { isSessionMode } from "@/sessions/constants";
 
 import { buildSession } from "./buildSession";
+import { listVariants } from "./catalog/listVariants";
 import { ProviderCatalog } from "./catalog/ProviderCatalog";
 import { createInstance } from "./instances";
+import { validateQueryOptions } from "./validateOptions";
+
+/** Narrow a catalog descriptor to an implemented variant ID; contract tests keep both lists equal. */
+function isSelectableVariant(descriptor: VariantDescriptor): descriptor is SelectableVariant {
+  return isVariantId(descriptor.id);
+}
 
 /** Construction is synchronous; concrete facades expose only their mode's actions. */
 class TicTacToeImpl {
@@ -13,19 +24,22 @@ class TicTacToeImpl {
   }
 
   static getCapabilities(options: CapabilitiesOptions = {}): GameCapabilities {
-    if (typeof options !== "object" || options === null || Array.isArray(options)) {
-      throw new TypeError("Capabilities options must be an object.");
-    }
-    for (const key of Object.keys(options)) {
-      if (key !== "variant" && key !== "aiProviders") throw new TypeError("Unsupported capabilities option: " + key);
-    }
+    validateQueryOptions(options, "Capabilities", ["variant", "aiProviders"]);
     if (options.variant !== undefined && typeof options.variant !== "string") {
       throw new TypeError("Variant must be a string identifier.");
     }
-    if (options.aiProviders !== undefined && !Array.isArray(options.aiProviders)) {
-      throw new TypeError("aiProviders must be an array.");
-    }
     return new ProviderCatalog(options.variant, options.aiProviders).capabilities();
+  }
+
+  static getVariants(options: VariantsOptions = {}): readonly SelectableVariant[] {
+    validateQueryOptions(options, "Variants", ["mode", "aiProviders"]);
+    if (options.mode !== undefined && typeof options.mode !== "string") {
+      throw new TypeError("Mode must be a string identifier.");
+    }
+    if (options.mode !== undefined && !isSessionMode(options.mode)) {
+      throw new RangeError("Unsupported game mode: " + String(options.mode));
+    }
+    return Object.freeze(listVariants(options.mode, options.aiProviders).filter(isSelectableVariant));
   }
 
 }
