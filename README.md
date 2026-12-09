@@ -288,6 +288,26 @@ for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
 
 Each engine entry also reports `acceptsSeed`, for showing a seed field, and
 `customParameters`, the ranges of a custom difficulty on that variant or `null`.
+Configure each AI player from its selected engine entry:
+
+```js
+import { SESSION_MODES, TicTacToe } from 't3core';
+
+const mode = SESSION_MODES[2]; // 'aivsai', chosen from the list
+const [variant] = TicTacToe.getVariants({ mode });
+const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
+const engine = aiEngines.find(({ id }) => id === 'alphabeta');
+// Offer engine.difficulties (presets, easiest first), plus 'custom' when
+// engine.customParameters is not null, and a seed field when engine.acceptsSeed.
+const game = new TicTacToe({
+  mode,
+  variant: variant.id,
+  aiPlayers: [
+    { engine: 'alphabeta', difficulty: 'expert' },
+    { engine: 'alphabeta', difficulty: 'custom', custom: { maxDepth: 3 }, seed: 7 },
+  ],
+});
+```
 
 Register your own `AIProvider<'engine-id', Options>` through `aiProviders` and
 select it with `ai.engine` or either `aiPlayers` entry. Options are tied to the
@@ -300,7 +320,7 @@ for listing choices and validating external input, each with a type guard:
 | List | Guard | Values |
 | --- | --- | --- |
 | `SESSION_MODES` | `isSessionMode` | Play modes; `getCapabilities({ variant }).modes` lists those a variant supports |
-| `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
+| `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs. `getVariants({ mode })` lists those a mode supports |
 | `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
 | `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
