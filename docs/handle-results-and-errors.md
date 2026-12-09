@@ -1,0 +1,85 @@
+# Handle results and errors
+
+t3core has three error channels. Treat them differently:
+
+| Channel | Examples | How you see it |
+| --- | --- | --- |
+| Action results | An occupied cell, a busy game, an AI failure | The returned result: `rejected`, `aborted` or `error` |
+| Invalid configuration | An unknown mode, variant, engine or option | The constructor or query throws `TypeError` or `RangeError` |
+| Application callback errors | An exception in your subscriber or event handler | Rethrown to the caller of the action |
+
+## Action results
+
+Every action returns a result with a `status`:
+
+```js
+const result = await game.playMove(4);
+switch (result.status) {
+  case 'success': break; // value is undefined; run() returns the final result.
+  case 'rejected': console.log(result.reason); break; // For example 'already_selected'.
+  case 'aborted': break; // stop, restart, undo or dispose superseded this action.
+  case 'error': console.error(result.error.code, result.error.message); break; // AI failure.
+}
+```
+
+| Method | Return type | Possible refusal reasons |
+| --- | --- | --- |
+| `start()` | `Promise<StartResult>` | `busy`, `session_error`, `disposed` |
+| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `session_error`, `disposed` |
+| `step()` | `Promise<StepResult>` | `game_finished`, `busy`, `session_error`, `disposed` |
+| `run()` | `Promise<RunResult>` | `busy`, `session_error`, `disposed` |
+| `restart()` | `Promise<RestartResult>` | `disposed` |
+| `stop()` | `StopResult` | `disposed` |
+| `undo()` | `UndoResult` | `no_history`, `disposed` |
+| `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disposed` |
+| `dispose()` | `void` | None; repeated disposal is safe |
+
+- Success carries `value: undefined`, except `run()`, whose value is the win or
+  draw. Repeating `run()` after the game has ended returns the same result
+  without notifications.
+- A refusal changes nothing and does not enter the error phase. Use
+  `isRejectionReason()` to validate a stored reason.
+- `stop()` and `undo()` can report `aborted` when a callback they trigger starts
+  newer work; neither runs the AI or returns an AI error.
+
+## AI failures
+
+When an AI calculation fails, the action returns `{ status: 'error', error }`
+and the snapshot enters the `error` phase with the same `error`. The error is
+plain, serializable data with a `code` and a `message`:
+
+| Code | Cause |
+| --- | --- |
+| `ai_failed` | The engine threw or rejected |
+| `illegal_ai_move` | The engine returned an illegal move |
+| `ai_initialization_failed` / `ai_timeout` | A provider reported these through `AIProviderError` |
+
+The error phase blocks new moves. Call `restart()`, or `undo()`/`undoTo()` to
+return to an earlier position; both clear the error. Built-in engines do not
+fail on valid positions; these codes matter mostly for
+[custom providers](ai-providers.md).
+
+## Configuration errors
+
+The constructor, `getCapabilities()` and `getVariants()` validate their input
+synchronously and throw:
+
+- `TypeError` for a wrong shape or type: unknown options, a non-object AI
+  configuration, an unsupported difficulty, a non-finite seed, malformed
+  custom parameters or provider metadata, duplicate engine IDs.
+- `RangeError` for an unsupported value: an unknown mode, variant or engine, a
+  human symbol other than `O`/`X`, a custom parameter outside its range.
+
+Validate untrusted values with the type guards before construction; see
+[Build a setup screen](build-a-setup-screen.md#validate-saved-or-typed-values).
+
+## Exceptions in your callbacks
+
+An exception thrown by a subscriber or event handler propagates to the caller
+of the action that triggered it. Moves that were already applied are not rolled
+back. Keep callbacks small and catch errors you can handle inside them.
+
+## Next steps
+
+- [Troubleshooting](troubleshooting.md): common refusals and their causes.
+- [AI providers](ai-providers.md#calculation-cancellation-and-ownership): failures and cleanup in custom engines.

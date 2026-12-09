@@ -2,7 +2,7 @@
 
 `t3core` is a framework-independent TypeScript library for Tic Tac Toe. It
 provides game rules and history, AI move selection, session orchestration,
-and a typed facade. React integration lives in the [README](README.md);
+and a typed facade. React integration is described in the [React guide](docs/framework-integration.md);
 the runtime library has no React dependency.
 
 ## Public API and internal modules
@@ -19,7 +19,7 @@ source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
 public to npm consumers.
 
-The [README](README.md) describes public usage and action outcomes; the
+The [README](README.md) and the [guides](docs/README.md) describe public usage and action outcomes; the
 [provider guide](docs/ai-providers.md) covers custom AI engines. The
 [migration notes](docs/v2-migration.md) describe breaking API changes.
 The descriptions below cover the v2 API published as `next` prereleases.

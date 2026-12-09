@@ -60,8 +60,9 @@ Report vulnerabilities privately as described in the
 issues, pull requests and discussions follows the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
-New consumer documentation belongs in the [README](README.md) or in
-[`docs/`](docs/README.md); add new guides to the documentation index.
+Keep the [README](README.md) short: features, installation, a quick start
+and links. Detailed consumer documentation belongs in task-oriented guides in
+[`docs/`](docs/README.md); add each new guide to the documentation index.
 
 ## Project skills
 
@@ -194,7 +195,8 @@ defaults, events, snapshot semantics, and session lifecycle:
    package consumer fixtures when exports, declarations, or supported
    import patterns change. Run `yarn package:check` for those changes.
 3. Update the relevant API description and examples in [README.md](README.md)
-   in the same change. Update [ARCHITECTURE.md](ARCHITECTURE.md) when module
+   or the [guides](docs/README.md) in the same change. Update
+   [ARCHITECTURE.md](ARCHITECTURE.md) when module
    responsibilities, dependency direction, or documented contracts change.
 4. For an incompatible change, include migration instructions in the relevant
    README section or a linked migration note in the same change. State who

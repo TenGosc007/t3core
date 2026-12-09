@@ -1,0 +1,72 @@
+# Control a game
+
+Pause, restart, undo and jump through the move history. Every action returns a
+result instead of throwing; see [Handle results and errors](handle-results-and-errors.md).
+
+## Lifecycle actions
+
+| Method | Behavior |
+| --- | --- |
+| `start()` | Starts or resumes a human-driven game; in singleplayer it also plays a pending AI turn. Repeating it on an active or finished game succeeds without replaying turns. |
+| `playMove(index)` | Plays the current player's move (PvP and singleplayer). |
+| `step()` / `run()` | Plays one AI move, or all remaining moves (AI vs AI). Neither needs `start()`. |
+| `stop()` | Synchronously pauses, cancels pending AI work and keeps the board. Resume with `start()`, `step()` or `run()`. |
+| `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. |
+| `undo()` | Synchronously restores the previous decision (see below). |
+| `undoTo(movesCount)` | Synchronously restores any position from `undoTargets` in one step. |
+| `dispose()` | Permanently closes the game: cancels work, releases AI resources and removes listeners. |
+
+Stop, restart and undo keep each AI player's engine and its random sequence;
+only `dispose()` releases them. Repeated disposal is safe. After disposal the
+last snapshot stays readable and every action is refused with `disposed`.
+
+## Undo
+
+- PvP and AI vs AI undo one move.
+- Singleplayer undoes the last human move together with the AI's reply, so the
+  human is to move again. An AI opening alone cannot be undone.
+- Undo cancels a pending AI reply, clears an AI error, keeps a pause and never
+  starts the AI. Call `start()`, `step()` or `run()` to continue.
+- There is no redo: a new move replaces the undone moves.
+
+## Move history
+
+`snapshot.moves` lists the `{ player, position }` moves that produced the
+current position, oldest first. The latest move is `moves.at(-1)`, and replaying
+`moves.slice(0, n)` gives the position after `n` moves. Undone moves are not
+listed. Read history from the snapshot rather than collecting `move` events,
+because notifications can skip intermediate positions.
+
+`snapshot.undoTargets` lists the positions that undo can restore, as ascending
+move counts. Its last entry is the `undo()` target. PvP and AI vs AI list every
+earlier position; singleplayer lists only positions where the human is to move.
+
+```js
+const { moves, undoTargets } = game.getSnapshot();
+// Render one entry per target; selecting one calls undoTo:
+for (const target of undoTargets) {
+  addHistoryEntry(target, moves.slice(0, target), () => game.undoTo(target));
+}
+```
+
+`undoTo()` follows the same rules as `undo()`. A target that is not listed,
+including the current position, is refused with `invalid_undo_target` and
+cancels nothing.
+
+## Concurrency
+
+Only one move calculation runs at a time:
+
+- A `playMove()`, `step()` or `run()` that overlaps another is refused with `busy`.
+- `stop()`, `restart()`, a valid undo and `dispose()` take effect immediately.
+  The interrupted action resolves as `aborted`, even if an AI provider ignores
+  its cancellation signal; a late answer never changes the current game.
+  Cancellation cannot interrupt synchronous JavaScript, so a provider that
+  computes without yielding finishes that work first.
+- A move, step or run called from a subscriber or event handler waits until the
+  current move's events have been delivered, then checks the state again.
+
+## Next steps
+
+- [Handle results and errors](handle-results-and-errors.md).
+- [Render a game](render-a-game.md): show the history and undo controls.

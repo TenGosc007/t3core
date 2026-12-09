@@ -1,0 +1,109 @@
+# Render a game
+
+Render from the snapshot, update on `subscribe`, and use gameplay events only
+for side effects such as sounds or animations.
+
+## Snapshots and subscriptions
+
+```js
+const renderGame = () => render(game.getSnapshot());
+const unsubscribe = game.subscribe(renderGame);
+renderGame(); // Registration does not notify.
+```
+
+- `getSnapshot()` and `subscribe()` are bound, stable functions, so they can be
+  passed directly to state libraries such as React's `useSyncExternalStore`.
+- The snapshot is frozen and cached. Repeated reads return the same reference
+  until the state changes, and a phase-only change keeps the board,
+  legal-moves, moves and undo-target arrays.
+- `subscribe()` notifies after every change, including phase changes without a
+  move. Each registration returns its own idempotent unsubscribe function.
+- `game.snapshot` is the same object as `getSnapshot()`.
+
+## Snapshot fields
+
+| Field | Contains |
+| --- | --- |
+| `board` | Frozen row-major cells (see below) |
+| `currentPlayer` | `O` or `X` |
+| `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, lines }`, or `{ status: 'draw' }` |
+| `phase` | Lifecycle state (see below) |
+| `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
+| `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
+| `movesCount`, `moves` | Moves in the current position, and the `{ player, position }` list that produced it |
+| `canUndo`, `undoTargets` | Undo availability and the positions `undoTo()` can restore; see [Control a game](control-a-game.md) |
+| `error` | A serializable AI failure, or `null` |
+
+## The board
+
+Cells are listed row by row. An empty cell holds its one-based label
+(`index + 1`); an occupied cell holds `'O'` or `'X'`. Actions, legal moves and
+events always use the zero-based index:
+
+```js
+const { board } = game.getSnapshot();
+board.forEach((field, index) => {
+  const empty = typeof field === 'number'; // Do not compare the label with the index.
+  drawCell(index, empty ? null : field);
+});
+```
+
+A win lists every line its final move completed, as zero-based indices, for
+example `{ status: 'win', winner: 'O', lines: [[0, 4, 8]] }`. One move can
+complete two lines, so highlight `gameStatus.lines.flat()`.
+
+## Phases
+
+| Phase | Meaning | Modes |
+| --- | --- | --- |
+| `idle` | Created; not started yet | all |
+| `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer` |
+| `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
+| `ai-ready` | Waiting for `step()` or `run()` | `aivsai` |
+| `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
+| `finished` | Won or drawn; `gameStatus` holds the result | all |
+| `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |
+| `disposed` | Permanently closed; the last position stays readable | all |
+
+TypeScript narrows the snapshot by `phase`: in `finished`, `gameStatus` is a win
+or draw; in `error`, `error` is not `null`. Disable input unless `canPlay` is true.
+
+## Gameplay events
+
+```js
+const onMove = ({ player, position }) => playSound(player, position);
+game.on('move', onMove);
+// Later, with the same function reference:
+game.off('move', onMove);
+```
+
+| Event | Payload | When |
+| --- | --- | --- |
+| `move` | `{ player, position }` | A move was applied |
+| `turn` | `{ player }` | Control passes to the next player, including the opening human turn |
+| `ai-thinking` | `{ player }` | An AI calculation is about to start |
+| `finished` | `{ result }` | The game was won or drawn |
+
+The snapshot is published before its event, so a handler can read the new
+state. In singleplayer, subscribers see the human move with `ai-thinking`, then
+the AI reply with `human-turn` or `finished`.
+
+## Showing that the AI is thinking
+
+Built-in 3×3 calculations usually finish within a frame, so an indicator shown
+for every `ai-thinking` snapshot flickers. Show it after a short delay, and
+clear the timer when the phase changes:
+
+```js
+let timer;
+game.subscribe(() => {
+  clearTimeout(timer);
+  if (game.getSnapshot().phase === 'ai-thinking') timer = setTimeout(showSpinner, 150);
+  else hideSpinner();
+});
+```
+
+## Next steps
+
+- [Control a game](control-a-game.md): stop, restart, undo and move history.
+- [Use t3core with React](framework-integration.md).
