@@ -8,7 +8,7 @@ import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
 
 /**
  * Provider versions change when move-selection behavior changes. 2.0.0 added
- * easy and perfect and made normal block immediate threats.
+ * easy and expert and made normal block immediate threats.
  */
 const ALPHA_BETA_VERSION = "2.0.0";
 const RANDOM_VERSION = "1.0.0";

@@ -21,5 +21,5 @@ export const ALPHA_BETA_CONFIG: Readonly<Record<
   // Nine plies cover every 3x3 game, so this is a full search. Ties are exact
   // because each root move is searched with a full window; a random choice
   // among equally scored moves keeps games varied without weakening play.
-  perfect: { maxDepth: 9, mistakeRate: 0, deterministicTieBreak: false },
+  expert: { maxDepth: 9, mistakeRate: 0, deterministicTieBreak: false },
 });

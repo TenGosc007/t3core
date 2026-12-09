@@ -12,8 +12,8 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     /** Built-in alpha-beta search; the default engine when omitted. */
     readonly engine?: "alphabeta";
     /**
-     * Search preset, easiest to strongest: easy, normal (default), hard, perfect.
-     * Only perfect is unbeatable. Validate untrusted input with isAIDifficulty().
+     * Search preset, easiest to strongest: easy, normal (default), hard, expert.
+     * Only expert is unbeatable on classic-3x3. Validate untrusted input with isAIDifficulty().
      */
     readonly difficulty?: AIDifficulty;
     /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */

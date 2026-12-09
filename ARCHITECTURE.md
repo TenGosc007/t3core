@@ -384,7 +384,7 @@ recreate them (or the facade) to replay the original sequence. The stateless
 `AIMoveResult` status and never applies the chosen move itself.
 
 Built-in provider behavior versions are independent of the package version.
-Alpha-beta is at `2.0.0`, because it added `easy` and `perfect` and changed
+Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed
 `normal`; random stays at `1.0.0`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`

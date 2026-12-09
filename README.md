@@ -61,7 +61,7 @@ alpha-beta at `normal` difficulty. The alpha-beta levels, easiest first:
 | `easy` | 1 ply | 30% | Takes a winning move, doesn't look ahead to block |
 | `normal` (default) | 2 plies | 15% | Wins and blocks immediate threats |
 | `hard` | 4 plies | 10% | Strong, still beatable |
-| `perfect` | full | none | Unbeatable; varies among equally good moves |
+| `expert` | full | none | Unbeatable on 3×3; varies among equally good moves |
 
 `AI_DIFFICULTIES` lists these levels in this order. For a setup screen, read
 them from `TicTacToe.getCapabilities()` or `AI_DIFFICULTIES`, and check a saved

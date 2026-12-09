@@ -10,7 +10,7 @@ async function verifyRequire() {
   if (capabilities.defaultAIEngine !== "alphabeta" || !Object.isFrozen(capabilities)) {
     throw new Error("CommonJS capability discovery does not work");
   }
-  if (!Object.isFrozen(core.AI_DIFFICULTIES) || !core.isAIDifficulty("perfect") || core.isAIDifficulty("random")) {
+  if (!Object.isFrozen(core.AI_DIFFICULTIES) || !core.isAIDifficulty("expert") || core.isAIDifficulty("random")) {
     throw new Error("CommonJS difficulty enumeration is broken");
   }
   if (!core.isVariantId(core.VARIANT_IDS[0]) || !core.isSessionMode("aivsai") || !core.isPlayerSymbol("X") ||

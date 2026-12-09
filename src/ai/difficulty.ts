@@ -5,7 +5,7 @@ import type { PlayerSymbol } from "@/game/types/Symbol.types";
  * Frozen; the single source of truth for the provider metadata, option
  * validation and the `AIDifficulty` type.
  */
-export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "perfect"] as const);
+export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "expert"] as const);
 
 /** Built-in alpha-beta difficulty level; see {@link AI_DIFFICULTIES} for the order. */
 export type AIDifficulty = (typeof AI_DIFFICULTIES)[number];
@@ -30,8 +30,11 @@ export const AIDifficulty = Object.freeze({
    */
   HARD: "hard",
 
-  /** Unbeatable level on 3x3: full search, no random moves. */
-  PERFECT: "perfect",
+  /**
+   * Strongest level. Searches without a depth limit or random moves, so it is
+   * unbeatable on 3x3.
+   */
+  EXPERT: "expert",
 } as const satisfies Record<string, AIDifficulty>);
 
 const difficulties: ReadonlySet<string> = new Set(AI_DIFFICULTIES);

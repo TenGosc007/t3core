@@ -65,7 +65,7 @@ async function verifyConsumer() {
       !isRejectionReason("invalid_undo_target")) {
     throw new Error("Runtime enumerations or guards are broken");
   }
-  const selected: unknown = "perfect";
+  const selected: unknown = "expert";
   if (!Object.isFrozen(AI_DIFFICULTIES) || !isAIDifficulty(selected)) {
     throw new Error("Difficulty enumeration or guard is broken");
   }
