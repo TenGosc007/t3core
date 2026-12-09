@@ -229,9 +229,11 @@ export interface TicTacToeConstructor {
   new <const Providers extends readonly AIProvider[] = readonly []>(options: SinglePlayerOptions<Providers>): SinglePlayerInstance;
   /**
    * Creates an idle AI-vs-AI game. Call step() or run() to begin.
-   * @param options - Two AI configurations, ordered O then X.
+   * @param options - Two AI configurations, ordered O then X; omitted means two
+   *   alpha-beta players at normal difficulty.
    * @throws Throws synchronously for invalid configuration or provider construction failure.
    * @example
+   * const demo = new TicTacToe({ mode: "aivsai" });
    * const game = new TicTacToe({ mode: "aivsai", aiPlayers: [{}, { engine: "random" }] });
    * const result = await game.run();
    */

@@ -56,8 +56,10 @@ function validateModeOptions(options: Options): readonly string[] {
       }
       return ["humanSymbol", "ai"];
     case "aivsai": {
-      // Holes and undefined slots would otherwise fall back to the default engine.
+      // Omitted players use the defaults; holes and undefined slots would otherwise
+      // fall back to the default engine silently.
       const players: unknown = options.aiPlayers;
+      if (players === undefined) return ["aiPlayers"];
       if (!Array.isArray(players) || players.length !== 2 ||
           players[0] === undefined || players[1] === undefined) {
         throw new TypeError("AI-vs-AI requires two player configurations.");

@@ -117,6 +117,9 @@ if (result.status === 'success') console.log(result.value); // Win or draw.
 game.dispose();
 ```
 
+Omitting `aiPlayers` gives two alpha-beta players at `normal` difficulty, the
+same as `aiPlayers: [{}, {}]`: `new TicTacToe({ mode: 'aivsai' })`.
+
 The instance exposes only its mode's actions, in both JavaScript and TypeScript.
 Options typed as `TicTacToeOptions`, with the mode chosen at runtime, return a
 union of instance types; narrow it with `game.mode`. Options typed as

@@ -34,6 +34,7 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<{ mode: "pvp"; ai: { engine: "random" } }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
 });
 
 test("snapshot narrowing connects phase, result, error and input availability", () => {

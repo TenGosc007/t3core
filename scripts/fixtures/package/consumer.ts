@@ -3,6 +3,7 @@ import type {
   AIDifficulty,
   AIProvider,
   AIRequest,
+  AivsAiInstance,
   AlphaBetaCustomOptions,
   BoardSnapshot,
   GameCapabilities,
@@ -89,7 +90,8 @@ async function verifyConsumer() {
     throw new Error("Variant discovery must list frozen descriptors without creating an engine");
   }
   const listedVariant: VariantId = listed.id;
-  new TicTacToe({ mode: "aivsai", variant: listedVariant, aiPlayers: [{}, {}] }).dispose();
+  const demo: AivsAiInstance = new TicTacToe({ mode: "aivsai", variant: listedVariant });
+  demo.dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||
@@ -239,8 +241,8 @@ export function checkInvalidCalls() {
   state.moves.push({ player: "O", position: 0 });
   // @ts-expect-error Board indices must be numeric.
   pvp.playMove("4");
-  // @ts-expect-error AI-vs-AI requires both configurations.
-  new TicTacToe({ mode: "aivsai" });
+  // @ts-expect-error AI-vs-AI players, when given, need both configurations.
+  new TicTacToe({ mode: "aivsai", aiPlayers: [{}] });
   const ai = new TicTacToe({ mode: "aivsai", aiPlayers: [{}, {}] });
   void ai.run().then((result) => {
     if (result.status === "success") {

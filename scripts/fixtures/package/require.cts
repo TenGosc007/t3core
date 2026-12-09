@@ -22,6 +22,8 @@ async function verifyRequire() {
     throw new Error("CommonJS variant discovery does not work");
   }
   new core.TicTacToe({ mode: "singleplayer", ai: { difficulty: "custom", custom: { mistakeRate: 0 } } }).dispose();
+  const demo: core.AivsAiInstance = new core.TicTacToe({ mode: "aivsai" });
+  demo.dispose();
   const timeout = new core.AIProviderError("ai_timeout", "Search budget exhausted");
   if (timeout.code !== "ai_timeout") throw new Error("Provider errors are unavailable");
   const pvp: core.PvPInstance = new core.TicTacToe({ mode: "pvp" });

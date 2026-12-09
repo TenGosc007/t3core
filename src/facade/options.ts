@@ -80,8 +80,11 @@ export type SinglePlayerOptions<Providers extends readonly AIProvider[] = readon
 export type AivsAiOptions<Providers extends readonly AIProvider[] = readonly []> = BaseOptions<Providers> & {
   /** Selects AI-vs-AI play controlled through step() and run(). */
   readonly mode: "aivsai";
-  /** Exactly two configurations: O first, X second. Each owns a private engine instance. */
-  readonly aiPlayers: readonly [AIConfig<NoInfer<Providers>>, AIConfig<NoInfer<Providers>>];
+  /**
+   * Exactly two configurations: O first, X second. Each owns a private engine
+   * instance. Omitted means two alpha-beta players at normal difficulty, as [{}, {}].
+   */
+  readonly aiPlayers?: readonly [AIConfig<NoInfer<Providers>>, AIConfig<NoInfer<Providers>>];
   readonly humanSymbol?: never;
   readonly ai?: never;
 };
