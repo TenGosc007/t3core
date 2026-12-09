@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.0-canary.3](https://github.com/TenGosc007/t3core/compare/v1.5.0...v2.0.0-canary.3) (2026-12-09)
+
+### ⚠ BREAKING CHANGES
+
+* expose move history, undoTo, winning lines and runtime enumerations ([#44](https://github.com/TenGosc007/t3core/issues/44))
+* rebuild the public API around the TicTacToe facade ([#40](https://github.com/TenGosc007/t3core/issues/40))
+
+### Features
+
+* **ai:** expose engine option metadata in capabilities ([5e25e9a](https://github.com/TenGosc007/t3core/commit/5e25e9ad458840208f37ac858dd22552cbd765fe))
+* **ai:** support configurable custom difficulty for alpha-beta ([696396b](https://github.com/TenGosc007/t3core/commit/696396b3334b176b80f20aac48a989c7e62f2187))
+* difficulty levels ([#46](https://github.com/TenGosc007/t3core/issues/46)) ([b235b78](https://github.com/TenGosc007/t3core/commit/b235b783cf56135b2350a94e137b04cb78f204ee))
+* expose move history, undoTo, winning lines and runtime enumerations ([#44](https://github.com/TenGosc007/t3core/issues/44)) ([743d8cc](https://github.com/TenGosc007/t3core/commit/743d8cc74ae3cc67707b0d64842c923a1bf0efa2))
+* **facade:** add mode-aware variant discovery API ([ee2d0b1](https://github.com/TenGosc007/t3core/commit/ee2d0b1618d60b0a716fe2f86ecae487239963d9))
+* **facade:** default AI-vs-AI games to normal alpha-beta players ([1849f1c](https://github.com/TenGosc007/t3core/commit/1849f1cf407e51e6b1a557d3d1236ca97be97789))
+* rebuild the public API around the TicTacToe facade ([#40](https://github.com/TenGosc007/t3core/issues/40)) ([7ab78dd](https://github.com/TenGosc007/t3core/commit/7ab78dd86c64983871311f262a9f0f8bf3e559ec))
+
 ## [2.0.0-canary.2](https://github.com/TenGosc007/t3core/compare/v1.5.0...v2.0.0-canary.2) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES
