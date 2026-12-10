@@ -1,9 +1,9 @@
 # Control a game
 
 Pause, restart, undo and jump through the move history. Actions report refusals
-and AI failures as results instead of throwing; only an exception thrown by your
-own subscriber or event handler propagates. See
-[Handle results and errors](handle-results-and-errors.md).
+and AI failures as results instead of throwing. Only an exception thrown by your
+own subscriber or event handler, or by a custom AI provider's cleanup during
+`dispose()`, propagates. See [Handle results and errors](handle-results-and-errors.md).
 
 ## Lifecycle actions
 
