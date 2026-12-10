@@ -118,9 +118,25 @@ GitHub token is available.
 
 The first stable release after prereleases needs two extra steps:
 
-- The generated notes cover only commits since the last prerelease. Before
-  publishing the draft, add a summary of the whole major version and link the
-  [migration guide](../docs/v2-migration.md).
+- release-it compares against the latest release tag in the history of the
+  current branch. The release pull requests for `v1.6.0` and the 2.0.0
+  prereleases were squashed, so their tags are not in the history of `main`
+  and a plain `yarn release 2.0.0` would compare against `v1.5.0`. For the
+  2.0.0 release and its release candidates, select the latest stable tag
+  from all tags instead:
+
+  ```bash
+  yarn release:preview 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
+  yarn release 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
+  ```
+
+  The notes then link `v1.6.0...v2.0.0` and list every breaking change since
+  1.6.0. The pattern matches only single-digit stable tags; drop both options
+  once release tags are merged into `main` with a merge commit.
+- Before publishing the draft, add a summary of the whole major version and
+  link the [migration guide](../docs/v2-migration.md). Check that the
+  generated entries are descriptive, for example the `difficulty levels`
+  entry from #46.
 - npm leaves the `next` dist-tag on the last prerelease, which is now older
   than `latest`. After publication, a maintainer with npm access points it at
   the stable version (`npm dist-tag add t3core@2.0.0 next`) or removes it
