@@ -38,7 +38,7 @@ a game, publishes its state and runs human and AI turns.
 npm install t3core
 ```
 
-Requires Node.js 16 or newer; TypeScript projects need TypeScript 5.4 or newer.
+Requires Node.js 18 or newer; TypeScript projects need TypeScript 5.4 or newer.
 ESM and CommonJS are supported, and the package needs no DOM, React or Worker
 globals.
 

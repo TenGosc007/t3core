@@ -33,6 +33,12 @@ await game.restart();
 // When the board is removed: unsubscribe(); game.dispose();
 ```
 
+## Requirements
+
+2.0 requires Node.js 18 or newer; 1.x supported Node.js 16. Yarn Classic
+refuses to install t3core 2.0 on older Node.js versions. TypeScript projects
+need TypeScript 5.4 or newer.
+
 ## API mapping
 
 | 1.x | 2.0 |
@@ -44,12 +50,13 @@ await game.restart();
 | `reset()` | `await restart()` |
 | `on(GameEvent.STATE_CHANGE, handler)` | `subscribe(callback)`, then read `getSnapshot()` |
 | `on(GameEvent.PLAYER_MOVE, handler)` | `on('move', ({ player, position }) => ...)` |
+| `off(event, handler)` | `off('move', handler)` for events; the function returned by `subscribe()` for state changes |
 | `GameEvent.RESET` | `subscribe()` notifies on restart |
 | `snapshot`, `GameEventPayload` | `getSnapshot()` or `snapshot`, a full `SessionSnapshot` |
 | `board`, `currentPlayer`, `gameStatus`, `movesCount` | Same accessors on the instance |
 | `isFieldSelectedByIndex(index)` | `typeof game.board[index] === 'string'`, or `snapshot.legalMoves` |
 | `DEFAULT_GAME_SYMBOLS` | `PLAYER_SYMBOLS` (`['O', 'X']`) |
-| `PlayerMoveStatus`, `BackToMoveStatus` | `result.status` and `result.reason`; `REJECTION_REASONS` lists every reason |
+| `PlayerMoveStatus`, `BackToMoveStatus`, `BackToMoveStatusType` | `result.status` and `result.reason`; `REJECTION_REASONS` lists every reason |
 | `IGame`, `IBoard`, `GameOptions`, `GameEventMap`, `PlayerSymbols` | `TicTacToeOptions`, the instance types such as `PvPInstance`, and `SessionSnapshot` |
 | Deprecated 1.x members: `savePlayerSelection`, `getBoard`, `isFieldSelected`, `getFieldByNumber`, `setFieldByNumber`, `boardSize` | Removed; use the replacements above |
 
@@ -111,6 +118,11 @@ works directly with React's `useSyncExternalStore`. See
 empty board). `undoTo()` accepts the move counts in `snapshot.undoTargets` and
 the current `movesCount`; `undo()` restores the previous decision.
 
+| 1.x `BackToMoveStatus` | 2.0 `undoTo()` result |
+| --- | --- |
+| `success` | `{ status: 'success', value: undefined }` |
+| `invalid_history_index` | `rejected` with `invalid_undo_target`, or `no_history` when there is nothing to undo |
+
 - There is no redo. 1.x could return to a later position until the next move;
   2.0 restores earlier positions only.
 - `snapshot.moves` lists the moves that produced the current position.
@@ -140,6 +152,8 @@ prerelease that introduced it.
 
 ### From 2.0.0-canary.3
 
+- `engines.node` is `>=18.0.0` instead of `>=16.0.0`. Yarn Classic refuses to
+  install on Node.js 16.
 - `undoTo(snapshot.movesCount)` returns success without changes or
   notifications. It used to be refused with `invalid_undo_target` (or
   `no_history`); remove any special case for the current position.
