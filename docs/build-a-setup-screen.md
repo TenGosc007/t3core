@@ -49,9 +49,9 @@ when it is compatible.
 | `acceptsSeed` | Show an optional seed field. |
 
 ```js
-import { SESSION_MODES, TicTacToe } from 't3core';
+import { TicTacToe } from 't3core';
 
-const mode = SESSION_MODES[2]; // 'aivsai', chosen from the list
+const mode = 'aivsai'; // Chosen by the player from SESSION_MODES.
 const [variant] = TicTacToe.getVariants({ mode });
 const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
 const engine = aiEngines.find(({ id }) => id === 'alphabeta');
@@ -89,6 +89,7 @@ without a cast:
 | `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
+| `ENGINE_ERROR_CODES` | `isEngineErrorCode` | AI failure codes in `error.code` |
 
 ```js
 import { TicTacToe, isAIDifficulty, isPlayerSymbol, isVariantId } from 't3core';

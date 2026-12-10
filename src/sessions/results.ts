@@ -1,14 +1,20 @@
 /** Shared action outcomes and serializable session errors. */
 import type { FinishedGameStatus } from "@/game/contracts";
 
+/**
+ * AI failure category: provider initialization, any other calculation failure,
+ * an illegal answer, or a provider-owned timeout. `ENGINE_ERROR_CODES` lists them.
+ */
+export type EngineErrorCode =
+  | "ai_initialization_failed"
+  | "ai_failed"
+  | "illegal_ai_move"
+  | "ai_timeout";
+
 /** Serializable AI failure exposed in action results and error-phase snapshots. */
 export type EngineError = {
   /** Initialization, calculation, illegal-answer or provider-owned timeout category. */
-  readonly code:
-    | "ai_initialization_failed"
-    | "ai_failed"
-    | "illegal_ai_move"
-    | "ai_timeout";
+  readonly code: EngineErrorCode;
   /** Human-readable failure description. */
   readonly message: string;
 };
@@ -53,8 +59,9 @@ export type ActionError = {
 
 /**
  * Discriminated action outcome: success, rejected, aborted or error.
- * Narrow status before reading value, reason or error. AI failures are data;
- * invalid construction and application callback exceptions still throw.
+ * Narrow status before reading value, reason or error. AI failures are data and
+ * invalid configuration throws. Application callback exceptions are reported as
+ * uncaught and never change a result.
  * @typeParam T - Success payload; void except for run()'s terminal result.
  * @typeParam Reason - Refusals permitted by the particular action.
  */
@@ -111,8 +118,8 @@ export type UndoResult =
   | ActionAborted;
 
 /**
- * Synchronous undoTo outcome. no_history and invalid_undo_target refuse without
- * cancelling pending work; a valid target is one of the snapshot's undoTargets.
+ * Synchronous undoTo outcome. Valid targets are the snapshot's undoTargets and the
+ * current movesCount; no_history and invalid_undo_target refuse without cancelling work.
  */
 export type UndoToResult =
   | ActionSuccess

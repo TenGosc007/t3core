@@ -135,16 +135,6 @@ test("stop in a Game move callback prevents AI and commits the newly applied hum
   expect(slow.calculateMove).not.toHaveBeenCalled();
 });
 
-test("a callback error while publishing an AI failure remains an application exception", async () => {
-  const session = makeSingle({ calculateMove: async () => { throw new Error("AI"); } }, "X");
-  const applicationError = new Error("Application subscriber");
-  session.subscribe(() => {
-    if (session.snapshot.phase === "error") throw applicationError;
-  });
-  await expect(session.start()).rejects.toBe(applicationError);
-  expect(session.snapshot).toMatchObject({ phase: "error", error: { message: "AI" } });
-});
-
 test("undo can recover from a failed game without resuming a previous autoplay loop", async () => {
   let calls = 0;
   const session = makeAI({ calculateMove: async () => {

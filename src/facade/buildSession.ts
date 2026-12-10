@@ -6,6 +6,7 @@ import { ProviderMoveStrategy } from "@/ai/providers/ProviderMoveStrategy";
 import { Game } from "@/game/Game";
 import { AIGame } from "@/sessions/AIGame";
 import { PvPGame } from "@/sessions/PvPGame";
+import { reportUncaught } from "@/sessions/reportUncaught";
 import { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
 
 import { ProviderCatalog } from "./catalog/ProviderCatalog";
@@ -42,7 +43,8 @@ export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): 
     }
     return new AIGame({ game, strategies: [first, createPlayer(1)] });
   } catch (error) {
-    try { disposeStrategies(created); } catch { /* Keep the construction failure. */ }
+    // Throw the construction failure; report cleanup failures separately.
+    for (const failure of disposeStrategies(created)) reportUncaught(failure);
     throw error;
   }
 }

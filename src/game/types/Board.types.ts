@@ -28,8 +28,6 @@ export interface IBoard {
    */
   restoreBoardHistoryAt: (index: number) => void;
 
-  /** Returns `true` when all fields are occupied by player symbols. */
-  isFull: () => boolean;
 
   /** Resets the board to its initial empty state. */
   reset: () => void;

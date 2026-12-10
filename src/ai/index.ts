@@ -1,31 +1,4 @@
-// Internal AI barrel. Consumers use the facade and provider contracts.
-//
-// Layout:
-// - `types.ts`        — `MoveStrategy` contract + `MoveStrategyError`.
-// - `difficulty.ts`   — `AIDifficulty`, `AIOptions`, `AIMoveResult` (engine-agnostic).
-// - `rng.ts`          — `mulberry32` (shared by all engines).
-// - `engines/<name>/` — one folder per algorithm, each with its own barrel.
-
-// Contract + errors.
-export type { MoveStrategy, MoveContext } from "./types";
+// Internal AI barrel for sessions: the move-selection contract and its error.
+// Engines, configuration and the RNG are imported from their own modules.
+export type { MoveStrategy } from "./types";
 export { MoveStrategyError } from "./types";
-
-// Difficulty.
-export { AIDifficulty } from "./difficulty";
-
-// Shared RNG.
-export { mulberry32 } from "./rng";
-
-// Engines.
-export {
-  AlphaBetaStrategy,
-  getBestMove,
-  ALPHA_BETA_CONFIG,
-  alphaBeta,
-  MOVE_ORDER_3X3,
-  WIN_SCORE,
-  LOSS_SCORE,
-  DRAW_SCORE,
-} from "./engines/alphabeta";
-
-export { RandomStrategy } from "./engines/random";

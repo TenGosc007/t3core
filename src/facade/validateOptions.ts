@@ -47,13 +47,13 @@ export function validateQueryOptions(options: unknown, query: string, keys: read
 
 /** Validate mode-specific fields and return the extra keys that mode allows. */
 function validateModeOptions(options: Options): readonly string[] {
+  const mode: unknown = options.mode;
+  if (typeof mode !== "string") throw new TypeError("Mode must be a string identifier.");
   switch (options.mode) {
     case "pvp":
       return [];
     case "singleplayer":
-      if (options.humanSymbol !== undefined && !isPlayerSymbol(options.humanSymbol)) {
-        throw new RangeError("Human symbol must be O or X.");
-      }
+      validateHumanSymbol(options.humanSymbol);
       return ["humanSymbol", "ai"];
     case "aivsai": {
       // Omitted players use the defaults; holes and undefined slots would otherwise
@@ -67,6 +67,13 @@ function validateModeOptions(options: Options): readonly string[] {
       return ["aiPlayers"];
     }
     default:
-      throw new RangeError("Unsupported game mode.");
+      throw new RangeError("Unsupported game mode: " + mode);
   }
+}
+
+/** An omitted symbol defaults to O; otherwise a string that is O or X. */
+function validateHumanSymbol(symbol: unknown): void {
+  if (symbol === undefined) return;
+  if (typeof symbol !== "string") throw new TypeError("Human symbol must be a string.");
+  if (!isPlayerSymbol(symbol)) throw new RangeError("Unsupported human symbol: " + symbol + ". Use O or X.");
 }

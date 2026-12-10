@@ -1,9 +1,8 @@
 # t3core documentation
 
-Task-oriented guides for the v2 API. Examples import from `t3core`; source
-paths and internal modules are not supported imports. The current release
-implements the classic 3×3 board; larger boards, Worker/WASM engines and
-framework adapters are planned.
+Task-oriented guides for t3core 2.0. Examples import from `t3core`; source
+paths and internal modules are not supported imports. The classic 3×3 board is
+implemented; larger boards, Worker/WASM engines and framework adapters are planned.
 
 ## Start here
 
@@ -28,7 +27,7 @@ framework adapters are planned.
 
 ## Upgrading
 
-- [v2 migration guide](v2-migration.md): changes from 1.x and between v2 prereleases.
+- [Migrating to 2.0](v2-migration.md): from the 1.x `Game` class, and from 2.0.0 prereleases.
 - [Changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md): release notes generated from commit messages.
 
 ## Reference

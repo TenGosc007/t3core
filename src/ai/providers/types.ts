@@ -35,13 +35,16 @@ export interface AIStrategy {
    * @param request - Distinct AbortSignal for this calculation.
    * @returns A promise for a legal zero-based cell index, validated again by the session.
    * @throws Reject with AIProviderError for initialization/timeout failures, or
-   * another error for ai_failed. Invalid returned indices produce illegal_ai_move.
+   * another error for ai_failed; its message becomes the error message. A
+   * synchronous throw is handled like a rejection. Invalid returned indices
+   * produce illegal_ai_move.
    */
   calculateMove(input: AIInput, request: AIRequest): Promise<number>;
   /**
    * Synchronously releases all owned resources, including Workers and listeners.
    * The session calls this once on permanent disposal, including rollback after
    * another player's construction fails. Stop/restart/undo retain this strategy.
+   * An exception is reported as uncaught and does not stop other cleanup.
    */
   dispose(): void;
 }

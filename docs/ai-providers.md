@@ -1,10 +1,9 @@
 # AI providers
 
-Register providers per game through `aiProviders`, then select one with
-`ai.engine`. Built-in IDs are `alphabeta` and `random`; they cannot be replaced
-by registering another provider with the same ID. Only `classic-3x3` is currently
-available. A provider's compatibility list uses complete variant IDs rather
-than board dimensions; future variants may have different win lengths.
+Add your own AI engine as a provider: register it per game through
+`aiProviders`, then select it with `ai.engine`. Built-in IDs are `alphabeta` and
+`random` and cannot be replaced. A provider lists the complete variant IDs it
+supports, not board dimensions, because future variants may differ in win length.
 
 ## Discover available engines
 
@@ -22,12 +21,17 @@ console.log(capabilities.aiEngines); // IDs, versions, difficulties and option m
 use. A variant appears for `singleplayer` and `aivsai` when at least one engine,
 built-in or registered, lists it in `supportedVariants`.
 
-Pass `aiProviders` to include custom providers in this query. The result is
-frozen metadata with no factories. Discovery checks metadata, but never calls
-`validateOptions` or `create` and never initializes engine resources. Unknown
-variants throw. A known variant without compatible engines reports only `pvp`,
-an empty engine list and `defaultAIEngine: null`. This is tested through an
-isolated internal rule catalog; no additional public variant is introduced.
+Pass `aiProviders` to include custom providers in these queries. They return
+frozen metadata, validate provider metadata, and never call `validateOptions`
+or `create`. Unknown variants throw. A variant without compatible engines
+reports only `pvp`, an empty engine list and `defaultAIEngine: null`.
+
+Invalid metadata throws `TypeError` that names the provider's position in
+`aiProviders`, its ID when that is valid, and the first invalid field, for
+example `Invalid AI provider metadata in aiProviders[1] (deep): version must be
+a nonempty string.` A reused ID throws
+`Duplicate AI provider ID deep in aiProviders[1].`, including the IDs of the
+built-in engines, `alphabeta` and `random`.
 
 ## Implement a provider
 
@@ -94,6 +98,12 @@ removes an explicit `difficulty: undefined` before validation. List
 `difficulties` from easiest to strongest, as the built-in alpha-beta provider
 does, so a setup screen can show them in order without knowing the engine.
 
+When validation fills defaults, declare the caller input as a third generic so
+configurations may omit those fields while `create()` keeps the normalized type:
+`AIProvider<'deep', { depth: number }, { depth?: number }>`. The input type
+defaults to the options type. Leave the type-only `~types` member unset.
+Both AI-vs-AI configurations are validated before either factory runs.
+
 Two optional metadata fields let a setup screen render engine options without
 knowing the engine:
 
@@ -117,17 +127,12 @@ it accepts. The catalog validates them when a game or query is built, copies
 and freezes them. A malformed entry, or an entry for a variant missing from
 `supportedVariants`, throws `TypeError`.
 
-When validation fills defaults, declare the caller input as a third generic so
-configurations may omit those fields while `create()` keeps the normalized type:
-`AIProvider<'deep', { depth: number }, { depth?: number }>`. The input type
-defaults to the options type. Leave the type-only `~types` member unset.
-Both AI-vs-AI configurations are validated before either factory runs.
-
 `create(options)` is synchronous and must return a fresh, privately owned
 `AIStrategy` for each AI player and session. Initialize expensive resources
 lazily in `calculateMove`; the constructor performs no calculations.
 If construction fails after creating another player, that player's resources
-are disposed before the original exception is rethrown. A factory must clean up
+are disposed before the original exception is rethrown; a cleanup exception
+is reported as uncaught (rethrown in a microtask). A factory must clean up
 its own partially allocated resources if it throws before returning them.
 
 ### Custom difficulty
@@ -170,14 +175,19 @@ when a provider ignores its signal.
 The session owns strategies and calls `dispose()` once when closing permanently.
 Stop/restart/undo retain them, including their RNG sequence and loaded resources.
 Dispose must release Workers, listeners and other owned resources. All players
-are cleaned up even if one cleanup throws. Cleanup exceptions propagate after
-the session is closed; an application subscriber exception takes precedence.
+are cleaned up even if one cleanup throws. `dispose()` on the game never throws:
+each cleanup exception is reported as uncaught (rethrown in a microtask).
 
 Throw `AIProviderError('ai_initialization_failed', message)` from lazy
 initialization, or `AIProviderError('ai_timeout', message)` when the provider's
 search budget expires without a usable answer. Sessions return a serializable
-error action and publish its code/message. Other calculation failures use
-`ai_failed`. Provider time budgets are provider-owned; the core sets no timer.
+error action and publish its code/message. Sessions recognize the error by its
+`name` and `code`, so it keeps its code when your provider loads another copy of
+t3core, such as the CommonJS build while the application uses the ES module
+build. Other calculation failures use `ai_failed`, as does an `AIProviderError`
+with any other code. A synchronous throw from `calculateMove` counts as a
+rejection. The core sets no time limit on a calculation; time budgets belong
+to the provider.
 
 Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM
 execution remains future work. `GameRules` contains functions and cannot be
@@ -185,6 +195,7 @@ structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
 inside that worker. No worklet is needed for the current 3×3 engines.
 
-Internal sessions use a board/context move interface behind an adapter. These
-classes and adapters are implementation details, not package exports. Consumer
-integrations use `AIProvider` and the required `AIStrategy` contract above.
+## Next steps
+
+- [Build a setup screen](build-a-setup-screen.md): show your engine's difficulties and options.
+- [Handle results and errors](handle-results-and-errors.md#ai-failures): how failures reach the application.

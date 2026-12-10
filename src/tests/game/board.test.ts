@@ -1,12 +1,8 @@
 import { expect, test } from "vitest";
 
-import { Board, BOARD_SIZE } from "@/game/Board";
+import { Board } from "@/game/Board";
 
 const emptyBoard = () => new Array(9).fill(0).map((_, i) => i + 1);
-
-test("BOARD_SIZE is 9", () => {
-  expect(BOARD_SIZE).toBe(9);
-});
 
 test("Board initializes with numeric fields 1-9", () => {
   const board = new Board();
@@ -56,17 +52,6 @@ test("getFieldByIndex returns correct field", () => {
   expect(board.getFieldByIndex(0)).toBe(1);
   board.setFieldByIndex(0, "O");
   expect(board.getFieldByIndex(0)).toBe("O");
-});
-
-test("isFull returns false on fresh board", () => {
-  const board = new Board();
-  expect(board.isFull()).toBe(false);
-});
-
-test("isFull returns true when all fields are symbols", () => {
-  const board = new Board(1);
-  board.setFieldByIndex(0, "O");
-  expect(board.isFull()).toBe(true);
 });
 
 test("restoreBoardHistoryAt restores previous state", () => {

@@ -25,7 +25,7 @@ export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicT
 type InstanceAccessors<Mode extends SessionMode> = {
   /** Frozen board in row-major order; empty cells contain numeric labels. */
   readonly board: BoardSnapshot;
-  /** Current O/X symbol. O always makes the opening move. */
+  /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
   /** Current running, win or draw result; lifecycle is exposed through snapshot.phase. */
   readonly gameStatus: GameStatus;
@@ -48,6 +48,8 @@ type InstanceEvents = {
    * Observes snapshot changes, including phase changes without a board move.
    * Registration does not invoke the callback; read getSnapshot() once to render.
    * This function is bound and stable. Registrations after disposal are inert.
+   * A callback exception is reported as uncaught (rethrown in a microtask); it
+   * does not stop later subscribers or the action, nor change its result.
    * @param callback - Synchronous listener; read getSnapshot() inside it.
    * @returns Independent, idempotent unsubscribe function for this registration.
    * @example
@@ -59,7 +61,8 @@ type InstanceEvents = {
   /**
    * Registers a synchronous gameplay listener. Snapshots are published before
    * their gameplay events; use subscribe() for rendering the complete state.
-   * Callback exceptions propagate without rolling back applied moves.
+   * A handler exception is reported as uncaught (rethrown in a microtask); it
+   * does not stop later handlers or the action, nor change its result.
    * @param event - move, turn, ai-thinking or finished.
    * @param handler - Listener receiving the event-specific payload.
    */
@@ -119,7 +122,8 @@ type InstanceEvents = {
    * Permanently closes the game, cancels work, releases AI resources and removes
    * listeners. Repeated disposal is safe; the final snapshot remains readable.
    * Later actions refuse with disposed. For a reusable pause, call stop().
-   * @throws Propagates subscriber or provider cleanup exceptions after cleanup.
+   * Never throws: subscriber and provider cleanup exceptions are reported as
+   * uncaught (rethrown in a microtask) after cleanup completes.
    */
   dispose(): void;
 };
@@ -201,7 +205,8 @@ export interface TicTacToeConstructor {
    * Discovers compatible modes and engines without creating or initializing AI.
    * @param options - Variant and optional providers; defaults to classic-3x3 and built-ins.
    * @returns Frozen metadata for the selected variant.
-   * @throws {TypeError} If query options or provider metadata are malformed, or IDs conflict.
+   * @throws {TypeError} If query options or provider metadata are malformed, or IDs
+   *   conflict. Metadata errors name the aiProviders position, the ID and the field.
    * @throws {RangeError} If the variant is unsupported.
    */
   getCapabilities(options?: CapabilitiesOptions): GameCapabilities;
@@ -213,7 +218,8 @@ export interface TicTacToeConstructor {
    * @param options - Optional mode filter and additional providers; omitted mode lists every variant.
    * @returns A frozen list of the same frozen descriptors that getCapabilities() returns,
    *   typed with VariantId so an entry can be passed on without a guard.
-   * @throws {TypeError} If the options or provider metadata are malformed, or IDs conflict.
+   * @throws {TypeError} If the options or provider metadata are malformed, or IDs
+   *   conflict. Metadata errors name the aiProviders position, the ID and the field.
    * @throws {RangeError} If the mode is unsupported.
    * @example
    * for (const variant of TicTacToe.getVariants({ mode: "singleplayer" })) {

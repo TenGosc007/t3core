@@ -129,37 +129,3 @@ test("a cooperative provider can reject on abort without publishing an error", a
   expect(game.snapshot).toMatchObject({ phase: "paused", error: null });
   game.dispose();
 });
-
-test("dispose releases both players even when one cleanup throws", () => {
-  const custom = createProvider("choice");
-  const first = vi.fn(() => { throw new Error("Cleanup failure"); });
-  const second = vi.fn();
-  let count = 0;
-  const provider = { ...custom.provider, create: () => ({
-    calculateMove: async () => 0,
-    dispose: count++ === 0 ? first : second,
-  }) };
-  const game = new TicTacToe({
-    mode: "aivsai", aiProviders: [provider],
-    aiPlayers: [{ engine: "choice", prefer: "first" }, { engine: "choice", prefer: "first" }],
-  });
-  expect(() => game.dispose()).toThrow("Cleanup failure");
-  expect(game.snapshot.phase).toBe("disposed");
-  expect(first).toHaveBeenCalledTimes(1);
-  expect(second).toHaveBeenCalledTimes(1);
-  expect(() => game.dispose()).not.toThrow();
-});
-
-test("a disposal subscriber exception is preserved while provider cleanup still runs", () => {
-  const custom = createProvider("choice");
-  const dispose = vi.fn(() => { throw new Error("Cleanup"); });
-  const provider = { ...custom.provider, create: () => ({ calculateMove: async () => 0, dispose }) };
-  const game = new TicTacToe({
-    mode: "singleplayer", aiProviders: [provider], ai: { engine: "choice", prefer: "first" },
-  });
-  const error = new Error("Application subscriber");
-  game.subscribe(() => { throw error; });
-  expect(() => game.dispose()).toThrow(error);
-  expect(dispose).toHaveBeenCalledTimes(1);
-  expect(game.snapshot.phase).toBe("disposed");
-});

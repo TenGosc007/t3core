@@ -1,23 +1,23 @@
 import type {
-  AIConfig, AIDifficulty, AIInput, BoardSnapshot, GameStatus, PlayerSymbol, RejectionReason,
-  SessionMode, SessionPhase, VariantId,
+  AIConfig, AIDifficulty, AIInput, BoardSnapshot, EngineError, EngineErrorCode, GameStatus, PlayerSymbol,
+  RejectionReason, SessionMode, SessionPhase, VariantId,
 } from "@/index";
 
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "@/index";
 import {
-  AIProviderError, AI_DIFFICULTIES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES, SESSION_PHASES,
-  TicTacToe, VARIANT_IDS, isAIDifficulty, isPlayerSymbol, isRejectionReason, isSessionMode,
-  isSessionPhase, isVariantId,
+  AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES,
+  SESSION_PHASES, TicTacToe, VARIANT_IDS, isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason,
+  isSessionMode, isSessionPhase, isVariantId,
 } from "@/index";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 test("the public runtime API consists of the facade, provider error and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
-    "AIProviderError", "AI_DIFFICULTIES", "PLAYER_SYMBOLS", "REJECTION_REASONS", "SESSION_MODES",
-    "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isPlayerSymbol",
-    "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId",
+    "AIProviderError", "AI_DIFFICULTIES", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
+    "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isEngineErrorCode",
+    "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
   expect(TicTacToe.getCapabilities().variant.id).toBe("classic-3x3");
@@ -58,13 +58,15 @@ test("public facade supports all three modes", async () => {
   expect(["win", "draw"]).toContain(aivsai.gameStatus.status);
 });
 
-test("runtime enumerations list exactly the phase and refusal types, frozen", () => {
+test("runtime enumerations list exactly the phase, refusal and AI error types, frozen", () => {
   expectTypeOf<(typeof SESSION_PHASES)[number]>().toEqualTypeOf<SessionPhase>();
   expectTypeOf<(typeof REJECTION_REASONS)[number]>().toEqualTypeOf<RejectionReason>();
-  expect(Object.isFrozen(SESSION_PHASES)).toBe(true);
-  expect(Object.isFrozen(REJECTION_REASONS)).toBe(true);
-  expect(new Set(SESSION_PHASES).size).toBe(SESSION_PHASES.length);
-  expect(new Set(REJECTION_REASONS).size).toBe(REJECTION_REASONS.length);
+  expectTypeOf<(typeof ENGINE_ERROR_CODES)[number]>().toEqualTypeOf<EngineErrorCode>();
+  expectTypeOf<EngineError["code"]>().toEqualTypeOf<EngineErrorCode>();
+  for (const list of [SESSION_PHASES, REJECTION_REASONS, ENGINE_ERROR_CODES]) {
+    expect(Object.isFrozen(list)).toBe(true);
+    expect(new Set(list).size).toBe(list.length);
+  }
   expect(SESSION_PHASES).toContain(new TicTacToe({ mode: "pvp" }).snapshot.phase);
 });
 
@@ -77,6 +79,12 @@ test("enumeration guards narrow untrusted values", () => {
   expect(isRejectionReason("invalid_undo_target")).toBe(true);
   expect(isRejectionReason("toString")).toBe(false);
   expect(isRejectionReason(null)).toBe(false);
+  const code: unknown = "ai_timeout";
+  if (isEngineErrorCode(code)) expectTypeOf(code).toEqualTypeOf<EngineErrorCode>();
+  expect(isEngineErrorCode(code)).toBe(true);
+  expect(isEngineErrorCode("timeout")).toBe(false);
+  expect(isEngineErrorCode("toString")).toBe(false);
+  expect(isEngineErrorCode(undefined)).toBe(false);
 });
 
 test("difficulty list matches AIConfig and the alpha-beta capabilities, easiest first", () => {

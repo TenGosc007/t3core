@@ -1,9 +1,9 @@
-import type { MoveContext } from "@/ai";
+import type { MoveContext } from "@/ai/types";
 import type { BoardSnapshot } from "@/game/contracts";
 
 import { expect, test } from "vitest";
 
-import { RandomStrategy } from "@/ai";
+import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
 import { Game } from "@/game/Game";
 
 function ctx(aiSymbol: "O" | "X" = "X"): MoveContext {

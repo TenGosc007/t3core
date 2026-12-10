@@ -2,7 +2,7 @@ import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
-import { getWinnerFromFields, getWinningLines } from "@/utils/getWinnerFromFields";
+import { getWinningLines } from "@/utils/getWinnerFromFields";
 
 /** Shared with the classic alpha-beta search; frozen because win results expose these lines. */
 export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.freeze([
@@ -14,8 +14,6 @@ export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.f
 const descriptor = Object.freeze({
   id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const,
 });
-const getWinner = (fields: BoardSnapshot) =>
-  getWinnerFromFields(fields, WINNING_COMBINATIONS_3X3);
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {
   const win = getWinningLines(fields, WINNING_COMBINATIONS_3X3);
@@ -33,7 +31,6 @@ function isLegalMove(fields: BoardSnapshot, index: number): boolean {
 export const classic3x3Strategy: GameStrategy = Object.freeze({
   descriptor,
   boardSize: 9,
-  getWinner,
   getStatus,
   isLegalMove,
   getLegalMoves: (fields: BoardSnapshot) => Object.freeze(

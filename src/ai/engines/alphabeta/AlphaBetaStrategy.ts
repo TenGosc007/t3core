@@ -20,18 +20,12 @@ export type AlphaBetaStrategyOptions =
 
 /**
  * {@link MoveStrategy} backed by Alfa-Beta pruning with per-difficulty knobs.
- *
- * Does **not** delegate to {@link getBestMove} — `getBestMove` takes a
- * {@link GameView} (read-only view of game state), while this strategy
- * receives only a `BoardSnapshot` + {@link MoveContext}. Instead it calls {@link alphaBeta} directly and
- * shares {@link ALPHA_BETA_CONFIG} with `getBestMove` as the single source of
- * truth for difficulty knobs.
+ * It calls {@link alphaBeta} for each legal move and reads the difficulty
+ * knobs from {@link ALPHA_BETA_CONFIG}, their single source of truth.
  *
  * The RNG is created once per instance (persistent), so a given `seed`
  * produces a reproducible sequence across calculations and session restarts.
- * The stateless `getBestMove` helper rebuilds its RNG on every call; the same
- * seed and position reproduce the same move. Create a fresh strategy instance
- * to replay its sequence from the beginning.
+ * Create a fresh strategy instance to replay its sequence from the beginning.
  */
 export class AlphaBetaStrategy implements MoveStrategy {
   private readonly _settings: AlphaBetaSettings;

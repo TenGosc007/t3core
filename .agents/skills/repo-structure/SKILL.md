@@ -78,7 +78,9 @@ Keep this order; omit a section only when it does not apply:
    wrap on narrow screens (Markdown viewers that treat line breaks as `<br>`
    would stack badges written one per line): npm version (`latest`), npm
    version for the prerelease dist-tag the project publishes (`next` or
-   `canary`, check `publish.yml`), CI workflow status, license.
+   `canary`, check `publish.yml`) only while prereleases are current, CI
+   workflow status, license. Remove the prerelease badge after the stable
+   release, because the tag then points at an older version.
 3. One-paragraph description, then notes such as prerelease status or a
    link to the sibling project.
 4. `## Key features`: 4–7 bold-led bullets.

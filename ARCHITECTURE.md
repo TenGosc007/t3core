@@ -10,7 +10,7 @@ the runtime library has no React dependency.
 The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
 `AIProviderError`, and frozen enumerations, each with its type guard:
-[session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES` and `REJECTION_REASONS`;
+[session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
 [game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
@@ -19,10 +19,9 @@ source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
 public to npm consumers.
 
-The [README](README.md) and the [guides](docs/README.md) describe public usage and action outcomes; the
-[provider guide](docs/ai-providers.md) covers custom AI engines. The
-[migration notes](docs/v2-migration.md) describe breaking API changes.
-The descriptions below cover the v2 API published as `next` prereleases.
+The [README](README.md) and the [guides](docs/README.md) describe public usage
+and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
+engines, and the [migration guide](docs/v2-migration.md) covers breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
@@ -234,10 +233,12 @@ stateDiagram-v2
 
 Here `active` groups human turns, AI calculation and AI-vs-AI readiness.
 For AI-vs-AI, restart/undo stop at readiness rather than continuing autoplay.
-A callback exception can also publish `paused` when it interrupts a move.
+An exception from internal `Game` listeners can also publish `paused` when it
+interrupts a move; application callbacks cannot interrupt one.
 
-Callbacks run synchronously at each emission. Listener exceptions propagate;
-they do not roll back an already applied move. A callback can also call
+Callbacks run synchronously at each emission. [`reportUncaught`](src/sessions/reportUncaught.ts)
+isolates each subscriber and event handler: its exception is rethrown in a
+microtask, and delivery and the operation continue. A callback can also call
 `restart()` or start another operation from a ready-state callback, so session code
 checks generation and operation identity after callbacks and awaited work.
 A nested publication supersedes the remaining old notification delivery.
@@ -305,21 +306,21 @@ position without special cases.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in
-cleanup even if a subscriber throws. Owned strategies are disposed once; every
-player is cleaned up even if another cleanup fails. The subscriber exception
-takes precedence over cleanup exceptions. Later subscriptions are inert. Gameplay
+cleanup. Owned strategies are disposed once; every player is cleaned up even if
+another cleanup fails. Dispose never throws: subscriber and cleanup exceptions
+are reported as uncaught, in that order. Later subscriptions are inert. Gameplay
 event delivery stops when a listener invalidates the operation or disposes;
 remaining listeners do not receive an obsolete event. Repeated disposal is safe.
-Session/facade `reset()` has been removed. Use restart for new games; only
-internal Game/Board storage retains synchronous reset operations.
+Sessions and the facade have no `reset()`: restart starts a new game, and only
+internal Game/Board storage keeps synchronous reset operations.
 
 [`results`](src/sessions/results.ts) owns the adopted shared action envelope:
 `success` with `value`, `rejected` with `reason`, `aborted`, or `error`.
 All actions are asynchronous except synchronous stop/undo and void dispose.
 Run's success value is a frozen terminal result; repeating run after completion
 returns it without new moves or notifications. AI failures return serializable
-error data and publish error state. Constructor and application callback errors
-still throw without rolling back applied moves; callback errors are not AI errors.
+error data and publish error state. Invalid configuration throws from the
+constructor. Application callback errors never change a result and are not AI errors.
 
 Cancellation combines the logical promise race with a cooperative `AbortSignal`.
 Only an active request is aborted; completed requests are detached first. The
@@ -382,16 +383,18 @@ Built-in strategies reject with `MoveStrategyError("no_legal_moves", ...)`
 when no empty field exists. Sessions validate returned indices and report an
 `illegal_ai_move` error action for an invalid result. Other current strategy
 errors report `ai_failed`. `AIProviderError` supplies `ai_initialization_failed`
-and `ai_timeout`; these become serializable error actions. A failure is never
+and `ai_timeout`; these become serializable error actions. [sessions/engineError.ts](src/sessions/engineError.ts)
+performs this mapping: it recognizes provider errors by name and validated
+code rather than `instanceof`, because a provider may load the other build of
+the package, and it always produces a nonempty message. The provider adapter
+turns synchronous throws and plain returned values into promises. A failure is never
 converted into a successful finish. Internal strategies may supply optional
 `dispose()`, transferring ownership to their session. Consumer extensions always
 use providers and required `AIStrategy.dispose()`.
 
 Seeded strategy instances keep an RNG sequence across calculations. A
-session reset does not recreate its strategies or rewind their RNGs;
-recreate them (or the facade) to replay the original sequence. The stateless
-`getBestMove` helper instead creates an RNG on each call. It returns an
-`AIMoveResult` status and never applies the chosen move itself.
+session restart does not recreate its strategies or rewind their RNGs;
+recreate them (or the facade) to replay the original sequence.
 
 Built-in provider behavior versions are independent of the package version.
 Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed

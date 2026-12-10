@@ -2,11 +2,11 @@
 
 Common problems when integrating t3core, with their cause and fix.
 
-## `npm install t3core` installs a different API
+## `Game`, `GameEvent` or `savePlayerMove` is missing
 
-The `latest` tag still installs 1.x. The v2 API documented here is published on
-the `next` tag: `npm install t3core@next`. See the
-[migration guide](v2-migration.md) when upgrading.
+These are the 1.x API. Version 2.0 replaces them with the `TicTacToe` facade;
+follow [Migrating to 2.0](v2-migration.md). Check the installed version with
+`npm ls t3core`.
 
 ## TypeScript errors in t3core's declarations
 
@@ -54,8 +54,16 @@ the human is to move. Build history controls from `undoTargets` and `movesCount`
 
 ## The game stops accepting moves after an AI failure
 
-The session is in the `error` phase. Call `restart()`, or `undo()` to return to
-an earlier position. See [Handle results and errors](handle-results-and-errors.md#ai-failures).
+The session is in the `error` phase. Call `undo()` to return to an earlier
+position, or `restart()`; after a failed AI opening only `restart()` helps. See
+[Handle results and errors](handle-results-and-errors.md#ai-failures).
+
+## An uncaught error comes from my subscriber or event handler
+
+Callback exceptions are reported as uncaught errors instead of reaching the
+action that triggered them, and the game keeps running. The stack trace points
+to your callback; fix it or catch errors inside it. See
+[Handle results and errors](handle-results-and-errors.md#exceptions-in-your-callbacks).
 
 ## The same seed gives different moves after `restart()`
 

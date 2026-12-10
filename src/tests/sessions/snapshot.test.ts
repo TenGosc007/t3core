@@ -264,26 +264,23 @@ test("nested stop supersedes notification delivery and removed listeners are ski
   expect(removed).not.toHaveBeenCalled();
 });
 
-for (const source of ["subscriber", "event", "game"] as const) {
-  test(`a throwing ${source} callback propagates without being classified as an AI failure`, async () => {
-    const game = new Game();
-    const pending = deferredMove();
-    const session = new SinglePlayerGame({
-      game, strategy: pending.strategy, humanSymbol: "O", aiSymbol: "X",
-    });
-    await session.start();
-    const error = new Error("Application callback");
-    const fail = () => { throw error; };
-    if (source === "subscriber") session.subscribe(fail);
-    else if (source === "event") session.on("ai-thinking", fail);
-    else game.on(GameEvent.STATE_CHANGE, fail);
-    await expect(session.playMove(0)).rejects.toBe(error);
-    expect(session.snapshot).toMatchObject({
-      phase: "paused", canPlay: false, error: null, movesCount: 1,
-    });
-    expect(pending.calculateMove).not.toHaveBeenCalled();
+// Application callbacks are isolated (see callbackErrors.test.ts); an internal
+// Game listener still interrupts the action, which must pause coherently.
+test("a throwing low-level Game callback propagates without being classified as an AI failure", async () => {
+  const game = new Game();
+  const pending = deferredMove();
+  const session = new SinglePlayerGame({
+    game, strategy: pending.strategy, humanSymbol: "O", aiSymbol: "X",
   });
-}
+  await session.start();
+  const error = new Error("Internal callback");
+  game.on(GameEvent.STATE_CHANGE, () => { throw error; });
+  await expect(session.playMove(0)).rejects.toBe(error);
+  expect(session.snapshot).toMatchObject({
+    phase: "paused", canPlay: false, error: null, movesCount: 1,
+  });
+  expect(pending.calculateMove).not.toHaveBeenCalled();
+});
 
 test("restart from an error subscriber invalidates the original rejection", async () => {
   let calls = 0;

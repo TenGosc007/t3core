@@ -9,7 +9,7 @@ import { getLastArrayItem } from "@/game/utils/getLastArrayItem";
 
 const fillFields = (_: BoardField, idx: number) => idx + 1;
 
-export const BOARD_SIZE = 9;
+const BOARD_SIZE = 9;
 
 /**
  * Mutable board implementation with built-in history/snapshot support.
@@ -87,13 +87,6 @@ export class Board implements IBoard {
     return field;
   }
 
-  /**
-   * Checks if the board is full.
-   * @returns `true` if the board is full, `false` otherwise.
-   */
-  isFull() {
-    return this._currentFields.every((field) => typeof field === "string");
-  }
 
   /**
    * Sets a field's value by its index and updates the board history.

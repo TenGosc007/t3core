@@ -26,8 +26,8 @@ import type {
 
 import * as core from "t3core";
 import {
-  AIProviderError, AI_DIFFICULTIES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
-  isAIDifficulty, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
+  AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
+  isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
 } from "t3core";
 
 let providerFactories = 0;
@@ -62,12 +62,14 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES,TicTacToe,VARIANT_IDS," +
-      "isAIDifficulty,isPlayerSymbol,isRejectionReason,isSessionMode,isSessionPhase,isVariantId") {
+      "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "isSessionPhase,isVariantId") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||
-      !isRejectionReason("invalid_undo_target")) {
+      !isRejectionReason("invalid_undo_target") || !Object.isFrozen(ENGINE_ERROR_CODES) ||
+      !isEngineErrorCode("ai_timeout") || isEngineErrorCode("timeout")) {
     throw new Error("Runtime enumerations or guards are broken");
   }
   const selected: unknown = "expert";

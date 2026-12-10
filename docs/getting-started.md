@@ -1,7 +1,7 @@
 # Getting started
 
-Install the v2 prerelease, create a game, render its state and play a move.
-The examples import from `t3core`; source paths are not supported imports.
+Install t3core, create a game, render its state and play a move. Examples
+import from `t3core`; source paths are not supported imports.
 
 ## Requirements
 
@@ -13,15 +13,12 @@ The examples import from `t3core`; source paths are not supported imports.
 
 ## 1. Install
 
-The v2 API is published as prereleases on the npm `next` tag:
-
 ```sh
-npm install t3core@next
+npm install t3core
 ```
 
-`npm install t3core` installs the 1.x release, whose API differs. The v2 API
-may still change between prereleases; the [migration guide](v2-migration.md)
-lists every change.
+Upgrading from 1.x, whose `Game` class works differently? Follow
+[Migrating to 2.0](v2-migration.md).
 
 ## 2. Create a game
 
@@ -83,7 +80,7 @@ listeners. The last snapshot stays readable; later actions are refused.
 | Mode | `pvp`, `singleplayer` or `aivsai`; each instance exposes only its mode's actions. | [Play in each mode](game-modes.md) |
 | Snapshot | Frozen, cached state for rendering: board, phase, result, legal moves, history. | [Render a game](render-a-game.md) |
 | Phase | Lifecycle state such as `human-turn`, `ai-thinking` or `finished`. | [Render a game](render-a-game.md#phases) |
-| Action result | Every action resolves to `success`, `rejected`, `aborted` or `error`. | [Handle results and errors](handle-results-and-errors.md) |
+| Action result | Actions resolve to `success`, `rejected`, `aborted` or `error` instead of throwing. | [Handle results and errors](handle-results-and-errors.md) |
 | AI engine | Alpha-beta with difficulty presets or custom parameters, random, or your own provider. | [Configure the AI](configure-the-ai.md) |
 
 ## Next steps

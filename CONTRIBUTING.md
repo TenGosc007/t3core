@@ -147,8 +147,12 @@ yarn package:check
 ```
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
-coverage report. `yarn release:check` runs lint, the documentation check, TypeScript checks,
-tests with coverage, Fallow, and the package check in order, stopping on the first failure.
+coverage report. Both run two Vitest projects: `lib`, the library tests in
+`src/tests`, which take about a second, and `tooling`, the Git hook and release
+tests in `scripts`, which take most of the run. Use `yarn test:lib --run` while
+working on the library; run the full suite before opening a pull request.
+`yarn fallow:dead-code` reports code that only tests use. `yarn release:check` runs lint, the documentation check, TypeScript checks,
+tests with coverage, Fallow health, the dead-code check and the package check in order, stopping on the first failure.
 CI and local checks use the exact Fallow version declared in `package.json`.
 Vitest measures coverage for the code exercised by tests. Fallow skips estimated
 CRAP findings for `src/tests/**/*.test.ts` and still checks their cyclomatic
@@ -184,10 +188,39 @@ For documentation-only changes, check claims against the implementation,
 run changed examples, and run `yarn docs:check` and `git diff --check`.
 `yarn docs:check` verifies relative links and heading anchors, and that guides
 in `docs/`, which ship in the npm package, link to files outside it with
-repository URLs. Code checks are needed when the change also modifies
+repository URLs. CI and `release:check` run it. Code checks are needed when the change also modifies
 behavior, types, or configuration. The
 [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
 each kind of change touches.
+
+### What to test and where
+
+Tests protect behavior that consumers rely on; keep each behavior asserted in
+one place.
+
+- Test behavior through the facade: `TicTacToe` and the other exports of
+  `@/index`. This covers moves, refusals, events, snapshots, lifecycle,
+  cancellation and providers, which only show their defects when sessions,
+  `Game` and AI run together. Find the closest suite with the
+  [`t3core-session-regression`](.agents/skills/t3core-session-regression/SKILL.md)
+  map before adding a file.
+- Test internal modules directly only for algorithms with a large input
+  space (alpha-beta search, win detection, the seeded RNG, difficulty
+  properties) or for invariants the facade cannot reach. Prefer exhaustive or
+  property checks, such as "expert never loses", over single positions.
+- Do not assert the outcome of a particular random seed. Use a deterministic
+  configuration (`expert`, a custom provider) or assert a property across
+  many seeds. Seeds are for reproducing a sequence, not for choosing an answer.
+- Control timing with deferred promises, never with sleeps or real timers
+  that the test waits for.
+- Remove code together with its tests when only tests use it; CI runs
+  `yarn fallow:dead-code` to catch it. Do not add tests for trivial helpers
+  that the facade tests already exercise.
+- A regression test must fail before the fix. Public API changes also update
+  `publicApi.test.ts`, the type contracts and the package consumer fixtures.
+
+`yarn package:check` is the end-to-end layer: it installs the packed package
+and runs it from ES module and CommonJS consumers.
 
 ## Public API and compatibility
 

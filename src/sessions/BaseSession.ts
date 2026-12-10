@@ -24,11 +24,12 @@ import type { Game } from "@/game/Game";
 import { EventEmitter } from "eventemitter3";
 
 import { MoveStrategyError } from "@/ai";
-import { AIProviderError } from "@/ai/providers/AIProviderError";
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
+import { toEngineError } from "./engineError";
 import { SessionOperation } from "./operations/SessionOperation";
+import { reportUncaught } from "./reportUncaught";
 import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
 import { SessionStore } from "./state/SessionStore";
 
@@ -145,24 +146,15 @@ export abstract class BaseSession {
     }
   }
 
+  /** Never throws: subscriber and provider cleanup exceptions are reported as uncaught. */
   dispose(): void {
     if (this._disposed) return;
     this._disposed = true;
     this._invalidateOperations();
-    let failure: { cause: unknown } | undefined;
-    try {
-      this._store.publish("disposed", this.snapshot.error);
-    } catch (cause) {
-      failure = { cause };
-    }
+    this._store.publish("disposed", this.snapshot.error);
     this._store.clear();
     this._emitter.removeAllListeners();
-    try {
-      disposeStrategies(this._ownedStrategies);
-    } catch (cause) {
-      failure ??= { cause };
-    }
-    if (failure) throw failure.cause;
+    for (const failure of disposeStrategies(this._ownedStrategies)) reportUncaught(failure);
   }
 
   on<K extends GameSessionEventType>(
@@ -365,15 +357,9 @@ export abstract class BaseSession {
     }
   }
 
-  /** Callback errors thrown during publication escape this strategy-error handler. */
+  /** Publication reports subscriber exceptions itself, so the AI error is always returned. */
   private _failAI(operation: SessionOperation, cause: unknown): ActionError | ActionAborted {
-    const error = Object.freeze({
-      code: cause instanceof AIProviderError ? cause.code
-        : cause instanceof MoveStrategyError && cause.code === "illegal_move"
-          ? "illegal_ai_move" as const
-          : "ai_failed" as const,
-      message: cause instanceof Error ? cause.message : "AI strategy failed.",
-    });
+    const error = toEngineError(cause);
     this._release(operation);
     this._store.publish("error", error);
     return this._isCurrent(operation) ? { status: "error", error } : { status: "aborted" };
@@ -389,7 +375,7 @@ export abstract class BaseSession {
       try {
         this._store.publish("paused");
       } catch {
-        // Preserve the original callback exception.
+        // Application callbacks cannot throw here; preserve the original internal exception.
       }
     }
   }
@@ -403,8 +389,12 @@ export abstract class BaseSession {
     for (const handler of this._emitter.listeners(event)) {
       if (this._disposed || this._generation !== generation ||
           this._latestOperation !== operation) break;
-      if (this._emitter.listeners(event).includes(handler)) {
+      if (!this._emitter.listeners(event).includes(handler)) continue;
+      // An application exception must not skip later handlers or interrupt the operation.
+      try {
         handler(payload as Record<string, unknown>);
+      } catch (error) {
+        reportUncaught(error);
       }
     }
   }

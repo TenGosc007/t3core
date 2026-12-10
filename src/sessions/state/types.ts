@@ -42,7 +42,7 @@ type SnapshotBase = {
   readonly board: BoardSnapshot;
   /** Frozen dimensions and winning-line metadata for the selected variant. */
   readonly variant: VariantDescriptor;
-  /** Current O/X symbol in this position; O opens each new game. */
+  /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
   /** Occupied cell count in the current position, including after undo. */
   readonly movesCount: number;

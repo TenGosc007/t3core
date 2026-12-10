@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["src/main.{ts,tsx,js,jsx}", "scripts/*.test.mjs"],
+  "entry": ["scripts/*.test.mjs"],
   "ignoreDependencies": ["eslint-import-resolver-typescript"],
   "ignorePatterns": [
     "scripts/fixtures/**",

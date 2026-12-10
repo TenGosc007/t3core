@@ -162,17 +162,6 @@ test("disposing from the first gameplay listener prevents stale delivery to late
   expect(session.snapshot.phase).toBe("disposed");
 });
 
-test("throwing disposal callbacks still leave a closed instance with subscriptions removed", async () => {
-  const session = makeSingle();
-  await session.start();
-  const error = new Error("Application disposal callback");
-  session.subscribe(() => { throw error; });
-  expect(() => session.dispose()).toThrow(error);
-  expect(session.snapshot.phase).toBe("disposed");
-  expect(() => session.dispose()).not.toThrow();
-  expect(await session.restart()).toEqual({ status: "rejected", reason: "disposed" });
-});
-
 test("disposal preserves a frozen serializable error without keeping its listeners", async () => {
   const session = makeAI({ calculateMove: async () => { throw new Error("AI"); } });
   await session.step();

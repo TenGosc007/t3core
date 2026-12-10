@@ -2,14 +2,12 @@
 
 ## Supported versions
 
-Security fixes target the most recent release on each npm dist-tag:
+| Version | Status |
+| --- | --- |
+| 2.x | Supported: fixes go into the latest 2.x release |
+| 1.x and 2.0.0 prereleases | Not supported; upgrade with the [migration guide](docs/v2-migration.md) |
 
-| Tag | Line | Status |
-| --- | --- | --- |
-| `next` | 2.x prereleases | Supported |
-| `latest` | 1.x | Supported until 2.0.0 is released as `latest` |
-
-Upgrade to the most recent version of your line before reporting an issue.
+Upgrade to the latest 2.x release before reporting an issue.
 
 ## Reporting a vulnerability
 
