@@ -6,11 +6,6 @@ import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
 import type { EventEmitter } from "eventemitter3";
 
-/**
- * Untyped event handler used internally by sessions to back the typed
- * `on`/`off` API. BaseSession isolates payload casts at the emitter boundary;
- * callers retain event-specific payload types through `on`/`off`/`_emit`.
- */
 /** Options for AI-vs-AI autoplay. */
 export type RunOptions = {
   /**
@@ -23,6 +18,11 @@ export type RunOptions = {
   readonly moveDelayMs?: number;
 };
 
+/**
+ * Untyped event handler used internally by sessions to back the typed
+ * `on`/`off` API. BaseSession isolates payload casts at the emitter boundary;
+ * callers retain event-specific payload types through `on`/`off`/`_emit`.
+ */
 export type SessionHandler = (payload: Record<string, unknown>) => void;
 
 /** Internal emitter owned by BaseSession and shared by all session modes. */

@@ -111,8 +111,8 @@ export type UndoResult =
   | ActionAborted;
 
 /**
- * Synchronous undoTo outcome. no_history and invalid_undo_target refuse without
- * cancelling pending work; a valid target is one of the snapshot's undoTargets.
+ * Synchronous undoTo outcome. Valid targets are the snapshot's undoTargets and the
+ * current movesCount; no_history and invalid_undo_target refuse without cancelling work.
  */
 export type UndoToResult =
   | ActionSuccess

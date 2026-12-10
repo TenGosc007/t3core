@@ -1,7 +1,7 @@
 /** Fixed player symbols; O always starts a new game. */
 export type PlayerSymbol = "O" | "X";
 
-/** Numeric label for an empty cell, or O/X for an occupied cell. Move indices are zero-based. */
+/** One-based label (index + 1) for an empty cell, or O/X for an occupied one. Move indices are zero-based. */
 export type BoardField = number | PlayerSymbol;
 /** Read-only row-major board array; snapshots supplied by the game are frozen. */
 export type BoardSnapshot = readonly BoardField[];

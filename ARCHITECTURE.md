@@ -19,10 +19,9 @@ source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
 public to npm consumers.
 
-The [README](README.md) and the [guides](docs/README.md) describe public usage and action outcomes; the
-[provider guide](docs/ai-providers.md) covers custom AI engines. The
-[migration notes](docs/v2-migration.md) describe breaking API changes.
-The descriptions below cover the v2 API published as `next` prereleases.
+The [README](README.md) and the [guides](docs/README.md) describe public usage
+and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
+engines, and the [migration guide](docs/v2-migration.md) covers breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
@@ -310,8 +309,8 @@ player is cleaned up even if another cleanup fails. The subscriber exception
 takes precedence over cleanup exceptions. Later subscriptions are inert. Gameplay
 event delivery stops when a listener invalidates the operation or disposes;
 remaining listeners do not receive an obsolete event. Repeated disposal is safe.
-Session/facade `reset()` has been removed. Use restart for new games; only
-internal Game/Board storage retains synchronous reset operations.
+Sessions and the facade have no `reset()`: restart starts a new game, and only
+internal Game/Board storage keeps synchronous reset operations.
 
 [`results`](src/sessions/results.ts) owns the adopted shared action envelope:
 `success` with `value`, `rejected` with `reason`, `aborted`, or `error`.
@@ -388,7 +387,7 @@ converted into a successful finish. Internal strategies may supply optional
 use providers and required `AIStrategy.dispose()`.
 
 Seeded strategy instances keep an RNG sequence across calculations. A
-session reset does not recreate its strategies or rewind their RNGs;
+session restart does not recreate its strategies or rewind their RNGs;
 recreate them (or the facade) to replay the original sequence. The stateless
 `getBestMove` helper instead creates an RNG on each call. It returns an
 `AIMoveResult` status and never applies the chosen move itself.

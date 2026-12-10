@@ -29,6 +29,8 @@ snapshot as described in [Render a game](render-a-game.md).
 ## Human vs AI
 
 ```js
+import { TicTacToe } from 't3core';
+
 const game = new TicTacToe({
   mode: 'singleplayer',
   humanSymbol: 'X', // The AI plays O and opens the game.
@@ -51,6 +53,8 @@ const result = await game.playMove(cell); // Resolves after the AI's reply.
 ## AI vs AI
 
 ```js
+import { TicTacToe } from 't3core';
+
 const game = new TicTacToe({
   mode: 'aivsai',
   aiPlayers: [

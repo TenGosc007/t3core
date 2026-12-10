@@ -25,7 +25,7 @@ export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicT
 type InstanceAccessors<Mode extends SessionMode> = {
   /** Frozen board in row-major order; empty cells contain numeric labels. */
   readonly board: BoardSnapshot;
-  /** Current O/X symbol. O always makes the opening move. */
+  /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
   /** Current running, win or draw result; lifecycle is exposed through snapshot.phase. */
   readonly gameStatus: GameStatus;

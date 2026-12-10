@@ -17,7 +17,8 @@ change, update all of these that apply in the same change:
 | --- | --- |
 | Public function, method, type or option | JSDoc on the declaration (summary, defaults, `@param`, `@returns`, `@throws`, `@example`); the guide that covers the task; `docs/README.md` when a guide is added |
 | Behavior, default, result, refusal reason, event or phase | The guide that describes it, [troubleshooting](../../../docs/troubleshooting.md) when users can hit it as a problem, and tables that list it (phases, refusals, error classes) |
-| Incompatible or behavior change between releases | A row in the newest *Changes since <latest release>* section of [the migration guide](../../../docs/v2-migration.md): change, who is affected, required steps |
+| Incompatible change | The [migration guide](../../../docs/v2-migration.md): the 1.x-to-2.0 mapping for the next major, or a dated subsection for prerelease users |
+| Behavior change in a minor release | The affected guides; the Conventional Commit message carries it into the changelog |
 | Module responsibility, dependency or contract | [ARCHITECTURE.md](../../../ARCHITECTURE.md) |
 | AI provider contract or metadata | [AI providers](../../../docs/ai-providers.md) |
 | Quick start or feature list | [README.md](../../../README.md) |

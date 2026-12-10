@@ -116,6 +116,16 @@ the commit and tag to the release branch. It then creates a draft GitHub
 Release using the generated notes, or opens its prefilled form when no
 GitHub token is available.
 
+The first stable release after prereleases needs two extra steps:
+
+- The generated notes cover only commits since the last prerelease. Before
+  publishing the draft, add a summary of the whole major version and link the
+  [migration guide](../docs/v2-migration.md).
+- npm leaves the `next` dist-tag on the last prerelease, which is now older
+  than `latest`. After publication, a maintainer with npm access points it at
+  the stable version (`npm dist-tag add t3core@2.0.0 next`) or removes it
+  (`npm dist-tag rm t3core next`).
+
 Then finish the release on GitHub:
 
 1. Open a pull request from `release/v<VERSION>` to `main` with the title

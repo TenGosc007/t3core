@@ -49,9 +49,9 @@ when it is compatible.
 | `acceptsSeed` | Show an optional seed field. |
 
 ```js
-import { SESSION_MODES, TicTacToe } from 't3core';
+import { TicTacToe } from 't3core';
 
-const mode = SESSION_MODES[2]; // 'aivsai', chosen from the list
+const mode = 'aivsai'; // Chosen by the player from SESSION_MODES.
 const [variant] = TicTacToe.getVariants({ mode });
 const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
 const engine = aiEngines.find(({ id }) => id === 'alphabeta');

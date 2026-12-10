@@ -57,8 +57,8 @@ plain, serializable data with a `code` and a `message`:
 The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
 earlier position, which clears the error, or `restart()`. When the AI fails on
 its opening move (for example with `humanSymbol: 'X'`), there is no position to
-return to: undo returns `no_history` and the error stays, so call `restart()`. Built-in engines do not
-fail on valid positions; these codes matter mostly for
+return to: undo returns `no_history` and the error stays, so call `restart()`.
+Built-in engines do not fail on valid positions; these codes matter mostly for
 [custom providers](ai-providers.md).
 
 ## Configuration errors
