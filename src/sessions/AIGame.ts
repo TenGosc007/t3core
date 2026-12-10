@@ -37,6 +37,8 @@ export class AIGame extends BaseSession {
     this._strategies = options.strategies;
   }
 
+  // Called through the facade wrapper, which fallow does not resolve.
+  // fallow-ignore-next-line unused-class-member
   async step(): Promise<StepResult> {
     if (this._delivering && this._superseded(await this._afterDelivery())) return { status: "aborted" };
     const refusal = this._availability();
@@ -51,6 +53,7 @@ export class AIGame extends BaseSession {
     }
   }
 
+  // fallow-ignore-next-line unused-class-member
   async run(options?: RunOptions): Promise<RunResult> {
     const moveDelayMs = readMoveDelay(options);
     if (this._delivering && this._superseded(await this._afterDelivery())) return { status: "aborted" };

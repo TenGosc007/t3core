@@ -2,8 +2,8 @@ import type { PlayerSymbol } from "@/game/contracts";
 
 import { expect, test } from "vitest";
 
-import { AlphaBetaStrategy, getBestMove } from "@/ai";
 import { AI_DIFFICULTIES, AIDifficulty } from "@/ai/difficulty";
+import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { ALPHA_BETA_CONFIG } from "@/ai/engines/alphabeta/config";
 import { Game } from "@/game/Game";
 
@@ -85,25 +85,27 @@ test("levels get stronger in list order: deeper search and fewer random moves", 
   expect(ALPHA_BETA_CONFIG.expert).toMatchObject({ maxDepth: 9, mistakeRate: 0 });
 });
 
-test("normal blocks an immediate threat unless it rolls a random move; easy does not search for it", () => {
+test("normal blocks an immediate threat unless it rolls a random move; easy does not search for it", async () => {
   // O has 0 and 1 and threatens 2; X is to move.
   const game = new Game();
   game.savePlayerMove(0);
   game.savePlayerMove(4);
   game.savePlayerMove(1);
-  const blocks = (difficulty: AIDifficulty) => {
+  const context = { aiSymbol: "X" as const, opponentSymbol: "O" as const, gameStatus: game.gameStatus };
+  // A fresh strategy per seed makes each answer independent of earlier calls.
+  const blocks = async (difficulty: AIDifficulty) => {
     let blocked = 0;
     for (let seed = 0; seed < 100; seed++) {
-      const result = getBestMove(game, { difficulty, symbol: "X", opponentSymbol: "O", seed });
-      if (result.status === "success" && result.index === 2) blocked++;
+      const strategy = new AlphaBetaStrategy({ difficulty, seed });
+      if (await strategy.calculateMove(game.board, context) === 2) blocked++;
     }
     return blocked;
   };
   // Normal plays ~15% random moves, which may still land on 2.
-  expect(blocks(AIDifficulty.NORMAL)).toBeGreaterThan(75);
+  expect(await blocks(AIDifficulty.NORMAL)).toBeGreaterThan(75);
   // Easy sees only its own move, so 2 is one of several equal choices.
-  expect(blocks(AIDifficulty.EASY)).toBeLessThan(50);
-  expect(blocks(AIDifficulty.EXPERT)).toBe(100);
+  expect(await blocks(AIDifficulty.EASY)).toBeLessThan(50);
+  expect(await blocks(AIDifficulty.EXPERT)).toBe(100);
 });
 
 test("custom with the normal values replays the normal move sequence for a seed", async () => {

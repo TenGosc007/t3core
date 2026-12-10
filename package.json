@@ -9,6 +9,7 @@
     "package:check": "node scripts/check-package.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "test": "vitest",
+    "test:lib": "vitest --project lib",
     "test:coverage": "vitest --coverage --run",
     "lint": "eslint src scripts \"*.{js,mjs,cjs,ts,mts,cts}\"",
     "commitlint": "commitlint",
@@ -16,8 +17,9 @@
     "hooks:install": "lefthook install",
     "ts:check": "tsc --noEmit",
     "fallow": "fallow health --coverage coverage/coverage-final.json",
+    "fallow:dead-code": "fallow dead-code --production",
     "release": "release-it",
-    "release:check": "yarn lint && yarn docs:check && yarn ts:check && yarn test:coverage && yarn fallow && yarn package:check",
+    "release:check": "yarn lint && yarn docs:check && yarn ts:check && yarn test:coverage && yarn fallow && yarn fallow:dead-code && yarn package:check",
     "release:preview": "release-it --dry-run"
   },
   "keywords": [

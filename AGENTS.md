@@ -35,7 +35,9 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
 ## Verification
 
 For code changes, run `yarn lint`, `yarn ts:check`, and the relevant tests
-(`yarn test --run` for the full suite). Check the build with `yarn build`;
+(`yarn test:lib --run` for the library, `yarn test --run` for the full suite
+including tooling). Follow [What to test and where](CONTRIBUTING.md#what-to-test-and-where)
+when adding or changing tests. Check the build with `yarn build`;
 for exports, declarations, dependencies, or packaging changes use
 `yarn package:check`, which also builds. `yarn release:check` runs the full
 quality gate without creating a release.

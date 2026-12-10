@@ -7,7 +7,6 @@ import { Game } from "@/game/Game";
 import {
   BackToMoveStatus,
   GameEvent,
-  GameVariant,
   PlayerMoveStatus,
 } from "@/game/types/Game.types";
 import { createGameWonByO } from "@/tests/game/fixtures";
@@ -56,7 +55,7 @@ test("creates a classic 3x3 game by default", () => {
 });
 
 test("creates a game from the classic 3x3 variant", () => {
-  const game = new Game({ variant: GameVariant.CLASSIC_3X3 });
+  const game = new Game({ variant: "classic-3x3" });
 
   expect(game.board).toEqual(initialBoard());
 });

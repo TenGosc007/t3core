@@ -47,6 +47,9 @@ jobs:
       - name: Tests with coverage
         run: yarn test:coverage
 
+      - name: Code used only by tests
+        run: yarn fallow:dead-code
+
       - uses: fallow-rs/fallow@v3
         with:
           command: health

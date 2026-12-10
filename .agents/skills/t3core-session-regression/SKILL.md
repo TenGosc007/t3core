@@ -20,6 +20,11 @@ Choose the affected mode and the closest existing suite:
   for snapshot identity, notification ordering, and subscription cleanup.
 - `src/tests/sessions/undo.test.ts` and `src/tests/sessions/lifecycle.test.ts`
   for history changes, lifecycle actions, and mode-specific outcomes.
+- `src/tests/sessions/callbackErrors.test.ts` for exceptions thrown by
+  subscribers, event handlers or provider cleanup.
+- `src/tests/facade/gameplay.test.ts` for event order in each mode and for
+  refusals that must change nothing.
+- `src/tests/sessions/pacedRun.test.ts` for paced AI-vs-AI runs.
 
 Use a deferred move or provider promise, not sleeps, to control ordering.
 Reuse `src/tests/sessions/lifecycle.helpers.ts` where it fits. Start the old
@@ -31,6 +36,7 @@ For snapshot or cleanup changes, assert the affected contract directly:
 reference equality on unchanged state, frozen arrays, or no calls to removed
 listeners.
 
-Run `yarn test --run` with the affected test paths first. When fixing a bug,
+Follow [What to test and where](../../../CONTRIBUTING.md#what-to-test-and-where).
+Run `yarn test:lib --run` with the affected test paths first. When fixing a bug,
 confirm the regression fails before the fix when practical. Follow the repo
 verification rules for code changes and report the scenario and check results.

@@ -32,5 +32,4 @@ export type GameRules = {
 export type GameStrategy = GameRules & {
   readonly descriptor: VariantDescriptor;
   readonly boardSize: number;
-  getWinner(fields: BoardSnapshot): PlayerSymbol | null;
 };

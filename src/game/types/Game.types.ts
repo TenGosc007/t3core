@@ -1,19 +1,14 @@
-import type { GameStatus, VariantDescriptor } from "../contracts";
+import type { GameStatus, VariantDescriptor, VariantId } from "../contracts";
 import type { BoardSnapshot } from "./Board.types";
 import type { PlayerSymbol } from "./Symbol.types";
 import type { GameRules } from "@/strategies/strategies.types";
 
 export type { GameStatus } from "../contracts";
 
-export const GameVariant = {
-  CLASSIC_3X3: "classic-3x3",
-} as const;
-export type GameVariant = (typeof GameVariant)[keyof typeof GameVariant];
-
 /** Options for creating a new `Game` instance. */
 export type GameOptions = {
   /** Predefined game variant. Currently only the classic 3x3 board is supported. */
-  variant?: GameVariant;
+  variant?: VariantId;
 };
 
 /** Status returned by `Game.savePlayerMove`. */

@@ -1,10 +1,10 @@
-import type { MoveContext } from "@/ai";
+import type { MoveContext } from "@/ai/types";
 import type { BoardSnapshot } from "@/game/contracts";
 
 import { expect, test } from "vitest";
 
-import { AlphaBetaStrategy } from "@/ai";
 import { AIDifficulty } from "@/ai/difficulty";
+import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { Game } from "@/game/Game";
 
 function ctx(aiSymbol: "O" | "X" = "X"): MoveContext {
@@ -15,7 +15,8 @@ function ctx(aiSymbol: "O" | "X" = "X"): MoveContext {
   };
 }
 
-test("HARD completes a winning line when one is available", async () => {
+// Expert makes no random moves, so these outcomes do not depend on a seed.
+test("expert completes a winning line when one is available", async () => {
   const game = new Game();
   // X has 4,8 (threatens 0). X to move.
   game.savePlayerMove(1); // O
@@ -24,25 +25,19 @@ test("HARD completes a winning line when one is available", async () => {
   game.savePlayerMove(8); // X
   game.savePlayerMove(3); // O — now X's turn
 
-  const strategy = new AlphaBetaStrategy({
-    difficulty: AIDifficulty.HARD,
-    seed: 1, // seed=1 → rng() ~= 0.27 > 0.1 mistakeRate, no mistake
-  });
+  const strategy = new AlphaBetaStrategy({ difficulty: AIDifficulty.EXPERT });
   const move = await strategy.calculateMove(game.board, ctx("X"));
   expect(move).toBe(0); // complete diagonal 0,4,8
 });
 
-test("HARD blocks an opponent's winning threat", async () => {
+test("expert blocks an opponent's winning threat", async () => {
   const game = new Game();
   // O has 0,1 (threatens 2). X must block at 2.
   game.savePlayerMove(0); // O
   game.savePlayerMove(4); // X
   game.savePlayerMove(1); // O — now X's turn
 
-  const strategy = new AlphaBetaStrategy({
-    difficulty: AIDifficulty.HARD,
-    seed: 1,
-  });
+  const strategy = new AlphaBetaStrategy({ difficulty: AIDifficulty.EXPERT });
   const move = await strategy.calculateMove(game.board, ctx("X"));
   expect(move).toBe(2);
 });

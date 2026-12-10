@@ -17,5 +17,11 @@ export default defineConfig({
       reporter: ["text", "json", "html"],
       reportsDirectory: "./coverage",
     },
+    // `yarn test` runs both; `yarn test:lib` runs only the library for a fast loop.
+    projects: [
+      { extends: true, test: { name: "lib", include: ["src/**/*.test.ts"] } },
+      // Git hook and release tooling in temporary repositories; slower.
+      { extends: true, test: { name: "tooling", include: ["scripts/**/*.test.mjs"] } },
+    ],
   },
 });

@@ -394,9 +394,7 @@ use providers and required `AIStrategy.dispose()`.
 
 Seeded strategy instances keep an RNG sequence across calculations. A
 session restart does not recreate its strategies or rewind their RNGs;
-recreate them (or the facade) to replay the original sequence. The stateless
-`getBestMove` helper instead creates an RNG on each call. It returns an
-`AIMoveResult` status and never applies the chosen move itself.
+recreate them (or the facade) to replay the original sequence.
 
 Built-in provider behavior versions are independent of the package version.
 Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed
