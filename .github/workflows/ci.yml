@@ -63,3 +63,32 @@ jobs:
         if: always()
         with:
           sarif_file: fallow-results.sarif
+
+  minimum-node:
+    name: Package on the minimum Node.js version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js and Yarn
+        uses: ./.github/actions/setup
+
+      - run: yarn install --frozen-lockfile
+
+      # The development tools need the Node.js version from .nvmrc; build with it.
+      - name: Build
+        run: yarn build
+
+      - name: Read engines.node
+        id: engines
+        run: echo "version=$(node -p "require('./package.json').engines.node.replace(/^>=/, '')")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup minimum Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.engines.outputs.version }}
+
+      - name: Run the built package
+        run: node scripts/check-min-node.mjs

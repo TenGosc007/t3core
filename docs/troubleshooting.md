@@ -8,6 +8,13 @@ These are the 1.x API. Version 2.0 replaces them with the `TicTacToe` facade;
 follow [Migrating to 2.0](v2-migration.md). Check the installed version with
 `npm ls t3core`.
 
+## Installation fails with `The engine "node" is incompatible`
+
+t3core 2.0 declares Node.js 18 or newer in `engines.node`. Yarn Classic refuses
+to install a package whose engine does not match, and npm warns with
+`EBADENGINE`. Check `node --version` and upgrade Node.js; 1.x supported
+Node.js 16.
+
 ## TypeScript errors in t3core's declarations
 
 The declarations use `NoInfer` and const generics, which need TypeScript 5.4 or

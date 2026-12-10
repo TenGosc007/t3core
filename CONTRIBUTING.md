@@ -220,7 +220,9 @@ one place.
   `publicApi.test.ts`, the type contracts and the package consumer fixtures.
 
 `yarn package:check` is the end-to-end layer: it installs the packed package
-and runs it from ES module and CommonJS consumers.
+and runs it from ES module and CommonJS consumers. `scripts/check-min-node.mjs`
+runs the build on the minimum supported Node.js version; see
+[Library consumers and maintainers](#library-consumers-and-maintainers).
 
 ## Public API and compatibility
 
@@ -270,8 +272,13 @@ has built and verified the artifacts.
 
 ## Library consumers and maintainers
 
-The published package declares **Node.js >=16.0.0** in `engines.node`.
-That declaration describes consumers of the built library. The pinned
+The published package declares **Node.js >=18.0.0** in `engines.node`.
+That declaration describes consumers of the built library. CI builds the
+package with the pinned version, then runs `scripts/check-min-node.mjs` on the
+`engines.node` minimum: it loads the CommonJS and ES module builds and plays
+games without the development tools. Locally, run `yarn build`, then
+`nvm exec 18 node scripts/check-min-node.mjs`. Raise `engines.node` only in a
+major release, with a migration note. The pinned
 Node.js and Yarn versions above describe contributors, CI, and release
 tooling; consumers do not need to install this project's development tools.
 
