@@ -32,6 +32,20 @@ export class SessionOperation {
     request?.abort();
   }
 
+  /** Waits `ms`, or resolves aborted as soon as the operation is cancelled; no timer outlives it. */
+  delay(ms: number): Promise<ActionSuccess | ActionAborted> {
+    if (this._cancelled) return this.cancelled;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const elapsed = new Promise<ActionSuccess>((resolve) => {
+      timer = setTimeout(() => resolve({ status: "success", value: undefined }), ms);
+    });
+    const cancelled = this.cancelled.then((aborted) => {
+      clearTimeout(timer);
+      return aborted;
+    });
+    return Promise.race([elapsed, cancelled]);
+  }
+
   waitFor<Value>(work: Promise<Value>): Promise<ActionSuccess<Value> | ActionAborted> {
     return Promise.race([
       work.then((value): ActionSuccess<Value> => ({ status: "success", value })),

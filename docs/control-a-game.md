@@ -11,7 +11,7 @@ own subscriber or event handler, or by a custom AI provider's cleanup during
 | --- | --- |
 | `start()` | Starts or resumes a human-driven game; in singleplayer it also plays a pending AI turn. Repeating it on an active or finished game succeeds without replaying turns. |
 | `playMove(index)` | Plays the current player's move (PvP and singleplayer). |
-| `step()` / `run()` | Plays one AI move, or all remaining moves (AI vs AI). Neither needs `start()`. |
+| `step()` / `run(options?)` | Plays one AI move, or all remaining moves (AI vs AI); `run({ moveDelayMs })` pauses before each move. Neither needs `start()`. |
 | `stop()` | Synchronously pauses, cancels pending AI work and keeps the board. Resume with `start()`, `step()` or `run()`. |
 | `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. |
 | `undo()` | Synchronously restores the previous decision (see below). |

@@ -60,7 +60,7 @@ complete two lines, so highlight `gameStatus.lines.flat()`.
 | `idle` | Created; not started yet | all |
 | `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer` |
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
-| `ai-ready` | Waiting for `step()` or `run()` | `aivsai` |
+| `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
 | `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
 | `finished` | Won or drawn; `gameStatus` holds the result | all |
 | `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |

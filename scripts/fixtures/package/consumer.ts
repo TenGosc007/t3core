@@ -13,6 +13,7 @@ import type {
   PlayerSymbol,
   PvPInstance,
   RestartResult,
+  RunOptions,
   SelectableVariant,
   SessionSnapshot,
   SnapshotFor,
@@ -91,6 +92,11 @@ async function verifyConsumer() {
   }
   const listedVariant: VariantId = listed.id;
   const demo: AivsAiInstance = new TicTacToe({ mode: "aivsai", variant: listedVariant });
+  const pacing: RunOptions = { moveDelayMs: 1 };
+  const paced = await demo.run(pacing);
+  if (paced.status !== "success" || demo.snapshot.phase !== "finished") {
+    throw new Error("A paced AI-vs-AI run must reach a terminal result");
+  }
   demo.dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||

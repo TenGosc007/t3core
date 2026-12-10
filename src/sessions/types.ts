@@ -11,6 +11,18 @@ import type { EventEmitter } from "eventemitter3";
  * `on`/`off` API. BaseSession isolates payload casts at the emitter boundary;
  * callers retain event-specific payload types through `on`/`off`/`_emit`.
  */
+/** Options for AI-vs-AI autoplay. */
+export type RunOptions = {
+  /**
+   * Pause in milliseconds before each move, so people can follow the game.
+   * The snapshot shows ai-ready during each pause and ai-thinking while a move
+   * is calculated; stop(), restart(), a valid undo and dispose() end a pause at
+   * once. Omitted or 0 plays without pauses. A finite number from 0 to
+   * 2147483647, the largest delay a JavaScript timer supports.
+   */
+  readonly moveDelayMs?: number;
+};
+
 export type SessionHandler = (payload: Record<string, unknown>) => void;
 
 /** Internal emitter owned by BaseSession and shared by all session modes. */

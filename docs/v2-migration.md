@@ -223,6 +223,7 @@ These changes come from integrating `2.0.0-canary.3` into a terminal UI.
 | Change | Who is affected | Required steps |
 | --- | --- | --- |
 | `undoTo(movesCount)` with the current `movesCount` returns success without changes, cancellation or notifications. It used to be refused with `invalid_undo_target`, or `no_history` when no earlier position existed. | History views that list the current position and special-case it. Code or tests that expect the refusal. | Optional: remove the special case; pass the current position to `undoTo()` like any other entry. |
+| AI-vs-AI `run()` accepts `{ moveDelayMs }`, a pause before each move. During a pause the phase is `ai-ready`; other actions are `busy`, and stop, restart, undo and dispose end the pause at once. Invalid options reject with `TypeError` or `RangeError`. New type `RunOptions`. | Apps that pace AI vs AI with their own timers around `step()`. | Optional: replace the timer loop with `run({ moveDelayMs })`; call it again after `stop()`, `restart()` or undo. |
 
 ## Changes since 2.0.0-canary.2
 
