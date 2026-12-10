@@ -29,11 +29,11 @@ framework adapters are planned.
 ## Upgrading
 
 - [v2 migration guide](v2-migration.md): changes from 1.x and between v2 prereleases.
-- [Changelog](../CHANGELOG.md): release notes generated from commit messages.
+- [Changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md): release notes generated from commit messages.
 
 ## Reference
 
 - [Troubleshooting](troubleshooting.md): common problems and their fixes.
-- [Public exports](../src/index.ts): every supported runtime value and type, with JSDoc.
-- [Architecture](../ARCHITECTURE.md): module responsibilities and contracts, for contributors.
-- [Contributing](../CONTRIBUTING.md): setup, checks, commit messages and releases.
+- [Public exports](https://github.com/TenGosc007/t3core/blob/main/src/index.ts): every supported runtime value and type, with JSDoc.
+- [Architecture](https://github.com/TenGosc007/t3core/blob/main/ARCHITECTURE.md): module responsibilities and contracts, for contributors.
+- [Contributing](https://github.com/TenGosc007/t3core/blob/main/CONTRIBUTING.md): setup, checks, commit messages and releases.

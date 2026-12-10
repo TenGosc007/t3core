@@ -54,8 +54,10 @@ plain, serializable data with a `code` and a `message`:
 | `illegal_ai_move` | The engine returned an illegal move |
 | `ai_initialization_failed` / `ai_timeout` | A provider reported these through `AIProviderError` |
 
-The error phase blocks new moves. Call `restart()`, or `undo()`/`undoTo()` to
-return to an earlier position; both clear the error. Built-in engines do not
+The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
+earlier position, which clears the error, or `restart()`. When the AI fails on
+its opening move (for example with `humanSymbol: 'X'`), there is no position to
+return to: undo returns `no_history` and the error stays, so call `restart()`. Built-in engines do not
 fail on valid positions; these codes matter mostly for
 [custom providers](ai-providers.md).
 

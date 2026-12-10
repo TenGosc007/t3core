@@ -36,7 +36,8 @@ const game = new TicTacToe({
 });
 
 await game.start(); // Resolves after the AI's opening move.
-const result = await game.playMove(4); // Resolves after the AI's reply.
+const [cell] = game.snapshot.legalMoves; // Any free cell; the AI may hold the center.
+const result = await game.playMove(cell); // Resolves after the AI's reply.
 ```
 
 - `humanSymbol` defaults to `O`, so by default the human opens.
