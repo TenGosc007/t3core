@@ -381,7 +381,11 @@ Built-in strategies reject with `MoveStrategyError("no_legal_moves", ...)`
 when no empty field exists. Sessions validate returned indices and report an
 `illegal_ai_move` error action for an invalid result. Other current strategy
 errors report `ai_failed`. `AIProviderError` supplies `ai_initialization_failed`
-and `ai_timeout`; these become serializable error actions. A failure is never
+and `ai_timeout`; these become serializable error actions. [sessions/engineError.ts](src/sessions/engineError.ts)
+performs this mapping: it recognizes provider errors by name and validated
+code rather than `instanceof`, because a provider may load the other build of
+the package, and it always produces a nonempty message. The provider adapter
+turns synchronous throws and plain returned values into promises. A failure is never
 converted into a successful finish. Internal strategies may supply optional
 `dispose()`, transferring ownership to their session. Consumer extensions always
 use providers and required `AIStrategy.dispose()`.

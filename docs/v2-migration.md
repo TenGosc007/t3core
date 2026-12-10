@@ -145,6 +145,11 @@ prerelease that introduced it.
   `no_history`); remove any special case for the current position.
 - `run({ moveDelayMs })` pauses before each AI-vs-AI move, in the `ai-ready`
   phase. Invalid options reject with `TypeError` or `RangeError`. New type `RunOptions`.
+- An `AIProviderError` keeps its code when the provider loads the other build of
+  t3core (CommonJS or ES module); it used to become `ai_failed`. A code other
+  than `ai_initialization_failed` or `ai_timeout` now reports `ai_failed`
+  instead of passing through. A string rejection becomes the error message,
+  and an empty message becomes `AI strategy failed.`.
 
 ### From 2.0.0-canary.2
 

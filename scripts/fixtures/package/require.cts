@@ -29,6 +29,21 @@ async function verifyRequire() {
   demo.dispose();
   const timeout = new core.AIProviderError("ai_timeout", "Search budget exhausted");
   if (timeout.code !== "ai_timeout") throw new Error("Provider errors are unavailable");
+  // A provider error from the CommonJS build keeps its code in an ES module build session.
+  const esm = await import("t3core");
+  const failingProvider: core.AIProvider<"failing"> = {
+    id: "failing", version: "1.0.0", supportedVariants: ["classic-3x3"],
+    difficulties: [], defaultDifficulty: null, validateOptions: () => ({}),
+    create: () => ({ calculateMove: () => Promise.reject(timeout), dispose: () => {} }),
+  };
+  const failing = new esm.TicTacToe({
+    mode: "aivsai", aiProviders: [failingProvider], aiPlayers: [{ engine: "failing" }, { engine: "failing" }],
+  });
+  const failed = await failing.step();
+  if (failed.status !== "error" || failed.error.code !== "ai_timeout") {
+    throw new Error("Provider error codes are lost between the CommonJS and ES module builds");
+  }
+  failing.dispose();
   const pvp: core.PvPInstance = new core.TicTacToe({ mode: "pvp" });
   const { getSnapshot, subscribe } = pvp;
   const state: core.SnapshotFor<"pvp"> = getSnapshot();

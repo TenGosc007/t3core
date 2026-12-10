@@ -14,7 +14,11 @@ export class ProviderMoveStrategy implements MoveStrategy {
     private readonly _rules: GameRules,
   ) {}
 
-  calculateMove(
+  /**
+   * Always settles as a promise: a synchronous throw rejects, and a plain value
+   * returned by a JavaScript provider resolves, so the session validates both.
+   */
+  async calculateMove(
     board: BoardSnapshot,
     context: MoveContext,
     request: { readonly signal: AbortSignal } = { signal: new AbortController().signal },
@@ -25,7 +29,7 @@ export class ProviderMoveStrategy implements MoveStrategy {
         (opponentSymbol !== "O" && opponentSymbol !== "X")) {
       throw new RangeError("Provider strategies require O/X symbols.");
     }
-    return this._strategy.calculateMove(Object.freeze({
+    return await this._strategy.calculateMove(Object.freeze({
       board, aiSymbol, opponentSymbol,
       gameStatus: Object.freeze({ ...context.gameStatus }),
       variant: this._variant,

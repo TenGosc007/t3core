@@ -173,8 +173,12 @@ the session is closed; an application subscriber exception takes precedence.
 Throw `AIProviderError('ai_initialization_failed', message)` from lazy
 initialization, or `AIProviderError('ai_timeout', message)` when the provider's
 search budget expires without a usable answer. Sessions return a serializable
-error action and publish its code/message. Other calculation failures use
-`ai_failed`. The core sets no time limit on a calculation; time budgets belong
+error action and publish its code/message. Sessions recognize the error by its
+`name` and `code`, so it keeps its code when your provider loads another copy of
+t3core, such as the CommonJS build while the application uses the ES module
+build. Other calculation failures use `ai_failed`, as does an `AIProviderError`
+with any other code. A synchronous throw from `calculateMove` counts as a
+rejection. The core sets no time limit on a calculation; time budgets belong
 to the provider.
 
 Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM

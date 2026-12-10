@@ -35,7 +35,9 @@ export interface AIStrategy {
    * @param request - Distinct AbortSignal for this calculation.
    * @returns A promise for a legal zero-based cell index, validated again by the session.
    * @throws Reject with AIProviderError for initialization/timeout failures, or
-   * another error for ai_failed. Invalid returned indices produce illegal_ai_move.
+   * another error for ai_failed; its message becomes the error message. A
+   * synchronous throw is handled like a rejection. Invalid returned indices
+   * produce illegal_ai_move.
    */
   calculateMove(input: AIInput, request: AIRequest): Promise<number>;
   /**

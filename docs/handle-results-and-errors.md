@@ -50,9 +50,12 @@ plain, serializable data with a `code` and a `message`:
 
 | Code | Cause |
 | --- | --- |
-| `ai_failed` | The engine threw or rejected |
+| `ai_failed` | The engine threw or rejected, including an `AIProviderError` with another code |
 | `illegal_ai_move` | The engine returned an illegal move |
 | `ai_initialization_failed` / `ai_timeout` | A provider reported these through `AIProviderError` |
+
+The `message` is the thrown error's message, or the thrown string. When neither
+is a nonempty string, it is `AI strategy failed.`.
 
 The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
 earlier position, which clears the error, or `restart()`. When the AI fails on

@@ -24,10 +24,10 @@ import type { Game } from "@/game/Game";
 import { EventEmitter } from "eventemitter3";
 
 import { MoveStrategyError } from "@/ai";
-import { AIProviderError } from "@/ai/providers/AIProviderError";
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
+import { toEngineError } from "./engineError";
 import { SessionOperation } from "./operations/SessionOperation";
 import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
 import { SessionStore } from "./state/SessionStore";
@@ -367,13 +367,7 @@ export abstract class BaseSession {
 
   /** Callback errors thrown during publication escape this strategy-error handler. */
   private _failAI(operation: SessionOperation, cause: unknown): ActionError | ActionAborted {
-    const error = Object.freeze({
-      code: cause instanceof AIProviderError ? cause.code
-        : cause instanceof MoveStrategyError && cause.code === "illegal_move"
-          ? "illegal_ai_move" as const
-          : "ai_failed" as const,
-      message: cause instanceof Error ? cause.message : "AI strategy failed.",
-    });
+    const error = toEngineError(cause);
     this._release(operation);
     this._store.publish("error", error);
     return this._isCurrent(operation) ? { status: "error", error } : { status: "aborted" };
