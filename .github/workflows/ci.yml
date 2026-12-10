@@ -35,6 +35,9 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      - name: Documentation links
+        run: yarn docs:check
+
       - name: TypeScript check
         run: yarn ts:check
 

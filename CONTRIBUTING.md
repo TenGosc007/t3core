@@ -184,7 +184,7 @@ For documentation-only changes, check claims against the implementation,
 run changed examples, and run `yarn docs:check` and `git diff --check`.
 `yarn docs:check` verifies relative links and heading anchors, and that guides
 in `docs/`, which ship in the npm package, link to files outside it with
-repository URLs. Code checks are needed when the change also modifies
+repository URLs. CI and `release:check` run it. Code checks are needed when the change also modifies
 behavior, types, or configuration. The
 [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
 each kind of change touches.
