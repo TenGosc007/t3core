@@ -8,6 +8,7 @@ import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 import { normalizeCustomOptions, resolveCustomParameters } from "./customParameters";
+import { validateProviderMetadata } from "./providerMetadata";
 
 function isOptionsObject(value: unknown): value is object {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -63,9 +64,16 @@ export class ProviderCatalog {
     builtins: readonly AIProvider[] = BUILTIN_PROVIDERS,
   ) {
     this.rules = resolveGameStrategy({ variant }, ruleCatalog);
-    for (const provider of [...builtins, ...providers]) {
-      this._validateMetadata(provider);
-      if (this._providers.has(provider.id)) throw new TypeError("Duplicate AI provider: " + provider.id);
+    // Array.from visits holes, so a sparse aiProviders entry is reported instead of skipped.
+    const entries = [
+      ...builtins.map((provider) => ({ provider, position: "built-in providers" })),
+      ...Array.from(providers, (provider, index) => ({ provider, position: "aiProviders[" + index + "]" })),
+    ];
+    for (const { provider, position } of entries) {
+      const name = validateProviderMetadata(provider, position);
+      if (this._providers.has(provider.id)) {
+        throw new TypeError("Duplicate AI provider ID " + provider.id + " in " + position + ".");
+      }
       // Copy metadata so later application mutations cannot change this catalog.
       this._providers.set(provider.id, Object.freeze({
         id: provider.id, version: provider.version,
@@ -73,7 +81,7 @@ export class ProviderCatalog {
         difficulties: Object.freeze([...provider.difficulties]),
         defaultDifficulty: provider.defaultDifficulty,
         acceptsSeed: provider.acceptsSeed === true,
-        customParameters: resolveCustomParameters(provider, this.rules.descriptor.id),
+        customParameters: resolveCustomParameters(provider, this.rules.descriptor.id, name),
         validateOptions: provider.validateOptions.bind(provider),
         create: provider.create.bind(provider),
       }));
@@ -122,26 +130,5 @@ export class ProviderCatalog {
       throw new RangeError("AI engine " + engine + " does not support " + this.rules.descriptor.id);
     }
     return provider;
-  }
-
-  private _validateMetadata(provider: AIProvider): void {
-    if (!provider || typeof provider.id !== "string" || !provider.id.trim() ||
-        typeof provider.version !== "string" || !provider.version.trim() ||
-        !Array.isArray(provider.supportedVariants) ||
-        !provider.supportedVariants.every((variant) => typeof variant === "string" && variant.length > 0) ||
-        !Array.isArray(provider.difficulties) ||
-        !provider.difficulties.every((level) => typeof level === "string" && level.length > 0) ||
-        new Set(provider.supportedVariants).size !== provider.supportedVariants.length ||
-        new Set(provider.difficulties).size !== provider.difficulties.length ||
-        (provider.difficulties.length === 0
-          ? provider.defaultDifficulty !== null
-          : typeof provider.defaultDifficulty !== "string" || !provider.difficulties.includes(provider.defaultDifficulty)) ||
-        (provider.acceptsSeed !== undefined && typeof provider.acceptsSeed !== "boolean") ||
-        typeof provider.validateOptions !== "function" || typeof provider.create !== "function") {
-      throw new TypeError("Invalid AI provider metadata.");
-    }
-    if (provider.difficulties.includes(CUSTOM_DIFFICULTY)) {
-      throw new TypeError("Invalid AI provider metadata: the difficulty name custom is reserved.");
-    }
   }
 }

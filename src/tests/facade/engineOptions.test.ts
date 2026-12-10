@@ -59,27 +59,28 @@ test("a supported variant without an entry has no custom difficulty", () => {
   expect(catalog.capabilities().aiEngines).toEqual([expect.objectContaining({ id: "tuned", customParameters: null })]);
 });
 
-test("malformed option metadata is rejected when the catalog is built", () => {
+test("malformed option metadata is rejected when the catalog is built, naming the field", () => {
   const spec = (override: Record<string, unknown>) =>
     ({ customParameters: { "classic-3x3": { maxDepth: { ...DEPTH, ...override } } } });
-  for (const metadata of [
-    { acceptsSeed: "yes" },
-    { customParameters: [] },
-    { customParameters: { "classic-3x3": {} } },
-    { customParameters: { "classic-3x3": [] } },
-    { customParameters: { gomoku: { maxDepth: DEPTH } } },
-    { customParameters: { "classic-3x3": { maxDepth: null } } },
-    spec({ type: "float" }),
-    spec({ min: "1" }),
-    spec({ max: Infinity }),
-    spec({ default: Number.NaN }),
-    spec({ default: 2.5 }),
-    spec({ min: 0.5 }),
-    spec({ default: 10 }),
-    spec({ min: 5, max: 4, default: 4 }),
-  ]) {
+  const depth = "customParameters.classic-3x3.maxDepth";
+  for (const [metadata, detail] of [
+    [{ acceptsSeed: "yes" }, "acceptsSeed must be a boolean when present."],
+    [{ customParameters: [] }, "customParameters must be an object."],
+    [{ customParameters: { "classic-3x3": {} } }, "customParameters.classic-3x3 must list at least one parameter."],
+    [{ customParameters: { "classic-3x3": [] } }, "customParameters.classic-3x3 must list at least one parameter."],
+    [{ customParameters: { gomoku: { maxDepth: DEPTH } } }, "customParameters names unsupported variant gomoku."],
+    [{ customParameters: { "classic-3x3": { maxDepth: null } } }, depth + " must be an object."],
+    [spec({ type: "float" }), depth + ".type must be integer or number."],
+    [spec({ min: "1" }), depth + " needs finite min, max and default."],
+    [spec({ max: Infinity }), depth + " needs finite min, max and default."],
+    [spec({ default: Number.NaN }), depth + " needs finite min, max and default."],
+    [spec({ default: 2.5 }), depth + " needs integer bounds and default."],
+    [spec({ min: 0.5 }), depth + " needs integer bounds and default."],
+    [spec({ default: 10 }), depth + ".default must lie within min and max."],
+    [spec({ min: 5, max: 4, default: 4 }), depth + ".default must lie within min and max."],
+  ] as const) {
     expect(() => TicTacToe.getCapabilities({ aiProviders: [withMetadata(metadata)] }))
-      .toThrow("Invalid AI provider metadata");
+      .toThrow(new TypeError("Invalid AI provider metadata in aiProviders[0] (tuned): " + detail));
   }
 });
 

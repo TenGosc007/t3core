@@ -209,17 +209,42 @@ test("an incompatible engine is rejected before its factory or option validation
 
 test("duplicate IDs and invalid metadata are rejected without creating strategies", () => {
   const custom = createProvider("choice");
-  for (const providers of [
-    [custom.provider, custom.provider],
-    [{ ...custom.provider, id: "random" }],
-    [{ ...custom.provider, version: "" }],
-    [{ ...custom.provider, difficulties: ["hard"], defaultDifficulty: null }],
-    [{ ...custom.provider, difficulties: [], defaultDifficulty: "hard" }],
-    [{ ...custom.provider, supportedVariants: ["classic-3x3", "classic-3x3"] }],
-  ]) {
-    expect(() => TicTacToe.getCapabilities({ aiProviders: providers })).toThrow();
+  const invalid = "Invalid AI provider metadata in aiProviders[0] (choice): ";
+  for (const [providers, message] of [
+    [[custom.provider, custom.provider], "Duplicate AI provider ID choice in aiProviders[1]."],
+    [[{ ...custom.provider, id: "random" }], "Duplicate AI provider ID random in aiProviders[0]."],
+    [[{ ...custom.provider, version: "" }], invalid + "version must be a nonempty string."],
+    [[{ ...custom.provider, difficulties: ["hard"], defaultDifficulty: null }],
+      invalid + "defaultDifficulty must be one of difficulties."],
+    [[{ ...custom.provider, difficulties: [], defaultDifficulty: "hard" }],
+      invalid + "defaultDifficulty must be null when difficulties is empty."],
+    [[{ ...custom.provider, supportedVariants: ["classic-3x3", "classic-3x3"] }],
+      invalid + "supportedVariants lists classic-3x3 more than once."],
+  ] as const) {
+    expect(() => TicTacToe.getCapabilities({ aiProviders: providers })).toThrow(new TypeError(message));
   }
   expect(custom.create).not.toHaveBeenCalled();
+});
+
+test("metadata errors name the provider's position, its ID when valid, and the field", () => {
+  const custom = createProvider("choice");
+  const withFields = (fields: Record<string, unknown>): AIProvider => ({ ...custom.provider, ...fields });
+  const sparse: AIProvider[] = [];
+  sparse[1] = custom.provider;
+  for (const [providers, message] of [
+    [[withFields({ id: " " })], "aiProviders[0]: id must be a nonempty string."],
+    [sparse, "aiProviders[0]: the provider must be an object."],
+    [[custom.provider, withFields({ id: "deep", create: undefined })], "aiProviders[1] (deep): create must be a function."],
+    [[withFields({ validateOptions: null })], "aiProviders[0] (choice): validateOptions must be a function."],
+    [[withFields({ supportedVariants: "classic-3x3" })], "aiProviders[0] (choice): supportedVariants must be an array."],
+    [[withFields({ difficulties: [""], defaultDifficulty: "" })],
+      "aiProviders[0] (choice): difficulties must contain only nonempty strings."],
+  ] as const) {
+    const error = new TypeError("Invalid AI provider metadata in " + message);
+    expect(() => TicTacToe.getCapabilities({ aiProviders: providers })).toThrow(error);
+    expect(() => TicTacToe.getVariants({ aiProviders: providers })).toThrow(error);
+    expect(() => new TicTacToe({ mode: "pvp", aiProviders: providers })).toThrow(error);
+  }
 });
 
 test("constructor failure cleans up an already-created player", () => {

@@ -26,6 +26,13 @@ frozen metadata, validate provider metadata, and never call `validateOptions`
 or `create`. Unknown variants throw. A variant without compatible engines
 reports only `pvp`, an empty engine list and `defaultAIEngine: null`.
 
+Invalid metadata throws `TypeError` that names the provider's position in
+`aiProviders`, its ID when that is valid, and the first invalid field, for
+example `Invalid AI provider metadata in aiProviders[1] (deep): version must be
+a nonempty string.` A reused ID throws
+`Duplicate AI provider ID deep in aiProviders[1].`, including the IDs of the
+built-in engines, `alphabeta` and `random`.
+
 ## Implement a provider
 
 This small example chooses the first or last legal move. It demonstrates typed

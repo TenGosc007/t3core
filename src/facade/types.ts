@@ -205,7 +205,8 @@ export interface TicTacToeConstructor {
    * Discovers compatible modes and engines without creating or initializing AI.
    * @param options - Variant and optional providers; defaults to classic-3x3 and built-ins.
    * @returns Frozen metadata for the selected variant.
-   * @throws {TypeError} If query options or provider metadata are malformed, or IDs conflict.
+   * @throws {TypeError} If query options or provider metadata are malformed, or IDs
+   *   conflict. Metadata errors name the aiProviders position, the ID and the field.
    * @throws {RangeError} If the variant is unsupported.
    */
   getCapabilities(options?: CapabilitiesOptions): GameCapabilities;
@@ -217,7 +218,8 @@ export interface TicTacToeConstructor {
    * @param options - Optional mode filter and additional providers; omitted mode lists every variant.
    * @returns A frozen list of the same frozen descriptors that getCapabilities() returns,
    *   typed with VariantId so an entry can be passed on without a guard.
-   * @throws {TypeError} If the options or provider metadata are malformed, or IDs conflict.
+   * @throws {TypeError} If the options or provider metadata are malformed, or IDs
+   *   conflict. Metadata errors name the aiProviders position, the ID and the field.
    * @throws {RangeError} If the mode is unsupported.
    * @example
    * for (const variant of TicTacToe.getVariants({ mode: "singleplayer" })) {
