@@ -1,7 +1,9 @@
 # Control a game
 
-Pause, restart, undo and jump through the move history. Every action returns a
-result instead of throwing; see [Handle results and errors](handle-results-and-errors.md).
+Pause, restart, undo and jump through the move history. Actions report refusals
+and AI failures as results instead of throwing. Only an exception thrown by your
+own subscriber or event handler, or by a custom AI provider's cleanup during
+`dispose()`, propagates. See [Handle results and errors](handle-results-and-errors.md).
 
 ## Lifecycle actions
 
@@ -49,9 +51,12 @@ for (const target of undoTargets) {
 }
 ```
 
-`undoTo()` follows the same rules as `undo()`. A target that is not listed,
-including the current position, is refused with `invalid_undo_target` and
-cancels nothing.
+`undoTo()` follows the same rules as `undo()`. Its refusals cancel nothing:
+
+- With no restorable position (`undoTargets` is empty), it returns `no_history`
+  whatever target you pass.
+- Otherwise, a target that is not listed, including the current position, is
+  refused with `invalid_undo_target`.
 
 ## Concurrency
 

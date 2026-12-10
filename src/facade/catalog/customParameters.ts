@@ -77,12 +77,11 @@ function normalizeValue(name: string, spec: AIParameterSpec, value: unknown): nu
  */
 export function normalizeCustomOptions(parameters: AICustomParameters, value: unknown): Readonly<Record<string, number>> {
   if (!isRecord(value)) throw new TypeError("The custom AI difficulty requires a custom options object.");
+  const hasOwn = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
   for (const key of Object.keys(value)) {
-    if (!Object.prototype.hasOwnProperty.call(parameters, key)) {
-      throw new TypeError("Unsupported custom AI parameter: " + key);
-    }
+    if (!hasOwn(parameters, key)) throw new TypeError("Unsupported custom AI parameter: " + key);
   }
-  return Object.freeze(Object.fromEntries(
-    Object.entries(parameters).map(([name, spec]) => [name, normalizeValue(name, spec, value[name])]),
-  ));
+  // Read only own values, so an inherited property such as constructor never replaces a default.
+  return Object.freeze(Object.fromEntries(Object.entries(parameters).map(([name, spec]) =>
+    [name, normalizeValue(name, spec, hasOwn(value, name) ? value[name] : undefined)])));
 }

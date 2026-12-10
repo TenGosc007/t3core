@@ -62,6 +62,20 @@ test("the catalog fills defaults and passes frozen custom values to the provider
   }
 });
 
+test("inherited properties of the custom object never replace a parameter default", () => {
+  const { provider, validateOptions } = createTunedProvider();
+  const named = {
+    ...provider,
+    customParameters: { "classic-3x3": { constructor: { type: "integer", min: 1, max: 5, default: 3 } } },
+  } as const;
+  for (const [custom, value] of [[{}, 3], [{ constructor: 4 }, 4]] as const) {
+    new TicTacToe({
+      mode: "singleplayer", aiProviders: [named], ai: { engine: "tuned", difficulty: "custom", custom },
+    }).dispose();
+    expect(validateOptions.mock.lastCall?.[0]).toEqual({ difficulty: "custom", custom: { constructor: value } });
+  }
+});
+
 test("an engine with custom parameters reserves the custom option for the custom difficulty", () => {
   const { provider } = createTunedProvider();
   expect(build({ engine: "tuned", custom: { depth: 2 } }, [provider])).toThrow("requires difficulty: custom");

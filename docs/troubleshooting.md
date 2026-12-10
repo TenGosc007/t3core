@@ -63,9 +63,12 @@ same seed to replay from the beginning.
 
 ## The constructor throws
 
-Configuration is validated synchronously. `TypeError` means a wrong option
-shape or type; `RangeError` means an unsupported mode, variant, engine, symbol
-or parameter value. Validate untrusted values with the type guards; see
+Configuration is validated synchronously. `TypeError` generally means a wrong
+option shape or type, and `RangeError` an unsupported value such as an unknown
+mode, variant or engine. Some unsupported values throw `TypeError` instead, for
+example an unknown difficulty; see the
+[full classification](handle-results-and-errors.md#configuration-errors).
+Validate untrusted values with the type guards; see
 [Build a setup screen](build-a-setup-screen.md#validate-saved-or-typed-values).
 
 ## A game keeps playing or leaks listeners after its view is gone
@@ -79,4 +82,4 @@ returned by `subscribe()` for each subscription. In React, follow
 Open a [bug report](https://github.com/TenGosc007/t3core/issues/new/choose) with
 the installed t3core version, your runtime, a minimal reproduction and the
 expected and actual behavior. Report vulnerabilities privately, as described in
-the [security policy](../SECURITY.md).
+the [security policy](https://github.com/TenGosc007/t3core/blob/main/SECURITY.md).

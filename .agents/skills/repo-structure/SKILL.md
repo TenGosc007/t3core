@@ -113,9 +113,20 @@ Badge URLs:
 - Moving a file: update every reference
   (`grep -rn "<old path>" --exclude-dir=node_modules .`).
 - Check that relative links and README anchors resolve.
-- Run `git diff --check`, including new files (`git add -N` first, then
-  `git reset`). After `package.json` changes, run `yarn lint` and
-  `yarn package:check`.
+- Check whitespace without touching the index, so a contributor's staged
+  selection is kept. `git diff --check` covers unstaged changes and
+  `git diff --cached --check` staged ones. Untracked files need a separate
+  check; NUL-delimited names and `--` keep unusual file names intact:
+
+  ```sh
+  git diff --check
+  git diff --cached --check
+  git ls-files -z --others --exclude-standard | while IFS= read -r -d '' file; do
+    git diff --no-index --check -- /dev/null "$file" # Prints problems; exit 1 only means "new file".
+  done
+  ```
+
+  After `package.json` changes, run `yarn lint` and `yarn package:check`.
 - Report what changed, what still needs the maintainer (for example enabling
   private vulnerability reporting in the repository settings), and any
   differences between the two repositories that the standard does not settle.

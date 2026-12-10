@@ -68,8 +68,10 @@ unsubscribe();
 game.dispose();
 ```
 
-`O` always opens the game. Moves use zero-based, row-major cell indices, and
-every action resolves to a result instead of throwing. The other modes:
+`O` always opens the game. Moves use zero-based, row-major cell indices.
+Refusals and AI failures come back as results instead of exceptions. Only
+errors thrown by your own subscribers or event handlers, or by a custom AI
+provider's cleanup during `dispose()`, propagate. The other modes:
 
 ```js
 const pvp = new TicTacToe({ mode: 'pvp' }); // start(), then playMove() for each player

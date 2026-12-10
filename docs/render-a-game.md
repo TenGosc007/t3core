@@ -15,7 +15,8 @@ renderGame(); // Registration does not notify.
   passed directly to state libraries such as React's `useSyncExternalStore`.
 - The snapshot is frozen and cached. Repeated reads return the same reference
   until the state changes, and a phase-only change keeps the board,
-  legal-moves, moves and undo-target arrays.
+  legal-moves, moves and undo-target arrays. Disposal is the exception: it
+  replaces `undoTargets` with an empty array even though the board is unchanged.
 - `subscribe()` notifies after every change, including phase changes without a
   move. Each registration returns its own idempotent unsubscribe function.
 - `game.snapshot` is the same object as `getSnapshot()`.

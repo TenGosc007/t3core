@@ -6,7 +6,7 @@ t3core has three error channels. Treat them differently:
 | --- | --- | --- |
 | Action results | An occupied cell, a busy game, an AI failure | The returned result: `rejected`, `aborted` or `error` |
 | Invalid configuration | An unknown mode, variant, engine or option | The constructor or query throws `TypeError` or `RangeError` |
-| Application callback errors | An exception in your subscriber or event handler | Rethrown to the caller of the action |
+| Callback and cleanup errors | An exception in your subscriber or event handler, or in a custom provider's `dispose()` | Rethrown to the caller of the action |
 
 ## Action results
 
@@ -54,8 +54,10 @@ plain, serializable data with a `code` and a `message`:
 | `illegal_ai_move` | The engine returned an illegal move |
 | `ai_initialization_failed` / `ai_timeout` | A provider reported these through `AIProviderError` |
 
-The error phase blocks new moves. Call `restart()`, or `undo()`/`undoTo()` to
-return to an earlier position; both clear the error. Built-in engines do not
+The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
+earlier position, which clears the error, or `restart()`. When the AI fails on
+its opening move (for example with `humanSymbol: 'X'`), there is no position to
+return to: undo returns `no_history` and the error stays, so call `restart()`. Built-in engines do not
 fail on valid positions; these codes matter mostly for
 [custom providers](ai-providers.md).
 
@@ -78,6 +80,11 @@ Validate untrusted values with the type guards before construction; see
 An exception thrown by a subscriber or event handler propagates to the caller
 of the action that triggered it. Moves that were already applied are not rolled
 back. Keep callbacks small and catch errors you can handle inside them.
+
+`dispose()` finishes its cleanup even when something throws: it removes every
+listener and disposes every AI player. It then rethrows the error; a
+subscriber's exception takes precedence over one from a custom provider's own
+`dispose()`. The game is closed either way.
 
 ## Next steps
 

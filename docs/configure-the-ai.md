@@ -25,6 +25,8 @@ Alpha-beta has four presets, easiest first:
 | `expert` | full | none | Unbeatable on 3×3; varies among equally good moves |
 
 ```js
+import { TicTacToe } from 't3core';
+
 const game = new TicTacToe({ mode: 'singleplayer', ai: { difficulty: 'expert' } });
 ```
 
@@ -38,6 +40,8 @@ the levels from capabilities instead; see
 `difficulty: 'custom'` sets the search yourself instead of choosing a preset:
 
 ```js
+import { TicTacToe } from 't3core';
+
 const game = new TicTacToe({
   mode: 'singleplayer',
   ai: { difficulty: 'custom', custom: { maxDepth: 3, mistakeRate: 0.05 } },
