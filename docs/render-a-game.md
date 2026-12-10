@@ -26,7 +26,7 @@ renderGame(); // Registration does not notify.
 | Field | Contains |
 | --- | --- |
 | `board` | Frozen row-major cells (see below) |
-| `currentPlayer` | `O` or `X` |
+| `currentPlayer` | `O` or `X`, the player to move. After a win or draw it names the player who would move next, so read the outcome from `gameStatus` and do not prompt for a move. |
 | `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, lines }`, or `{ status: 'draw' }` |
 | `phase` | Lifecycle state (see below) |
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |

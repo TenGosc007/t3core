@@ -264,18 +264,41 @@ test("undoTo preserves pause and clears an AI error", async () => {
 test("undoTo refuses unreachable targets without cancelling pending work", async () => {
   const slow = deferredStrategy();
   const session = makeSingle(slow.strategy);
-  expect(session.undoTo(0)).toEqual({ status: "rejected", reason: "no_history" });
+  expect(session.undoTo(1)).toEqual({ status: "rejected", reason: "no_history" });
   await session.start();
   const pending = session.playMove(0);
   const thinking = session.snapshot;
   expect(thinking.undoTargets).toEqual([0]);
-  for (const target of [1, 2, -1, 0.5, Number.NaN]) {
+  for (const target of [2, -1, 0.5, Number.NaN]) {
     expect(session.undoTo(target)).toEqual({ status: "rejected", reason: "invalid_undo_target" });
   }
   expect(session.snapshot).toBe(thinking);
   slow.resolve(4);
   expect(await pending).toEqual(success);
   expect(session.snapshot).toMatchObject({ phase: "human-turn", movesCount: 2 });
+});
+
+test("undoTo of the current position succeeds without changes, cancellation or notifications", async () => {
+  const slow = deferredStrategy();
+  const session = makeSingle(slow.strategy);
+  const notify = vi.fn();
+  session.subscribe(notify);
+  // No history yet: the current position is still accepted.
+  expect(session.undoTo(0)).toEqual(success);
+  await session.start();
+  const pending = session.playMove(0);
+  const thinking = session.snapshot;
+  notify.mockClear();
+  // During the AI reply the current position is the human move; the reply keeps running.
+  expect(session.undoTo(thinking.movesCount)).toEqual(success);
+  expect(session.snapshot).toBe(thinking);
+  expect(notify).not.toHaveBeenCalled();
+  slow.resolve(4);
+  expect(await pending).toEqual(success);
+  expect(session.snapshot).toMatchObject({ phase: "human-turn", movesCount: 2 });
+
+  session.dispose();
+  expect(session.undoTo(session.snapshot.movesCount)).toEqual({ status: "rejected", reason: "disposed" });
 });
 
 test("undoTo cancels a pending reply and never applies its late move", async () => {

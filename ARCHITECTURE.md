@@ -295,7 +295,9 @@ restoring and branching use the existing domain history.
 `backToMove` and publication. They clear errors, preserve pause, emit no
 new-move/turn events and never start AI. Targets are validated before
 invalidating operations, so a no-history or invalid-target refusal does not
-cancel work.
+cancel work. `undoTo` of the current `movesCount` succeeds before any of this:
+it neither cancels work nor publishes, so history views can list the current
+position without special cases.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in

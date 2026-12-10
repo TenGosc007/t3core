@@ -48,8 +48,9 @@ opening alone has no such position, so `undo()` reports `no_history`. Use
 
 ## `undoTo()` is refused with `invalid_undo_target`
 
-Only the move counts listed in `snapshot.undoTargets` can be restored. The
-current position is not listed. Build history controls from `undoTargets`.
+Only the move counts listed in `snapshot.undoTargets`, and the current
+`movesCount`, are accepted. In singleplayer the list holds only positions where
+the human is to move. Build history controls from `undoTargets` and `movesCount`.
 
 ## The game stops accepting moves after an AI failure
 

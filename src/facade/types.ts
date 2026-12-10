@@ -102,8 +102,11 @@ type InstanceEvents = {
    * Restores an earlier position in one step, like repeated undo() calls but with
    * a single cancellation and notification. Valid targets are the snapshot's
    * undoTargets; the same rules apply as for undo(), so singleplayer restores
-   * only positions where the human is to move.
-   * @param movesCount - Number of moves in the position to restore, from undoTargets.
+   * only positions where the human is to move. The current movesCount is also
+   * accepted: it succeeds without changes, cancellation or notifications, so a
+   * history view can list the current position.
+   * @param movesCount - Number of moves in the position to restore, from undoTargets,
+   *   or the current movesCount.
    * @returns Success, a no_history/invalid_undo_target/disposed refusal, or aborted
    *   after a superseding callback. Refusals do not cancel pending work.
    * @example
