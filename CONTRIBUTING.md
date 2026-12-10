@@ -73,6 +73,7 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`t3core-architecture-review`](.agents/skills/t3core-architecture-review/SKILL.md) | Review module responsibilities, design patterns, and dependency direction for a structural change. |
 | [`fallow`](.agents/skills/fallow/SKILL.md) | Investigate code health, unused code, duplication, and import cycles with the pinned Fallow version. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+| [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) | Write or update documentation for a change, or audit the guides, JSDoc and migration notes against the code. |
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
@@ -146,8 +147,8 @@ yarn package:check
 ```
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
-coverage report. `yarn release:check` runs lint, TypeScript checks, tests
-with coverage, Fallow, and the package check in order, stopping on the first failure.
+coverage report. `yarn release:check` runs lint, the documentation check, TypeScript checks,
+tests with coverage, Fallow, and the package check in order, stopping on the first failure.
 CI and local checks use the exact Fallow version declared in `package.json`.
 Vitest measures coverage for the code exercised by tests. Fallow skips estimated
 CRAP findings for `src/tests/**/*.test.ts` and still checks their cyclomatic
@@ -180,8 +181,13 @@ check accepted/rejected messages and staged-file handling. Their fixture
 commits and release tags stay in those temporary repositories.
 
 For documentation-only changes, check claims against the implementation,
-verify relative links and examples, and run `git diff --check`. Code checks
-are needed when the change also modifies behavior, types, or configuration.
+run changed examples, and run `yarn docs:check` and `git diff --check`.
+`yarn docs:check` verifies relative links and heading anchors, and that guides
+in `docs/`, which ship in the npm package, link to files outside it with
+repository URLs. Code checks are needed when the change also modifies
+behavior, types, or configuration. The
+[`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
+each kind of change touches.
 
 ## Public API and compatibility
 

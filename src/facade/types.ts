@@ -14,6 +14,7 @@ import type {
   StopResult,
   UndoResult,
   UndoToResult,
+  RunOptions,
   RunResult,
   StartResult,
 } from "@/sessions/types";
@@ -102,8 +103,11 @@ type InstanceEvents = {
    * Restores an earlier position in one step, like repeated undo() calls but with
    * a single cancellation and notification. Valid targets are the snapshot's
    * undoTargets; the same rules apply as for undo(), so singleplayer restores
-   * only positions where the human is to move.
-   * @param movesCount - Number of moves in the position to restore, from undoTargets.
+   * only positions where the human is to move. The current movesCount is also
+   * accepted: it succeeds without changes, cancellation or notifications, so a
+   * history view can list the current position.
+   * @param movesCount - Number of moves in the position to restore, from undoTargets,
+   *   or the current movesCount.
    * @returns Success, a no_history/invalid_undo_target/disposed refusal, or aborted
    *   after a superseding callback. Refusals do not cancel pending work.
    * @example
@@ -171,9 +175,19 @@ export interface AivsAiInstance extends InstanceAccessors<"aivsai">, InstanceEve
    * Starts or resumes AI-vs-AI autoplay until a win, draw, cancellation or failure.
    * Publishes each move. Calling run() again after completion returns the existing
    * result without new moves or notifications. Use stop() to interrupt autoplay.
+   * With moveDelayMs, waits before each move in the ai-ready phase so people can
+   * follow the game; steps never overlap and stop(), restart(), a valid undo or
+   * dispose() end a pause immediately.
+   * @param options - Optional pause before each move; omitted plays without pauses.
    * @returns An action result whose success value is the terminal win or draw.
+   * @throws {TypeError} If options are not an object, contain unknown keys, or
+   *   moveDelayMs is not a number. The returned promise rejects.
+   * @throws {RangeError} If moveDelayMs is outside 0 to 2147483647.
+   * @example
+   * const game = new TicTacToe({ mode: "aivsai" });
+   * const result = await game.run({ moveDelayMs: 500 }); // Half a second per move.
    */
-  run(): Promise<RunResult>;
+  run(options?: RunOptions): Promise<RunResult>;
   /** Two independently configured AI-controlled symbols. */
   readonly mode: "aivsai";
 }

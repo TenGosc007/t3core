@@ -120,6 +120,9 @@ export abstract class BaseSession {
 
   undoTo(movesCount: number): UndoToResult {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
+    // History views list the current position too; selecting it changes nothing
+    // and must not cancel pending work.
+    if (movesCount === this.snapshot.movesCount) return { status: "success", value: undefined };
     const targets = getUndoTargets(this._game, this._identity);
     if (targets.length === 0) return { status: "rejected", reason: "no_history" };
     // Validate before cancelling, so a refused target leaves pending work intact.

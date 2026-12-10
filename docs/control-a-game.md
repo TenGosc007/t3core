@@ -11,11 +11,11 @@ own subscriber or event handler, or by a custom AI provider's cleanup during
 | --- | --- |
 | `start()` | Starts or resumes a human-driven game; in singleplayer it also plays a pending AI turn. Repeating it on an active or finished game succeeds without replaying turns. |
 | `playMove(index)` | Plays the current player's move (PvP and singleplayer). |
-| `step()` / `run()` | Plays one AI move, or all remaining moves (AI vs AI). Neither needs `start()`. |
+| `step()` / `run(options?)` | Plays one AI move, or all remaining moves (AI vs AI); `run({ moveDelayMs })` pauses before each move. Neither needs `start()`. |
 | `stop()` | Synchronously pauses, cancels pending AI work and keeps the board. Resume with `start()`, `step()` or `run()`. |
 | `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. |
 | `undo()` | Synchronously restores the previous decision (see below). |
-| `undoTo(movesCount)` | Synchronously restores any position from `undoTargets` in one step. |
+| `undoTo(movesCount)` | Synchronously restores any position from `undoTargets` in one step. The current `movesCount` succeeds without changes. |
 | `dispose()` | Permanently closes the game: cancels work, releases AI resources and removes listeners. |
 
 Stop, restart and undo keep each AI player's engine and its random sequence;
@@ -44,19 +44,21 @@ move counts. Its last entry is the `undo()` target. PvP and AI vs AI list every
 earlier position; singleplayer lists only positions where the human is to move.
 
 ```js
-const { moves, undoTargets } = game.getSnapshot();
-// Render one entry per target; selecting one calls undoTo:
-for (const target of undoTargets) {
+const { moves, movesCount, undoTargets } = game.getSnapshot();
+// One entry per restorable position, plus the current one; selecting any calls undoTo:
+for (const target of [...undoTargets, movesCount]) {
   addHistoryEntry(target, moves.slice(0, target), () => game.undoTo(target));
 }
 ```
 
-`undoTo()` follows the same rules as `undo()`. Its refusals cancel nothing:
+`undoTo()` follows the same rules as `undo()`:
 
-- With no restorable position (`undoTargets` is empty), it returns `no_history`
-  whatever target you pass.
-- Otherwise, a target that is not listed, including the current position, is
-  refused with `invalid_undo_target`.
+- The current `movesCount` returns success and changes nothing: it cancels no
+  pending AI work and publishes no snapshot or event.
+- With no restorable position (`undoTargets` is empty), any other target returns
+  `no_history`.
+- Otherwise, a target that is not listed is refused with `invalid_undo_target`.
+- Refusals cancel nothing.
 
 ## Concurrency
 

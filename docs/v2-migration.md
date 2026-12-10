@@ -5,6 +5,7 @@ V2 is published as prereleases on the npm `next` tag (`npm install t3core@next`)
 results, and adds shared rule validation, provider configuration, capability
 discovery and cooperative cancellation. It also consolidates exports and removes
 transitional session reset. Changes between v2 prereleases are listed in
+[Changes since 2.0.0-canary.3](#changes-since-200-canary3),
 [Changes since 2.0.0-canary.2](#changes-since-200-canary2) and
 [Changes since 2.0.0-canary.1](#changes-since-200-canary1).
 
@@ -201,8 +202,9 @@ or `undefined` AI-vs-AI player slots (use `{}` for the default engine),
 unknown/duplicate engine IDs, incompatible variants,
 unsupported difficulties and non-finite seeds. Remove `difficulty` from
 `engine: 'random'` configurations; an explicit `undefined` is treated as omitted.
-Alpha-beta still defaults to `normal`; normal/hard behavior and seeds are
-preserved. Both AI player configurations are validated before factories run.
+Alpha-beta defaults to `normal`. Its strength changed in 2.0.0-canary.3; see
+[Changes since 2.0.0-canary.2](#changes-since-200-canary2). Both AI player
+configurations are validated before factories run.
 Invalid options and synchronous factory failures throw from construction.
 
 The internal Game and provider input share variant rules. Human and AI answers
@@ -213,6 +215,15 @@ violations use `illegal_ai_move`. Providers can throw `AIProviderError` with
 serializable error actions. Other calculation failures remain `ai_failed`.
 
 Worker/WASM execution and framework adapters remain later work.
+
+## Changes since 2.0.0-canary.3
+
+These changes come from integrating `2.0.0-canary.3` into a terminal UI.
+
+| Change | Who is affected | Required steps |
+| --- | --- | --- |
+| `undoTo(movesCount)` with the current `movesCount` returns success without changes, cancellation or notifications. It used to be refused with `invalid_undo_target`, or `no_history` when no earlier position existed. | History views that list the current position and special-case it. Code or tests that expect the refusal. | Optional: remove the special case; pass the current position to `undoTo()` like any other entry. |
+| AI-vs-AI `run()` accepts `{ moveDelayMs }`, a pause before each move. During a pause the phase is `ai-ready`; other actions are `busy`, and stop, restart, undo and dispose end the pause at once. Invalid options reject with `TypeError` or `RangeError`. New type `RunOptions`. | Apps that pace AI vs AI with their own timers around `step()`. | Optional: replace the timer loop with `run({ moveDelayMs })`; call it again after `stop()`, `restart()` or undo. |
 
 ## Changes since 2.0.0-canary.2
 

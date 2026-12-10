@@ -25,7 +25,7 @@ export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,
   RestartResult, StopResult, UndoResult, UndoToResult, EngineError, RejectionReason,
 } from "./sessions/results";
-export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload } from "./sessions/types";
+export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload, RunOptions } from "./sessions/types";
 export type {
   AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata, AIParameterSpec, AICustomParameters,
 } from "./ai/providers/types";

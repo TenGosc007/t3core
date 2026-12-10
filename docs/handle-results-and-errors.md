@@ -64,13 +64,15 @@ fail on valid positions; these codes matter mostly for
 ## Configuration errors
 
 The constructor, `getCapabilities()` and `getVariants()` validate their input
-synchronously and throw:
+synchronously and throw. `run()` validates its options the same way, but as an
+async method it returns a rejected promise:
 
 - `TypeError` for a wrong shape or type: unknown options, a non-object AI
   configuration, an unsupported difficulty, a non-finite seed, malformed
   custom parameters or provider metadata, duplicate engine IDs.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
-  human symbol other than `O`/`X`, a custom parameter outside its range.
+  human symbol other than `O`/`X`, a custom parameter outside its range, a
+  `moveDelayMs` outside 0–2147483647.
 
 Validate untrusted values with the type guards before construction; see
 [Build a setup screen](build-a-setup-screen.md#validate-saved-or-typed-values).

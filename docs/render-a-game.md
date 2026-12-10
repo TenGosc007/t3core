@@ -26,7 +26,7 @@ renderGame(); // Registration does not notify.
 | Field | Contains |
 | --- | --- |
 | `board` | Frozen row-major cells (see below) |
-| `currentPlayer` | `O` or `X` |
+| `currentPlayer` | `O` or `X`, the player to move. After a win or draw it names the player who would move next, so read the outcome from `gameStatus` and do not prompt for a move. |
 | `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, lines }`, or `{ status: 'draw' }` |
 | `phase` | Lifecycle state (see below) |
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
@@ -60,7 +60,7 @@ complete two lines, so highlight `gameStatus.lines.flat()`.
 | `idle` | Created; not started yet | all |
 | `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer` |
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
-| `ai-ready` | Waiting for `step()` or `run()` | `aivsai` |
+| `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
 | `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
 | `finished` | Won or drawn; `gameStatus` holds the result | all |
 | `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |

@@ -7,6 +7,7 @@
     "build:watch": "tsup --watch",
     "prepack": "yarn build",
     "package:check": "node scripts/check-package.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
     "test": "vitest",
     "test:coverage": "vitest --coverage --run",
     "lint": "eslint src scripts \"*.{js,mjs,cjs,ts,mts,cts}\"",
@@ -16,7 +17,7 @@
     "ts:check": "tsc --noEmit",
     "fallow": "fallow health --coverage coverage/coverage-final.json",
     "release": "release-it",
-    "release:check": "yarn lint && yarn ts:check && yarn test:coverage && yarn fallow && yarn package:check",
+    "release:check": "yarn lint && yarn docs:check && yarn ts:check && yarn test:coverage && yarn fallow && yarn package:check",
     "release:preview": "release-it --dry-run"
   },
   "keywords": [

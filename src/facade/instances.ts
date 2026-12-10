@@ -1,7 +1,7 @@
 import type { BaseSession } from "@/sessions/BaseSession";
 import type { PvPGame } from "@/sessions/PvPGame";
 import type { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
-import type { GameSessionEventPayload, GameSessionEventType } from "@/sessions/types";
+import type { GameSessionEventPayload, GameSessionEventType, RunOptions } from "@/sessions/types";
 
 import { AIGame } from "@/sessions/AIGame";
 
@@ -41,7 +41,7 @@ class HumanFacade extends SessionFacade<PvPGame | SinglePlayerGame> {
 
 class AIFacade extends SessionFacade<AIGame> {
   step() { return this._session.step(); }
-  run() { return this._session.run(); }
+  run(options?: RunOptions) { return this._session.run(options); }
 }
 
 export function createInstance(session: PvPGame | SinglePlayerGame | AIGame) {

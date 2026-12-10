@@ -71,6 +71,27 @@ if (result.status === 'success') console.log(result.value); // { status: 'draw' 
 - `stop()` interrupts `run()`; `step()` or `run()` resumes it. Calling `run()`
   after the game has finished returns the same result without new moves.
 
+### Watch AI vs AI move by move
+
+Pass `moveDelayMs` to pause before each move, so people can follow the game:
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'aivsai' });
+const result = await game.run({ moveDelayMs: 600 }); // Resolves at the end of the game.
+```
+
+- During each pause the phase is `ai-ready`; it becomes `ai-thinking` only while
+  a move is calculated, so a thinking indicator stays off during the pauses.
+- The run holds the game: `step()` and another `run()` are refused with `busy`,
+  so moves never overlap.
+- `stop()`, `restart()`, a valid undo and `dispose()` end a pause at once and
+  leave no timer behind. Call `run({ moveDelayMs })` again to continue after
+  `stop()`, `restart()` or undo.
+- `moveDelayMs` must be a number from 0 to 2147483647; `0` or omitting it plays
+  without pauses. Other values make `run()` reject with `TypeError` or `RangeError`.
+
 ## Choosing the mode at runtime
 
 A literal `mode` gives the exact instance type. When the mode comes from user

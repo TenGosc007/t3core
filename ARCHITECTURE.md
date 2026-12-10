@@ -186,7 +186,11 @@ is no AI reply.
 An opening AI turn publishes `ai-thinking` before its event and calculation.
 A human move commits the board together with `ai-thinking`; the reply commits
 `human-turn` or `finished`. AI-vs-AI `step` commits `ai-ready` after a nonterminal
-move, while `run` stays in `ai-thinking` between moves. The terminal snapshot
+move, while `run` stays in `ai-thinking` between moves. A paced
+`run({ moveDelayMs })` instead commits `ai-ready` after each move and waits in it
+before the next calculation, keeping its operation lock so other actions stay
+`busy`. The pause races the operation's cancellation and clears its timer when
+cancelled, so stop, restart, undo and dispose end it at once. The terminal snapshot
 is published once. Reads and rejected/busy actions do not notify.
 
 ```mermaid
@@ -295,7 +299,9 @@ restoring and branching use the existing domain history.
 `backToMove` and publication. They clear errors, preserve pause, emit no
 new-move/turn events and never start AI. Targets are validated before
 invalidating operations, so a no-history or invalid-target refusal does not
-cancel work.
+cancel work. `undoTo` of the current `movesCount` succeeds before any of this:
+it neither cancels work nor publishes, so history views can list the current
+position without special cases.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in
