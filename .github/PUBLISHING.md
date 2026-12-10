@@ -89,7 +89,7 @@ yarn release:check
 ```
 
 The dry run displays hook commands without executing them. Use
-`release:check` to actually run lint, TypeScript checks, tests with fresh
+`release:check` to actually run lint, the documentation check, TypeScript checks, tests with fresh
 coverage, Fallow, and `package:check`. The package check builds via `prepack`,
 packs and installs a temporary consumer, then verifies ESM/CommonJS types and
 runtime behavior. A normal release runs the same

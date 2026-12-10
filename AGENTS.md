@@ -24,6 +24,10 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
   awaited work and callbacks; stale results must not mutate a reset game.
 - Fix TypeScript errors with validation and narrowing instead of adding
   unchecked casts or non-null assertions.
+- Document consumer-visible changes in the same change: JSDoc, the task guide
+  in `docs/`, troubleshooting and a migration row where they apply. Follow the
+  [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill; verify claims
+  against the code and run changed examples.
 - Follow the [API change checklist](CONTRIBUTING.md#public-api-and-compatibility)
   when changing exports, types, behavior, or event contracts. Update the
   architecture document when responsibilities or dependencies change.
@@ -37,6 +41,7 @@ for exports, declarations, dependencies, or packaging changes use
 quality gate without creating a release.
 
 For documentation-only changes, check accuracy against the implementation,
-relative links, and `git diff --check`; add tests when behavior changes.
+run changed examples, and run `yarn docs:check` and `git diff --check`; add
+tests when behavior changes.
 Release commands and publication are described in
 [Publishing to npm](.github/PUBLISHING.md).
