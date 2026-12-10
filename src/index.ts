@@ -2,7 +2,8 @@
 export { TicTacToe } from "./facade/TicTacToe";
 export { AIProviderError } from "./ai/providers/AIProviderError";
 export {
-  SESSION_MODES, SESSION_PHASES, REJECTION_REASONS, isSessionMode, isSessionPhase, isRejectionReason,
+  SESSION_MODES, SESSION_PHASES, REJECTION_REASONS, ENGINE_ERROR_CODES,
+  isSessionMode, isSessionPhase, isRejectionReason, isEngineErrorCode,
 } from "./sessions/constants";
 export { PLAYER_SYMBOLS, VARIANT_IDS, isPlayerSymbol, isVariantId } from "./game/constants";
 export type { SessionPhase } from "./sessions/constants";
@@ -23,7 +24,7 @@ export type {
 export type { SessionSnapshot, SnapshotFor, SessionMode } from "./sessions/state/types";
 export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,
-  RestartResult, StopResult, UndoResult, UndoToResult, EngineError, RejectionReason,
+  RestartResult, StopResult, UndoResult, UndoToResult, EngineError, EngineErrorCode, RejectionReason,
 } from "./sessions/results";
 export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload, RunOptions } from "./sessions/types";
 export type {

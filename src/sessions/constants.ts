@@ -1,5 +1,5 @@
-/** Runtime lists of session modes, phases and refusal reasons, for validating external input. */
-import type { RejectionReason } from "./results";
+/** Runtime lists of session modes, phases, refusal reasons and AI error codes, for validating external input. */
+import type { EngineErrorCode, RejectionReason } from "./results";
 import type { SessionMode, SessionSnapshot } from "./state/types";
 
 /** Session lifecycle phase reported by `snapshot.phase`; each mode reports a subset. */
@@ -39,9 +39,18 @@ export const REJECTION_REASONS = Object.freeze([
   "disposed",
 ] as const satisfies readonly RejectionReason[]);
 
+/** Every AI failure code of EngineError. Frozen; contract tests keep it in sync with EngineErrorCode. */
+export const ENGINE_ERROR_CODES = Object.freeze([
+  "ai_initialization_failed",
+  "ai_failed",
+  "illegal_ai_move",
+  "ai_timeout",
+] as const satisfies readonly EngineErrorCode[]);
+
 const modes: ReadonlySet<string> = new Set(SESSION_MODES);
 const phases: ReadonlySet<string> = new Set(SESSION_PHASES);
 const reasons: ReadonlySet<string> = new Set(REJECTION_REASONS);
+const engineErrorCodes: ReadonlySet<string> = new Set(ENGINE_ERROR_CODES);
 
 /**
  * Checks untrusted data, such as a menu selection, saved settings or a CLI
@@ -69,4 +78,13 @@ export function isSessionPhase(value: unknown): value is SessionPhase {
  */
 export function isRejectionReason(value: unknown): value is RejectionReason {
   return typeof value === "string" && reasons.has(value);
+}
+
+/**
+ * Checks untrusted data, such as a stored or transmitted snapshot error, for an AI failure code.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link ENGINE_ERROR_CODES}.
+ */
+export function isEngineErrorCode(value: unknown): value is EngineErrorCode {
+  return typeof value === "string" && engineErrorCodes.has(value);
 }

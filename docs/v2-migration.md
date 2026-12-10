@@ -157,6 +157,13 @@ prerelease that introduced it.
   installed. `dispose()` never throws; subscriber and provider cleanup
   exceptions are reported the same way. Move `try`/`catch` from around actions
   into the callbacks whose errors you handle.
+- `ENGINE_ERROR_CODES` and `isEngineErrorCode()` list and check AI failure
+  codes; the new type `EngineErrorCode` names `EngineError['code']`.
+- A missing or non-string `mode`, and a non-string `humanSymbol`, throw
+  `TypeError` instead of `RangeError`. A non-string `engine` reports
+  `AI engine must be a string identifier.` instead of
+  `No default AI engine for this variant.`. Validation messages name the
+  rejected mode, human symbol and difficulty.
 
 ### From 2.0.0-canary.2
 

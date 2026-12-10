@@ -25,7 +25,7 @@ function resolveDifficulty(
   if (requested === undefined) return provider.defaultDifficulty ?? undefined;
   if (requested === CUSTOM_DIFFICULTY && provider.customParameters !== null) return requested;
   if (typeof requested !== "string" || !provider.difficulties.includes(requested)) {
-    throw new TypeError("Unsupported difficulty for AI engine " + provider.id);
+    throw new TypeError("Unsupported difficulty for AI engine " + provider.id + ": " + String(requested));
   }
   return requested;
 }
@@ -122,8 +122,11 @@ export class ProviderCatalog {
 
   /** Resolve an explicit or default engine that supports this catalog's variant. */
   private _resolveProvider(selectedEngine: unknown): CatalogProvider {
-    const engine = selectedEngine === undefined ? this.capabilities().defaultAIEngine : selectedEngine;
-    if (typeof engine !== "string") throw new TypeError("No default AI engine for this variant.");
+    if (selectedEngine !== undefined && typeof selectedEngine !== "string") {
+      throw new TypeError("AI engine must be a string identifier.");
+    }
+    const engine = selectedEngine ?? this.capabilities().defaultAIEngine;
+    if (engine === null) throw new TypeError("No default AI engine for this variant.");
     const provider = this._providers.get(engine);
     if (!provider) throw new RangeError("Unknown AI engine: " + engine);
     if (!provider.supportedVariants.includes(this.rules.descriptor.id)) {

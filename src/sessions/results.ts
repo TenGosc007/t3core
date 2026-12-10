@@ -1,14 +1,20 @@
 /** Shared action outcomes and serializable session errors. */
 import type { FinishedGameStatus } from "@/game/contracts";
 
+/**
+ * AI failure category: provider initialization, any other calculation failure,
+ * an illegal answer, or a provider-owned timeout. `ENGINE_ERROR_CODES` lists them.
+ */
+export type EngineErrorCode =
+  | "ai_initialization_failed"
+  | "ai_failed"
+  | "illegal_ai_move"
+  | "ai_timeout";
+
 /** Serializable AI failure exposed in action results and error-phase snapshots. */
 export type EngineError = {
   /** Initialization, calculation, illegal-answer or provider-owned timeout category. */
-  readonly code:
-    | "ai_initialization_failed"
-    | "ai_failed"
-    | "illegal_ai_move"
-    | "ai_timeout";
+  readonly code: EngineErrorCode;
   /** Human-readable failure description. */
   readonly message: string;
 };

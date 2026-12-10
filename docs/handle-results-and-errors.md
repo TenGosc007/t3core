@@ -55,7 +55,8 @@ plain, serializable data with a `code` and a `message`:
 | `ai_initialization_failed` / `ai_timeout` | A provider reported these through `AIProviderError` |
 
 The `message` is the thrown error's message, or the thrown string. When neither
-is a nonempty string, it is `AI strategy failed.`.
+is a nonempty string, it is `AI strategy failed.`. `ENGINE_ERROR_CODES` lists
+every code; use `isEngineErrorCode()` to validate a stored or received code.
 
 The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
 earlier position, which clears the error, or `restart()`. When the AI fails on
@@ -70,12 +71,15 @@ The constructor, `getCapabilities()` and `getVariants()` validate their input
 synchronously and throw. `run()` validates its options the same way, but as an
 async method it returns a rejected promise:
 
-- `TypeError` for a wrong shape or type: unknown options, a non-object AI
+- `TypeError` for a wrong shape or type: unknown options, a missing mode, a
+  mode, variant, engine or human symbol that is not a string, a non-object AI
   configuration, an unsupported difficulty, a non-finite seed, malformed
   custom parameters or provider metadata, duplicate engine IDs.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
   human symbol other than `O`/`X`, a custom parameter outside its range, a
   `moveDelayMs` outside 0–2147483647.
+
+Messages name the rejected value, for example `Unsupported game mode: solo`.
 
 Validate untrusted values with the type guards before construction; see
 [Build a setup screen](build-a-setup-screen.md#validate-saved-or-typed-values).

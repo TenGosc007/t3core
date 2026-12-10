@@ -89,6 +89,7 @@ without a cast:
 | `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
+| `ENGINE_ERROR_CODES` | `isEngineErrorCode` | AI failure codes in `error.code` |
 
 ```js
 import { TicTacToe, isAIDifficulty, isPlayerSymbol, isVariantId } from 't3core';

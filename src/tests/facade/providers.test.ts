@@ -132,6 +132,31 @@ for (const invalid of [
   });
 }
 
+test("configuration errors use TypeError for types and RangeError for values, naming the value", () => {
+  const thrown = (options: unknown): unknown => {
+    try {
+      Reflect.construct(TicTacToe, [options]);
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  };
+  for (const [options, error] of [
+    [{}, new TypeError("Mode must be a string identifier.")],
+    [{ mode: 1 }, new TypeError("Mode must be a string identifier.")],
+    [{ mode: "solo" }, new RangeError("Unsupported game mode: solo")],
+    [{ mode: "singleplayer", humanSymbol: 5 }, new TypeError("Human symbol must be a string.")],
+    [{ mode: "singleplayer", humanSymbol: "Y" }, new RangeError("Unsupported human symbol: Y. Use O or X.")],
+    [{ mode: "singleplayer", ai: { engine: 5 } }, new TypeError("AI engine must be a string identifier.")],
+    [{ mode: "singleplayer", ai: { engine: "deep" } }, new RangeError("Unknown AI engine: deep")],
+    [{ mode: "singleplayer", ai: { difficulty: "impossible" } },
+      new TypeError("Unsupported difficulty for AI engine alphabeta: impossible")],
+  ] as const) {
+    // toStrictEqual compares the error class as well as the message.
+    expect(thrown(options)).toStrictEqual(error);
+  }
+});
+
 test("AI-vs-AI without players uses two default alpha-beta players", async () => {
   for (const options of [{ mode: "aivsai" }, { mode: "aivsai", aiPlayers: undefined }] as const) {
     const game = new TicTacToe(options);
