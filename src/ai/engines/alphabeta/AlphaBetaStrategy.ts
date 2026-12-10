@@ -1,12 +1,22 @@
+import type { AlphaBetaCustomSettings, AlphaBetaSettings } from "./config";
 import type { MoveContext, MoveStrategy } from "@/ai/types";
 import type { BoardField, BoardSnapshot } from "@/game/types/Board.types";
 
-import { AIDifficulty } from "@/ai/difficulty";
+import { AIDifficulty, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { mulberry32 } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
 
 import { alphaBeta, MOVE_ORDER_3X3 } from "./alphaBeta";
-import { ALPHA_BETA_CONFIG } from "./config";
+import { ALPHA_BETA_CONFIG, customAlphaBetaSettings } from "./config";
+
+/** A preset level (hard when omitted) or normalized custom parameters, with an optional seed. */
+export type AlphaBetaStrategyOptions =
+  | { readonly difficulty?: AIDifficulty; readonly seed?: number }
+  | {
+    readonly difficulty: typeof CUSTOM_DIFFICULTY;
+    readonly custom: AlphaBetaCustomSettings;
+    readonly seed?: number;
+  };
 
 /**
  * {@link MoveStrategy} backed by Alfa-Beta pruning with per-difficulty knobs.
@@ -24,11 +34,13 @@ import { ALPHA_BETA_CONFIG } from "./config";
  * to replay its sequence from the beginning.
  */
 export class AlphaBetaStrategy implements MoveStrategy {
-  private readonly _difficulty: AIDifficulty;
+  private readonly _settings: AlphaBetaSettings;
   private readonly _rng: () => number;
 
-  constructor(options: { difficulty?: AIDifficulty; seed?: number } = {}) {
-    this._difficulty = options.difficulty ?? AIDifficulty.HARD;
+  constructor(options: AlphaBetaStrategyOptions = {}) {
+    this._settings = options.difficulty === CUSTOM_DIFFICULTY
+      ? customAlphaBetaSettings(options.custom)
+      : ALPHA_BETA_CONFIG[options.difficulty ?? AIDifficulty.HARD];
     this._rng =
       options.seed !== undefined ? mulberry32(options.seed) : Math.random;
   }
@@ -53,7 +65,7 @@ export class AlphaBetaStrategy implements MoveStrategy {
       );
     }
 
-    const config = ALPHA_BETA_CONFIG[this._difficulty];
+    const config = this._settings;
 
     // Mistake: with probability `mistakeRate`, ignore Alfa-Beta and play a
     // random legal move.

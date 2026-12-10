@@ -1,4 +1,4 @@
-import type { AIEngineMetadata, AIProvider } from "@/ai/providers/types";
+import type { AICustomParameters, AIEngineMetadata, AIProvider } from "@/ai/providers/types";
 import type { VariantDescriptor, VariantId } from "@/game/contracts";
 import type { SessionMode } from "@/sessions/state/types";
 
@@ -10,6 +10,35 @@ export type CapabilitiesOptions = {
   readonly aiProviders?: readonly AIProvider[];
 };
 
+/** Mode filter and additional providers for listing variants without creating AI strategies. */
+export type VariantsOptions = {
+  /** Mode the variants must support; omitted lists every implemented variant. */
+  readonly mode?: SessionMode;
+  /** Additional providers included alongside built-ins for this query only. */
+  readonly aiProviders?: readonly AIProvider[];
+};
+
+/**
+ * Descriptor of an implemented variant, returned by `getVariants()`. Its ID is
+ * typed as {@link VariantId}, so it can be passed to `getCapabilities()` and the
+ * constructor without a guard.
+ */
+export type SelectableVariant = VariantDescriptor & {
+  /** Implemented variant identifier. */
+  readonly id: VariantId;
+};
+
+/**
+ * Frozen metadata of one engine compatible with the queried variant, with its
+ * option metadata resolved for that variant. Contains no factories.
+ */
+export type AIEngineCapabilities = Omit<AIEngineMetadata, "supportedVariants" | "acceptsSeed" | "customParameters"> & {
+  /** Whether the engine accepts a seed option; false when its provider omits acceptsSeed. */
+  readonly acceptsSeed: boolean;
+  /** Parameters of the custom difficulty on this variant, or null when the engine has none. */
+  readonly customParameters: AICustomParameters | null;
+};
+
 /** Frozen metadata describing available play modes and compatible AI engines. */
 export type GameCapabilities = {
   /** Resolved metadata for the queried variant. */
@@ -19,5 +48,5 @@ export type GameCapabilities = {
   /** alphabeta when compatible, otherwise null; custom engines are never implicit defaults. */
   readonly defaultAIEngine: string | null;
   /** Compatible engine metadata only; contains no factories or engine instances. */
-  readonly aiEngines: readonly Omit<AIEngineMetadata, "supportedVariants">[];
+  readonly aiEngines: readonly AIEngineCapabilities[];
 };

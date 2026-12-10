@@ -82,15 +82,16 @@ test("enumeration guards narrow untrusted values", () => {
 test("difficulty list matches AIConfig and the alpha-beta capabilities, easiest first", () => {
   type AlphaBetaDifficulty = NonNullable<Extract<AIConfig, { engine?: "alphabeta" }>["difficulty"]>;
   expectTypeOf<(typeof AI_DIFFICULTIES)[number]>().toEqualTypeOf<AIDifficulty>();
-  expectTypeOf<AlphaBetaDifficulty>().toEqualTypeOf<AIDifficulty>();
-  expect(AI_DIFFICULTIES).toEqual(["easy", "normal", "hard", "perfect"]);
+  // custom selects explicit search parameters; it is not part of the ordered preset list.
+  expectTypeOf<AlphaBetaDifficulty>().toEqualTypeOf<AIDifficulty | "custom">();
+  expect(AI_DIFFICULTIES).toEqual(["easy", "normal", "hard", "expert"]);
   expect(Object.isFrozen(AI_DIFFICULTIES)).toBe(true);
   const alphaBeta = TicTacToe.getCapabilities().aiEngines.find((engine) => engine.id === "alphabeta");
   expect(alphaBeta).toMatchObject({ difficulties: AI_DIFFICULTIES, defaultDifficulty: "normal" });
 });
 
 test("a guarded difficulty is accepted by the constructor without a cast", () => {
-  const selected: unknown = "perfect";
+  const selected: unknown = "expert";
   if (!isAIDifficulty(selected)) throw new Error("Expected a difficulty");
   expectTypeOf(selected).toEqualTypeOf<AIDifficulty>();
   const game = new TicTacToe({ mode: "singleplayer", ai: { engine: "alphabeta", difficulty: selected } });

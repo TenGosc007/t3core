@@ -1,0 +1,119 @@
+# Build a setup screen
+
+A pre-game screen offers choices in order: the mode, then a board variant for
+that mode, then an engine, difficulty and options for each AI player. t3core
+supplies every list, so the screen needs no hard-coded values and passes the
+selection to the constructor without casts.
+
+```text
+mode → variant → [each AI player] engine → difficulty or custom → seed
+```
+
+## 1. Modes
+
+`SESSION_MODES` lists `pvp`, `singleplayer` and `aivsai`. Show the modes a
+variant supports from `getCapabilities({ variant }).modes`: a variant without
+any compatible AI engine supports only `pvp`.
+
+## 2. Variants for the mode
+
+`TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
+variants with a compatible engine for the AI modes. Each entry is the frozen
+variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`), and its
+`id` is typed as `VariantId`, so it needs no guard:
+
+```js
+import { TicTacToe } from 't3core';
+
+for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
+  const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
+  console.log(variant.rows, variant.columns, aiEngines.map((engine) => engine.id));
+}
+```
+
+Only `classic-3x3` is implemented today; the lists let a screen pick up
+future variants without code changes.
+
+## 3. AI options for each player
+
+`getCapabilities({ variant }).aiEngines` describes every engine compatible
+with the variant. Engine IDs are unique; `defaultAIEngine` is `alphabeta`
+when it is compatible.
+
+| Field | Use it to |
+| --- | --- |
+| `id`, `version` | Name the engine and record which behavior version played. |
+| `difficulties` | Offer presets, easiest first; empty for engines without difficulty. |
+| `defaultDifficulty` | Preselect a preset, or `null`. |
+| `customParameters` | Offer a "custom" choice with fields for each parameter's `type`, `min`, `max` and `default`, or `null`. |
+| `acceptsSeed` | Show an optional seed field. |
+
+```js
+import { SESSION_MODES, TicTacToe } from 't3core';
+
+const mode = SESSION_MODES[2]; // 'aivsai', chosen from the list
+const [variant] = TicTacToe.getVariants({ mode });
+const { aiEngines } = TicTacToe.getCapabilities({ variant: variant.id });
+const engine = aiEngines.find(({ id }) => id === 'alphabeta');
+// Offer engine.difficulties, plus 'custom' when engine.customParameters is not
+// null, and a seed field when engine.acceptsSeed is true.
+const game = new TicTacToe({
+  mode,
+  variant: variant.id,
+  aiPlayers: [
+    { engine: 'alphabeta', difficulty: 'expert' },
+    { engine: 'alphabeta', difficulty: 'custom', custom: { maxDepth: 3 }, seed: 7 },
+  ],
+});
+```
+
+Capabilities return frozen metadata. They never validate player options,
+create engines or start calculations, so a screen can query them freely.
+
+## 4. The human symbol
+
+`PLAYER_SYMBOLS` lists `O` and `X` in turn order. In `singleplayer`, choosing
+`X` lets the AI open the game.
+
+## Validate saved or typed values
+
+Settings files, URLs and command-line flags hold untrusted strings. Each list
+has a type guard that narrows such a value, so it can reach the constructor
+without a cast:
+
+| List | Guard | Values |
+| --- | --- | --- |
+| `SESSION_MODES` | `isSessionMode` | Play modes |
+| `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
+| `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
+| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
+| `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
+| `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
+
+```js
+import { TicTacToe, isAIDifficulty, isPlayerSymbol, isVariantId } from 't3core';
+
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  variant: isVariantId(saved.variant) ? saved.variant : 'classic-3x3',
+  humanSymbol: isPlayerSymbol(saved.symbol) ? saved.symbol : 'O',
+  ai: { difficulty: isAIDifficulty(saved.difficulty) ? saved.difficulty : 'normal' },
+});
+```
+
+A saved `custom` difficulty is not a preset, so check it separately
+(`saved.difficulty === 'custom'`) and pass its parameters as `custom`.
+
+## Gotchas
+
+- Read difficulty lists from capabilities, not from `AI_DIFFICULTIES`:
+  another engine or variant can offer different levels.
+- Custom engines registered with `aiProviders` appear in capabilities and
+  variant lists only when you pass the same `aiProviders` to the query.
+- `getCapabilities()` and `getVariants()` throw `TypeError` for malformed query
+  options or provider metadata, and `RangeError` for an unknown variant or mode.
+
+## Next steps
+
+- [Configure the AI](configure-the-ai.md): what each difficulty and parameter does.
+- [AI providers](ai-providers.md): add engines that appear in these lists.

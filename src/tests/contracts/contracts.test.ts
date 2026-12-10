@@ -34,6 +34,7 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<{ mode: "pvp"; ai: { engine: "random" } }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
 });
 
 test("snapshot narrowing connects phase, result, error and input availability", () => {
@@ -142,6 +143,14 @@ test("invalid consumer calls and mutation attempts are rejected by tsc", () => {
     new TicTacToe({ mode: "pvp", variant: "connect-9x9-5" });
     // @ts-expect-error Random AI does not accept a difficulty setting.
     new TicTacToe({ mode: "singleplayer", ai: { engine: "random", difficulty: "hard" } });
+    // @ts-expect-error The custom difficulty requires its parameters.
+    new TicTacToe({ mode: "singleplayer", ai: { difficulty: "custom" } });
+    // @ts-expect-error Custom parameters are accepted only with the custom difficulty.
+    new TicTacToe({ mode: "singleplayer", ai: { difficulty: "hard", custom: { maxDepth: 3 } } });
+    // @ts-expect-error Random AI has no custom difficulty.
+    new TicTacToe({ mode: "singleplayer", ai: { engine: "random", custom: {} } });
+    // @ts-expect-error Custom parameters are limited to the alpha-beta search knobs.
+    new TicTacToe({ mode: "singleplayer", ai: { difficulty: "custom", custom: { budget: 20 } } });
     // @ts-expect-error Board snapshots cannot be mutated.
     state.board[0] = "X";
     // @ts-expect-error Nested status data cannot be mutated.

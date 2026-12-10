@@ -55,13 +55,25 @@ impact, compatibility and migration, verification results, and documentation
 updates. Mark checks you ran and explain skipped ones; use a Conventional
 Commit PR title as described below.
 
+Report vulnerabilities privately as described in the
+[security policy](SECURITY.md), never in a public issue. Participation in
+issues, pull requests and discussions follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+Keep the [README](README.md) short: features, installation, a quick start
+and links. Detailed consumer documentation belongs in task-oriented guides in
+[`docs/`](docs/README.md); add each new guide to the documentation index.
+
 ## Project skills
 
 | Skill | Use it to |
 | --- | --- |
 | [`t3core-api-review`](.agents/skills/t3core-api-review/SKILL.md) | Review changes to the public API, behavior contracts, or npm package. |
 | [`t3core-session-regression`](.agents/skills/t3core-session-regression/SKILL.md) | Reproduce or test session lifecycle, cancellation, and notification bugs. |
+| [`t3core-architecture-review`](.agents/skills/t3core-architecture-review/SKILL.md) | Review module responsibilities, design patterns, and dependency direction for a structural change. |
+| [`fallow`](.agents/skills/fallow/SKILL.md) | Investigate code health, unused code, duplication, and import cycles with the pinned Fallow version. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
+| [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
@@ -183,7 +195,8 @@ defaults, events, snapshot semantics, and session lifecycle:
    package consumer fixtures when exports, declarations, or supported
    import patterns change. Run `yarn package:check` for those changes.
 3. Update the relevant API description and examples in [README.md](README.md)
-   in the same change. Update [ARCHITECTURE.md](ARCHITECTURE.md) when module
+   or the [guides](docs/README.md) in the same change. Update
+   [ARCHITECTURE.md](ARCHITECTURE.md) when module
    responsibilities, dependency direction, or documented contracts change.
 4. For an incompatible change, include migration instructions in the relevant
    README section or a linked migration note in the same change. State who

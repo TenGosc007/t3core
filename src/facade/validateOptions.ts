@@ -29,6 +29,22 @@ export function validateOptions(options: Options): void {
   }
 }
 
+/**
+ * Guard the options of a static discovery query for JavaScript callers:
+ * a plain object with only the allowed keys and, when present, an aiProviders array.
+ */
+export function validateQueryOptions(options: unknown, query: string, keys: readonly string[]): void {
+  if (typeof options !== "object" || options === null || Array.isArray(options)) {
+    throw new TypeError(query + " options must be an object.");
+  }
+  for (const key of Object.keys(options)) {
+    if (!keys.includes(key)) throw new TypeError("Unsupported " + query.toLowerCase() + " option: " + key);
+  }
+  if ("aiProviders" in options && options.aiProviders !== undefined && !Array.isArray(options.aiProviders)) {
+    throw new TypeError("aiProviders must be an array.");
+  }
+}
+
 /** Validate mode-specific fields and return the extra keys that mode allows. */
 function validateModeOptions(options: Options): readonly string[] {
   switch (options.mode) {
@@ -40,8 +56,10 @@ function validateModeOptions(options: Options): readonly string[] {
       }
       return ["humanSymbol", "ai"];
     case "aivsai": {
-      // Holes and undefined slots would otherwise fall back to the default engine.
+      // Omitted players use the defaults; holes and undefined slots would otherwise
+      // fall back to the default engine silently.
       const players: unknown = options.aiPlayers;
+      if (players === undefined) return ["aiPlayers"];
       if (!Array.isArray(players) || players.length !== 2 ||
           players[0] === undefined || players[1] === undefined) {
         throw new TypeError("AI-vs-AI requires two player configurations.");

@@ -2,7 +2,7 @@
 
 `t3core` is a framework-independent TypeScript library for Tic Tac Toe. It
 provides game rules and history, AI move selection, session orchestration,
-and a typed facade. React integration lives in the [README](README.md);
+and a typed facade. React integration is described in the [React guide](docs/framework-integration.md);
 the runtime library has no React dependency.
 
 ## Public API and internal modules
@@ -19,7 +19,7 @@ source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
 public to npm consumers.
 
-The [README](README.md) describes public usage and action outcomes; the
+The [README](README.md) and the [guides](docs/README.md) describe public usage and action outcomes; the
 [provider guide](docs/ai-providers.md) covers custom AI engines. The
 [migration notes](docs/v2-migration.md) describe breaking API changes.
 The descriptions below cover the v2 API published as `next` prereleases.
@@ -30,7 +30,7 @@ The descriptions below cover the v2 API published as `next` prereleases.
 | [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Only classic 3×3 is supported. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
-| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities`. Wrappers, catalog and construction helpers are internal. |
+| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
 | [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection and default symbols. | Implementations and constants remain internal. |
 
 ### Contract ownership
@@ -357,6 +357,10 @@ It has a required synchronous `dispose()` method. See the
 `TicTacToe.getCapabilities` exposes only frozen metadata; it never validates
 player options or invokes factories. Its default is alpha-beta when compatible,
 otherwise null. No implicit fallback to custom providers is selected.
+`TicTacToe.getVariants` builds the same catalog for each variant in the rule
+catalog and keeps those whose capabilities include the requested mode. It
+narrows each descriptor ID to `VariantId` with `isVariantId`; contract tests
+keep `VARIANT_IDS` equal to the rule catalog.
 
 The internal adapter separates the provider extension contract from existing
 board/context engine implementations. This is an internal boundary, not a second
@@ -384,12 +388,19 @@ recreate them (or the facade) to replay the original sequence. The stateless
 `AIMoveResult` status and never applies the chosen move itself.
 
 Built-in provider behavior versions are independent of the package version.
-Alpha-beta is at `2.0.0`, because it added `easy` and `perfect` and changed
+Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed
 `normal`; random stays at `1.0.0`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
 must define every level.
 Provider catalogs are local; they never mutate a global registration list.
+A catalog copies each provider's option metadata (`acceptsSeed`, and the
+`customParameters` entry for its own variant) when it is built, so capabilities
+report `acceptsSeed: false` and `customParameters: null` for providers without them.
+`ProviderCatalog.prepare` accepts the reserved `custom` difficulty only for an
+engine with parameters for its variant and normalizes the `custom` object
+against them before `validateOptions`. Alpha-beta turns the normalized values
+into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CONFIG`.
 
 ## Build and verification boundaries
 

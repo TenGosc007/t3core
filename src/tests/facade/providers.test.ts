@@ -1,4 +1,4 @@
-import type { AIConfig, AIProvider, SinglePlayerOptions } from "@/index";
+import type { AIConfig, AIProvider, AivsAiInstance, SinglePlayerOptions } from "@/index";
 
 import { expect, expectTypeOf, test, vi } from "vitest";
 
@@ -17,7 +17,7 @@ test("capabilities are frozen metadata and never validate options or create engi
     aiEngines: [
       {
         id: "alphabeta", version: "2.0.0",
-        difficulties: ["easy", "normal", "hard", "perfect"], defaultDifficulty: "normal",
+        difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
       { id: "random", version: "1.0.0", difficulties: [], defaultDifficulty: null },
       { id: "choice", version: "1.0.0", difficulties: [], defaultDifficulty: null },
@@ -115,6 +115,8 @@ for (const invalid of [
   { mode: "singleplayer", ai: [] },
   { mode: "singleplayer", humanSymbol: "Y" },
   { mode: "pvp", ai: {} },
+  { mode: "aivsai", aiPlayers: null },
+  { mode: "aivsai", aiPlayers: [] },
   { mode: "aivsai", aiPlayers: [{}] },
   { mode: "aivsai", aiPlayers: [{ engine: "random" }, undefined] },
   { mode: "aivsai", aiPlayers: [undefined, {}] },
@@ -129,6 +131,18 @@ for (const invalid of [
     expect(() => Reflect.construct(TicTacToe, [invalid])).toThrow();
   });
 }
+
+test("AI-vs-AI without players uses two default alpha-beta players", async () => {
+  for (const options of [{ mode: "aivsai" }, { mode: "aivsai", aiPlayers: undefined }] as const) {
+    const game = new TicTacToe(options);
+    expectTypeOf(game).toEqualTypeOf<AivsAiInstance>();
+    expect(game.snapshot.phase).toBe("idle");
+    const result = await game.run();
+    expect(result.status).toBe("success");
+    expect(game.snapshot.moves.length).toBeGreaterThanOrEqual(5);
+    game.dispose();
+  }
+});
 
 test("undefined fields of other modes are omitted, and an empty AI config selects the default", () => {
   new TicTacToe({ mode: "pvp", humanSymbol: undefined, ai: undefined, aiPlayers: undefined }).dispose();

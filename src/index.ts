@@ -8,6 +8,7 @@ export { PLAYER_SYMBOLS, VARIANT_IDS, isPlayerSymbol, isVariantId } from "./game
 export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";
+export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
 
 export type {
   AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,
@@ -25,6 +26,10 @@ export type {
   RestartResult, StopResult, UndoResult, UndoToResult, EngineError, RejectionReason,
 } from "./sessions/results";
 export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload } from "./sessions/types";
-export type { AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata } from "./ai/providers/types";
-export type { GameCapabilities, CapabilitiesOptions } from "./facade/catalog/types";
+export type {
+  AIProvider, AIStrategy, AIInput, AIRequest, AIEngineMetadata, AIParameterSpec, AICustomParameters,
+} from "./ai/providers/types";
+export type {
+  GameCapabilities, CapabilitiesOptions, AIEngineCapabilities, SelectableVariant, VariantsOptions,
+} from "./facade/catalog/types";
 export type { GameRules } from "./strategies/strategies.types";

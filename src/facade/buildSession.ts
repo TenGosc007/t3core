@@ -19,7 +19,7 @@ export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): 
 
   const factories = options.mode === "singleplayer"
     ? [catalog.prepare(options.ai)]
-    : [catalog.prepare(options.aiPlayers[0]), catalog.prepare(options.aiPlayers[1])];
+    : (options.aiPlayers ?? [{}, {}]).map((player) => catalog.prepare(player));
   const created: AIStrategy[] = [];
   const createPlayer = (index: number) => {
     const factory = factories[index];

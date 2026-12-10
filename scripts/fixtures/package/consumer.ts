@@ -3,6 +3,8 @@ import type {
   AIDifficulty,
   AIProvider,
   AIRequest,
+  AivsAiInstance,
+  AlphaBetaCustomOptions,
   BoardSnapshot,
   GameCapabilities,
   GameMove,
@@ -11,12 +13,14 @@ import type {
   PlayerSymbol,
   PvPInstance,
   RestartResult,
+  SelectableVariant,
   SessionSnapshot,
   SnapshotFor,
   StopResult,
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  VariantId,
 } from "t3core";
 
 import * as core from "t3core";
@@ -65,7 +69,7 @@ async function verifyConsumer() {
       !isRejectionReason("invalid_undo_target")) {
     throw new Error("Runtime enumerations or guards are broken");
   }
-  const selected: unknown = "perfect";
+  const selected: unknown = "expert";
   if (!Object.isFrozen(AI_DIFFICULTIES) || !isAIDifficulty(selected)) {
     throw new Error("Difficulty enumeration or guard is broken");
   }
@@ -77,9 +81,21 @@ async function verifyConsumer() {
     throw new Error("Setup guards are broken");
   }
   new TicTacToe({ mode, variant, humanSymbol, ai: { engine: "alphabeta", difficulty } }).dispose();
+  const knobs: AlphaBetaCustomOptions = { maxDepth: 3 };
+  const tuned: AIConfig = { difficulty: "custom", custom: knobs, seed: 1 };
+  new TicTacToe({ mode, variant, humanSymbol, ai: tuned }).dispose();
+  const variants: readonly SelectableVariant[] = TicTacToe.getVariants({ mode, aiProviders: [choiceProvider] });
+  const [listed] = variants;
+  if (listed === undefined || !Object.isFrozen(variants) || providerFactories !== 0) {
+    throw new Error("Variant discovery must list frozen descriptors without creating an engine");
+  }
+  const listedVariant: VariantId = listed.id;
+  const demo: AivsAiInstance = new TicTacToe({ mode: "aivsai", variant: listedVariant });
+  demo.dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
-      !capabilities.aiEngines.some((engine) => engine.id === "choice")) {
+      !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||
+      capabilities.aiEngines.find((engine) => engine.id === "alphabeta")?.customParameters?.maxDepth?.max !== 9) {
     throw new Error("Capabilities must expose metadata without creating an engine");
   }
   const custom = new TicTacToe({
@@ -225,8 +241,8 @@ export function checkInvalidCalls() {
   state.moves.push({ player: "O", position: 0 });
   // @ts-expect-error Board indices must be numeric.
   pvp.playMove("4");
-  // @ts-expect-error AI-vs-AI requires both configurations.
-  new TicTacToe({ mode: "aivsai" });
+  // @ts-expect-error AI-vs-AI players, when given, need both configurations.
+  new TicTacToe({ mode: "aivsai", aiPlayers: [{}] });
   const ai = new TicTacToe({ mode: "aivsai", aiPlayers: [{}, {}] });
   void ai.run().then((result) => {
     if (result.status === "success") {
