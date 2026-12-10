@@ -150,6 +150,13 @@ prerelease that introduced it.
   than `ai_initialization_failed` or `ai_timeout` now reports `ai_failed`
   instead of passing through. A string rejection becomes the error message,
   and an empty message becomes `AI strategy failed.`.
+- Exceptions from subscribers and event handlers no longer reach the action
+  that triggered them. The remaining callbacks still run, the action returns
+  its usual result, and the exception is rethrown in a microtask as an uncaught
+  error; in Node it ends the process unless an `uncaughtException` handler is
+  installed. `dispose()` never throws; subscriber and provider cleanup
+  exceptions are reported the same way. Move `try`/`catch` from around actions
+  into the callbacks whose errors you handle.
 
 ### From 2.0.0-canary.2
 

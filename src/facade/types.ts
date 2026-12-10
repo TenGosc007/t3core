@@ -48,6 +48,8 @@ type InstanceEvents = {
    * Observes snapshot changes, including phase changes without a board move.
    * Registration does not invoke the callback; read getSnapshot() once to render.
    * This function is bound and stable. Registrations after disposal are inert.
+   * A callback exception is reported as uncaught (rethrown in a microtask); it
+   * does not stop later subscribers or the action, nor change its result.
    * @param callback - Synchronous listener; read getSnapshot() inside it.
    * @returns Independent, idempotent unsubscribe function for this registration.
    * @example
@@ -59,7 +61,8 @@ type InstanceEvents = {
   /**
    * Registers a synchronous gameplay listener. Snapshots are published before
    * their gameplay events; use subscribe() for rendering the complete state.
-   * Callback exceptions propagate without rolling back applied moves.
+   * A handler exception is reported as uncaught (rethrown in a microtask); it
+   * does not stop later handlers or the action, nor change its result.
    * @param event - move, turn, ai-thinking or finished.
    * @param handler - Listener receiving the event-specific payload.
    */
@@ -119,7 +122,8 @@ type InstanceEvents = {
    * Permanently closes the game, cancels work, releases AI resources and removes
    * listeners. Repeated disposal is safe; the final snapshot remains readable.
    * Later actions refuse with disposed. For a reusable pause, call stop().
-   * @throws Propagates subscriber or provider cleanup exceptions after cleanup.
+   * Never throws: subscriber and provider cleanup exceptions are reported as
+   * uncaught (rethrown in a microtask) after cleanup completes.
    */
   dispose(): void;
 };

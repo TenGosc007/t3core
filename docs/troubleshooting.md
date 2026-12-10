@@ -58,6 +58,13 @@ The session is in the `error` phase. Call `undo()` to return to an earlier
 position, or `restart()`; after a failed AI opening only `restart()` helps. See
 [Handle results and errors](handle-results-and-errors.md#ai-failures).
 
+## An uncaught error comes from my subscriber or event handler
+
+Callback exceptions are reported as uncaught errors instead of reaching the
+action that triggered them, and the game keeps running. The stack trace points
+to your callback; fix it or catch errors inside it. See
+[Handle results and errors](handle-results-and-errors.md#exceptions-in-your-callbacks).
+
 ## The same seed gives different moves after `restart()`
 
 `restart()` continues each engine's random sequence. Create a new game with the

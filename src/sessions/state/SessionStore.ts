@@ -3,6 +3,7 @@ import type { SessionIdentity, SessionSnapshot } from "./types";
 import type { Game } from "@/game/Game";
 import type { GameEventPayload } from "@/game/types/Game.types";
 
+import { reportUncaught } from "../reportUncaught";
 import { createSnapshot } from "./createSnapshot";
 
 /** Owns cached state and subscriptions without attaching listeners to Game. */
@@ -48,7 +49,9 @@ export class SessionStore {
     for (const entry of [...this._listeners]) {
       // A nested reset publishes its own snapshot; stop the obsolete delivery.
       if (this._snapshot !== next) break;
-      if (this._listeners.has(entry)) entry.callback();
+      if (!this._listeners.has(entry)) continue;
+      // An application exception must not skip later subscribers or interrupt the session.
+      try { entry.callback(); } catch (error) { reportUncaught(error); }
     }
   }
 }

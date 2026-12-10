@@ -124,7 +124,8 @@ and freezes them. A malformed entry, or an entry for a variant missing from
 `AIStrategy` for each AI player and session. Initialize expensive resources
 lazily in `calculateMove`; the constructor performs no calculations.
 If construction fails after creating another player, that player's resources
-are disposed before the original exception is rethrown. A factory must clean up
+are disposed before the original exception is rethrown; a cleanup exception
+is reported as uncaught (rethrown in a microtask). A factory must clean up
 its own partially allocated resources if it throws before returning them.
 
 ### Custom difficulty
@@ -167,8 +168,8 @@ when a provider ignores its signal.
 The session owns strategies and calls `dispose()` once when closing permanently.
 Stop/restart/undo retain them, including their RNG sequence and loaded resources.
 Dispose must release Workers, listeners and other owned resources. All players
-are cleaned up even if one cleanup throws. Cleanup exceptions propagate after
-the session is closed; an application subscriber exception takes precedence.
+are cleaned up even if one cleanup throws. `dispose()` on the game never throws:
+each cleanup exception is reported as uncaught (rethrown in a microtask).
 
 Throw `AIProviderError('ai_initialization_failed', message)` from lazy
 initialization, or `AIProviderError('ai_timeout', message)` when the provider's

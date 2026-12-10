@@ -53,8 +53,9 @@ export type ActionError = {
 
 /**
  * Discriminated action outcome: success, rejected, aborted or error.
- * Narrow status before reading value, reason or error. AI failures are data;
- * invalid construction and application callback exceptions still throw.
+ * Narrow status before reading value, reason or error. AI failures are data and
+ * invalid configuration throws. Application callback exceptions are reported as
+ * uncaught and never change a result.
  * @typeParam T - Success payload; void except for run()'s terminal result.
  * @typeParam Reason - Refusals permitted by the particular action.
  */

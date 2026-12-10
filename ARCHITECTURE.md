@@ -233,10 +233,12 @@ stateDiagram-v2
 
 Here `active` groups human turns, AI calculation and AI-vs-AI readiness.
 For AI-vs-AI, restart/undo stop at readiness rather than continuing autoplay.
-A callback exception can also publish `paused` when it interrupts a move.
+An exception from internal `Game` listeners can also publish `paused` when it
+interrupts a move; application callbacks cannot interrupt one.
 
-Callbacks run synchronously at each emission. Listener exceptions propagate;
-they do not roll back an already applied move. A callback can also call
+Callbacks run synchronously at each emission. [`reportUncaught`](src/sessions/reportUncaught.ts)
+isolates each subscriber and event handler: its exception is rethrown in a
+microtask, and delivery and the operation continue. A callback can also call
 `restart()` or start another operation from a ready-state callback, so session code
 checks generation and operation identity after callbacks and awaited work.
 A nested publication supersedes the remaining old notification delivery.
@@ -304,9 +306,9 @@ position without special cases.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in
-cleanup even if a subscriber throws. Owned strategies are disposed once; every
-player is cleaned up even if another cleanup fails. The subscriber exception
-takes precedence over cleanup exceptions. Later subscriptions are inert. Gameplay
+cleanup. Owned strategies are disposed once; every player is cleaned up even if
+another cleanup fails. Dispose never throws: subscriber and cleanup exceptions
+are reported as uncaught, in that order. Later subscriptions are inert. Gameplay
 event delivery stops when a listener invalidates the operation or disposes;
 remaining listeners do not receive an obsolete event. Repeated disposal is safe.
 Sessions and the facade have no `reset()`: restart starts a new game, and only
@@ -317,8 +319,8 @@ internal Game/Board storage keeps synchronous reset operations.
 All actions are asynchronous except synchronous stop/undo and void dispose.
 Run's success value is a frozen terminal result; repeating run after completion
 returns it without new moves or notifications. AI failures return serializable
-error data and publish error state. Constructor and application callback errors
-still throw without rolling back applied moves; callback errors are not AI errors.
+error data and publish error state. Invalid configuration throws from the
+constructor. Application callback errors never change a result and are not AI errors.
 
 Cancellation combines the logical promise race with a cooperative `AbortSignal`.
 Only an active request is aborted; completed requests are detached first. The

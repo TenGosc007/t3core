@@ -44,6 +44,7 @@ export interface AIStrategy {
    * Synchronously releases all owned resources, including Workers and listeners.
    * The session calls this once on permanent disposal, including rollback after
    * another player's construction fails. Stop/restart/undo retain this strategy.
+   * An exception is reported as uncaught and does not stop other cleanup.
    */
   dispose(): void;
 }
