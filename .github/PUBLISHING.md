@@ -218,8 +218,10 @@ Users install prereleases with `npm install t3core@next`.
    package has already been built and checked.
 
 Local `npm pack` and `npm publish` run `prepack` to build the package first.
-The archive contains separate declarations for ESM (`index.d.mts`) and
-CommonJS (`index.d.ts`), selected by the corresponding `exports` condition.
+The archive contains declarations for ESM (`index.d.mts`) and CommonJS
+(`index.d.ts`), selected by the corresponding `exports` condition; the ESM file
+re-exports the CommonJS one. It also contains `llms.txt` with links to the
+documentation at the release tag `v<version>`.
 The published package has no install-time build hook.
 
 Publication runs share one concurrency group and do not cancel an active

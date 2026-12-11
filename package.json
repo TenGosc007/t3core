@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "Framework-independent TypeScript engine for Tic Tac Toe with PvP, human vs AI and AI vs AI modes",
   "scripts": {
-    "build": "rm -rf dist && tsup",
+    "build": "rm -rf dist && tsup && node scripts/postbuild.mjs",
     "build:watch": "tsup --watch",
     "prepack": "yarn build",
     "package:check": "node scripts/check-package.mjs",
@@ -65,7 +65,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "docs"
+    "llms.txt"
   ],
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

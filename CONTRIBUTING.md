@@ -163,8 +163,10 @@ installs it in a temporary consumer project, and checks both types and runtime
 behavior for ESM and CommonJS. It checks Node16 and NodeNext resolution for
 both formats, Bundler resolution for ESM, and TypeScript's CommonJS
 `import = require` syntax. Declaration checking uses `skipLibCheck: false`.
-It also verifies ISC license metadata and that the installed archive contains
-the complete [LICENSE](LICENSE) text from the repository.
+It also verifies ISC license metadata, that the installed archive contains
+the complete [LICENSE](LICENSE) text from the repository, that `index.d.mts`
+re-exports `index.d.ts`, that `llms.txt` links to the packaged version, and
+that `docs/` is not in the archive.
 The check needs npm and registry access to install runtime dependencies;
 it removes its temporary project and tarball afterwards. CI, publication,
 and `release:check` run this check automatically.
@@ -186,9 +188,11 @@ commits and release tags stay in those temporary repositories.
 
 For documentation-only changes, check claims against the implementation,
 run changed examples, and run `yarn docs:check` and `git diff --check`.
-`yarn docs:check` verifies relative links and heading anchors, and that guides
-in `docs/`, which ship in the npm package, link to files outside it with
-repository URLs. CI and `release:check` run it. Code checks are needed when the change also modifies
+`yarn docs:check` verifies relative links, links to files on the repository's
+`main` branch and heading anchors. It also checks that `README.md`, which ships
+in the npm package, links to files outside the package with repository URLs,
+and that `llms.txt` can be rendered from the documentation index. CI and
+`release:check` run it. Code checks are needed when the change also modifies
 behavior, types, or configuration. The
 [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
 each kind of change touches.
@@ -262,6 +266,16 @@ The build produces `dist/index.mjs` with `dist/index.d.mts` for ESM and
 conditions in `exports` select the corresponding declarations first, then
 the runtime entry. The top-level `types` field remains a fallback for older
 TypeScript resolution.
+
+After tsup, [`scripts/postbuild.mjs`](scripts/postbuild.mjs) replaces
+`dist/index.d.mts` with a re-export of `dist/index.d.ts`, so the declarations
+and their JSDoc ship once. It stops the build if tsup emits different
+declarations for the two formats or a default export. It also writes
+`llms.txt`, an index of the guides for AI tools, from
+[`scripts/llms.template.md`](scripts/llms.template.md) and `docs/README.md`.
+The file is generated and ignored by Git. The npm package contains `dist`,
+`llms.txt`, `README.md`, `LICENSE` and `package.json`; the guides stay in the
+repository.
 
 `npm pack` and `npm publish` build through `prepack` so a missing or stale
 `dist` is refreshed before packaging. There is no `prepare` hook: installing
