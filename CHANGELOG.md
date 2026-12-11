@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.0.0](https://github.com/TenGosc007/t3core/compare/v1.5.0...v2.0.0) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* **sessions:** add paced AI-vs-AI autoplay and accept the current position in undoTo ([#50](https://github.com/TenGosc007/t3core/issues/50))
+* **ai:** add setup discovery, engine option metadata and a custom difficulty ([#47](https://github.com/TenGosc007/t3core/issues/47))
+* expose move history, undoTo, winning lines and runtime enumerations ([#44](https://github.com/TenGosc007/t3core/issues/44))
+* harden error handling and focus the tests on the public facade ([#51](https://github.com/TenGosc007/t3core/issues/51))
+* rebuild the public API around the TicTacToe facade ([#40](https://github.com/TenGosc007/t3core/issues/40))
+* require Node.js 18 and prepare the 2.0.0 release ([#52](https://github.com/TenGosc007/t3core/issues/52))
+
+### Features
+
+* **ai:** add setup discovery, engine option metadata and a custom difficulty ([#47](https://github.com/TenGosc007/t3core/issues/47)) ([51344a2](https://github.com/TenGosc007/t3core/commit/51344a2323202443034e48d282e173433e848ab3))
+* difficulty levels ([#46](https://github.com/TenGosc007/t3core/issues/46)) ([b235b78](https://github.com/TenGosc007/t3core/commit/b235b783cf56135b2350a94e137b04cb78f204ee))
+* expose move history, undoTo, winning lines and runtime enumerations ([#44](https://github.com/TenGosc007/t3core/issues/44)) ([743d8cc](https://github.com/TenGosc007/t3core/commit/743d8cc74ae3cc67707b0d64842c923a1bf0efa2))
+* harden error handling and focus the tests on the public facade ([#51](https://github.com/TenGosc007/t3core/issues/51)) ([1a09de6](https://github.com/TenGosc007/t3core/commit/1a09de68048dc5634be7334fb69de4c069f3f407))
+* rebuild the public API around the TicTacToe facade ([#40](https://github.com/TenGosc007/t3core/issues/40)) ([7ab78dd](https://github.com/TenGosc007/t3core/commit/7ab78dd86c64983871311f262a9f0f8bf3e559ec))
+* **sessions:** add paced AI-vs-AI autoplay and accept the current position in undoTo ([#50](https://github.com/TenGosc007/t3core/issues/50)) ([cc8c1cd](https://github.com/TenGosc007/t3core/commit/cc8c1cd445189c83532fa79b050f88f1bb61e450))
+
+### Build System
+
+* require Node.js 18 and prepare the 2.0.0 release ([#52](https://github.com/TenGosc007/t3core/issues/52)) ([44215ea](https://github.com/TenGosc007/t3core/commit/44215eabc3f1d07567ed9f88410714994f711caf))
+
 ## [2.0.0-canary.3](https://github.com/TenGosc007/t3core/compare/v1.5.0...v2.0.0-canary.3) (2026-12-09)
 
 ### ⚠ BREAKING CHANGES
