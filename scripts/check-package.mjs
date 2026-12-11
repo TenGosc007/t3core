@@ -56,7 +56,21 @@ try {
   for (const filename of ["index.js", "index.mjs", "index.d.ts", "index.d.mts"]) {
     assert(existsSync(path.join(installedRoot, "dist", filename)), `Missing dist/${filename} in npm archive`);
   }
+  // The ESM declarations re-export the CommonJS ones, so the JSDoc ships once.
+  assert.equal(
+    readFileSync(path.join(installedRoot, "dist/index.d.mts"), "utf8").trim(),
+    'export * from "./index.js";',
+    "dist/index.d.mts must re-export dist/index.d.ts",
+  );
+  assert(!existsSync(path.join(installedRoot, "docs")), "The guides stay in the repository, not in the npm archive");
   const installedPackage = JSON.parse(readFileSync(path.join(installedRoot, "package.json"), "utf8"));
+  const llms = readFileSync(path.join(installedRoot, "llms.txt"), "utf8");
+  assert.match(llms, /^# t3core\n/, "llms.txt must start with the project name");
+  assert(
+    llms.includes(`/blob/v${installedPackage.version}/docs/getting-started.md`),
+    "llms.txt must link to the documentation of the packaged version",
+  );
+  console.log("Package OK: one declaration file, llms.txt for this version, no docs/");
   assert.equal(installedPackage.types, "./dist/index.d.ts");
   assert.equal(installedPackage.license, "ISC");
   assert.equal(

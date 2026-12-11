@@ -415,8 +415,10 @@ into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CON
 
 [`tsup.config.ts`](tsup.config.ts) bundles the public entry into CommonJS
 and ESM with matching declarations. Package `exports` selects the right
-format. Generated `dist` files are build output; edit sources instead.
-`prepack` builds before npm packaging or publication.
+format. [`scripts/postbuild.mjs`](scripts/postbuild.mjs) then makes the ESM
+declarations re-export the CommonJS ones and renders `llms.txt` from the
+documentation index. Generated `dist` files and `llms.txt` are build output;
+edit sources instead. `prepack` builds before npm packaging or publication.
 
 Tests under [`src/tests`](src/tests) cover game, AI, session, facade, and
 public API behavior. [`scripts/check-package.mjs`](scripts/check-package.mjs)

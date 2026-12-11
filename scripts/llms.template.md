@@ -1,0 +1,25 @@
+# t3core
+
+> Framework-independent TypeScript engine for Tic Tac Toe. One `TicTacToe`
+> facade runs PvP, human vs AI and AI vs AI games and publishes frozen
+> snapshots of their state.
+
+This index describes t3core {{version}}; every link points to the documentation
+of that version. Rules that apply to all code using the package:
+
+- Import from `t3core`. Source paths and internal modules are not supported imports.
+- `new TicTacToe({ mode })` takes `pvp`, `singleplayer` or `aivsai`. Invalid
+  configuration throws `TypeError` or `RangeError` at construction.
+- In `pvp` and `singleplayer` games call `start()`, then `playMove(index)`.
+  `aivsai` games have `step()` and `run()` instead, and need no `start()`.
+- Moves use zero-based, row-major cell indices, and `O` always opens the game.
+- Actions resolve to a result whose `status` is `success`, `rejected`,
+  `aborted` or `error`. Refusals and AI failures are results, not exceptions;
+  only invalid `run()` options reject the promise.
+- `getSnapshot()` returns frozen state. `subscribe()` calls you after every
+  change, not at registration, so render once yourself.
+- Exceptions thrown by subscribers and event handlers do not reach the action;
+  they are rethrown in a microtask and surface as uncaught errors.
+- `dispose()` cancels pending AI work and removes listeners; later actions are refused.
+
+{{sections}}

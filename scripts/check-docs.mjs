@@ -1,20 +1,26 @@
 // Checks links in the consumer and contributor documentation:
-// - relative links point to existing files, and heading anchors exist;
-// - files in docs/, which ship in the npm package, link to files outside docs/
-//   with repository URLs, because those files are not in the package.
+// - relative links and links to files on the main branch of the repository
+//   point to existing files, and heading anchors exist;
+// - README.md, which ships in the npm package, links to files outside the
+//   package with repository URLs, so the links also work in node_modules;
+// - llms.txt can be rendered from the documentation index.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { renderLlms } from "./llms.mjs";
+
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const docsRoot = path.join(projectRoot, "docs");
+const REPOSITORY_FILES = "https://github.com/TenGosc007/t3core/blob/main/";
 const ROOT_FILES = [
   "README.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
   "AGENTS.md", ".github/PUBLISHING.md",
 ];
-// Files listed in package.json "files" next to docs/, plus files npm always ships.
-const SHIPPED_OUTSIDE_DOCS = new Set(["README.md", "LICENSE", "package.json"]);
+const SHIPPED_DOCUMENTS = new Set(["README.md"]);
+// Files listed in package.json "files", plus files npm always ships.
+const PACKAGE_FILES = new Set(["README.md", "LICENSE", "package.json", "llms.txt"]);
 
 function markdownFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -57,24 +63,32 @@ const files = [
 
 for (const file of files) {
   const relative = path.relative(projectRoot, file);
-  const shipped = file.startsWith(docsRoot + path.sep);
+  const shipped = SHIPPED_DOCUMENTS.has(relative);
   for (const [, link] of stripCode(readFileSync(file, "utf8")).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue; // http(s), mailto and other schemes.
-    const [target, anchor] = link.split("#");
-    const resolved = target ? path.resolve(path.dirname(file), target) : file;
+    const repositoryFile = link.startsWith(REPOSITORY_FILES);
+    // Other http(s), mailto and scheme links are not checked.
+    if (!repositoryFile && /^[a-z][a-z0-9+.-]*:/i.test(link)) continue;
+    const [target, anchor] = (repositoryFile ? link.slice(REPOSITORY_FILES.length) : link).split("#");
+    const base = repositoryFile ? projectRoot : path.dirname(file);
+    const resolved = target ? path.resolve(base, target) : file;
     if (!existsSync(resolved)) {
       problems.push(`${relative}: missing target ${link}`);
       continue;
     }
-    const outsideDocs = !resolved.startsWith(docsRoot + path.sep) && resolved !== docsRoot;
-    if (shipped && target && outsideDocs &&
-        !SHIPPED_OUTSIDE_DOCS.has(path.relative(projectRoot, resolved))) {
-      problems.push(`${relative}: ${link} is not in the npm package; use a repository URL`);
+    if (shipped && target && !repositoryFile &&
+        !PACKAGE_FILES.has(path.relative(projectRoot, resolved))) {
+      problems.push(`${relative}: ${link} is not in the npm package; use ${REPOSITORY_FILES}<path>`);
     }
     if (anchor && resolved.endsWith(".md") && !hasAnchor(resolved, anchor)) {
       problems.push(`${relative}: missing anchor ${link}`);
     }
   }
+}
+
+try {
+  renderLlms("0.0.0");
+} catch (error) {
+  problems.push(`llms.txt: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 if (problems.length > 0) {

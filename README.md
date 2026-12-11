@@ -5,7 +5,7 @@
 A framework-independent TypeScript engine for Tic Tac Toe. One facade creates
 a game, publishes its state and runs human and AI turns.
 
-> Upgrading from 1.x? Follow the [migration guide](docs/v2-migration.md).
+> Upgrading from 1.x? Follow the [migration guide](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md).
 > Looking for a terminal game? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
 
 ## Key features
@@ -24,13 +24,15 @@ a game, publishes its state and runs human and AI turns.
 
 ## Documentation
 
-- [Documentation index](docs/README.md): all guides and references.
-- [Getting started](docs/getting-started.md): install, create a game, render it and play.
-- [Play in each mode](docs/game-modes.md): PvP, human vs AI and AI vs AI.
-- [Configure the AI](docs/configure-the-ai.md): difficulty presets, custom search and seeds.
-- [Build a setup screen](docs/build-a-setup-screen.md): list modes, variants and AI options.
-- [Troubleshooting](docs/troubleshooting.md): common problems and their fixes.
-- [Migrating to 2.0](docs/v2-migration.md) and the [changelog](CHANGELOG.md).
+- [Documentation index](https://github.com/TenGosc007/t3core/blob/main/docs/README.md): all guides and references.
+- [Getting started](https://github.com/TenGosc007/t3core/blob/main/docs/getting-started.md): install, create a game, render it and play.
+- [Play in each mode](https://github.com/TenGosc007/t3core/blob/main/docs/game-modes.md): PvP, human vs AI and AI vs AI.
+- [Configure the AI](https://github.com/TenGosc007/t3core/blob/main/docs/configure-the-ai.md): difficulty presets, custom search and seeds.
+- [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
+- [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.
+- [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
+- `llms.txt` in the npm package: an index of these guides for AI coding tools,
+  with links to the documentation of the installed version.
 
 ## Installation
 
@@ -68,14 +70,14 @@ game.dispose();
 
 `O` always opens the game, and moves use zero-based, row-major cell indices.
 Refusals and AI failures come back as results, not exceptions; see
-[Handle results and errors](docs/handle-results-and-errors.md). The other modes:
+[Handle results and errors](https://github.com/TenGosc007/t3core/blob/main/docs/handle-results-and-errors.md). The other modes:
 
 ```js
 const pvp = new TicTacToe({ mode: 'pvp' }); // start(), then playMove() for each player
 const demo = new TicTacToe({ mode: 'aivsai' }); // step() for one move, run() to the end
 ```
 
-Continue with [Getting started](docs/getting-started.md) for the full walkthrough.
+Continue with [Getting started](https://github.com/TenGosc007/t3core/blob/main/docs/getting-started.md) for the full walkthrough.
 
 ## Contributing
 
@@ -83,8 +85,8 @@ See [CONTRIBUTING.md](https://github.com/TenGosc007/t3core/blob/main/CONTRIBUTIN
 for setup, checks and package verification, and
 [ARCHITECTURE.md](https://github.com/TenGosc007/t3core/blob/main/ARCHITECTURE.md)
 for module responsibilities. Please follow the
-[Code of Conduct](CODE_OF_CONDUCT.md) and report vulnerabilities as described in
-the [security policy](SECURITY.md), not in public issues.
+[Code of Conduct](https://github.com/TenGosc007/t3core/blob/main/CODE_OF_CONDUCT.md) and report vulnerabilities as described in
+the [security policy](https://github.com/TenGosc007/t3core/blob/main/SECURITY.md), not in public issues.
 
 ## License
 

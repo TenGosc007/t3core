@@ -39,11 +39,17 @@ Never edit `CHANGELOG.md`; release tooling generates it from commits.
   READMEs and release notes link to it.
 - **JSDoc** in `src/`: the reference shipped in the type declarations.
 
-`docs/` ships in the npm package, but `src/`, `ARCHITECTURE.md`,
-`CONTRIBUTING.md`, `CHANGELOG.md` and `SECURITY.md` do not. From `docs/`, link
-to those files with `https://github.com/TenGosc007/t3core/blob/main/<path>`.
-Link between guides with relative paths. Do not move or rename a published
-document; add a new one instead.
+The npm package ships `README.md`, `LICENSE` and a generated `llms.txt`, but
+not `docs/`. In `README.md`, link to every other file with
+`https://github.com/TenGosc007/t3core/blob/main/<path>`, so the links also work
+in `node_modules`. Elsewhere, use relative links or the same repository URLs.
+Do not move or rename a published document; add a new one instead.
+
+`llms.txt` is an index of the guides for AI tools. The build renders it from
+the [template](../../../scripts/llms.template.md) and the sections of
+`docs/README.md`, with links to the release tag of the package version. Keep
+each index entry in the form `- [Title](guide.md): description`. When a change
+affects a rule in the template, update the template in the same change.
 
 ## 3. Write
 
