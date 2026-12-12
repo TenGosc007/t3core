@@ -1,13 +1,14 @@
 # t3core documentation
 
 Task-oriented guides for t3core 2.0. Examples import from `t3core`; source
-paths and internal modules are not supported imports. The classic 3×3 board is
-implemented; larger boards, Worker/WASM engines and framework adapters are planned.
+paths and internal modules are not supported imports. Three boards are
+implemented: classic 3×3, four in a row on 5×5 and five in a row on 7×7;
+Worker/WASM engines and framework adapters are planned.
 
 ## Start here
 
 - [Getting started](getting-started.md): requirements, installation, a first game and core concepts.
-- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, and choosing the mode at runtime.
+- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, board variants and early draws, and choosing the mode at runtime.
 
 ## Playing against the computer
 

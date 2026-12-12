@@ -26,11 +26,11 @@ engines, and the [migration guide](docs/v2-migration.md) covers breaking changes
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
 | [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types are public. |
-| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Only classic 3×3 is supported. |
+| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5 and 7×7 boards. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
 | [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
-| [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection and default symbols. | Implementations and constants remain internal. |
+| [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection, [line windows and the winnable-line check](src/utils/lineWindows.ts), and default symbols. | Implementations and constants remain internal. |
 
 ### Contract ownership
 
@@ -87,9 +87,22 @@ re-export these definitions; public providers and snapshots use the same types.
 `GameStrategy` describes a variant and evaluates legality and status without
 owning mutable state. Game delegates both human and AI validation to these rules.
 Providers receive the same stateless rules for simulation and choose a move.
-Adding a board variant requires updating the
-game variant registry and its tests; alpha-beta currently validates a
-nine-cell board and cannot automatically support another variant.
+Classic 3×3 keeps its own rules and frozen winning combinations, which the
+full alpha-beta search shares. [`createNInRowStrategy`](src/strategies/variants/nInRow.ts)
+builds the rules of the larger boards from a descriptor: it lists every
+window of `winLength` cells with `createLineWindows`, and its `drawRule`
+decides when a position without a winner is drawn. `full-board` waits for the
+last cell; `no-winnable-line` draws as soon as `hasWinnableWindow` finds no
+window free of the opponent whose empty cells fit its owner's remaining moves.
+That check is sound, so it never ends a game that could still be won, and
+because it lives in `getStatus`, Game, snapshots, undo and AI simulations all
+see the same draw.
+
+Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
+game variant registry and its tests. Alpha-beta dispatches on the variant ID:
+the full search handles only classic 3×3, and
+[the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
+presets in `HEURISTIC_CONFIG` for every other variant it supports.
 
 ## State, snapshots, and history
 
@@ -123,8 +136,9 @@ The entire snapshot, including nested arrays and metadata, is frozen.
 Repeated reads reuse its reference. A phase-only change reuses the board and
 legal-moves, moves and undo-target arrays. Session `movesCount` counts occupied
 fields in the current position; it does not count retained future history.
-A win result carries every line completed by the final move; the classic rules
-return frozen references to their winning combinations.
+A win result carries every line completed by the final move; the rules return
+frozen references to their winning combinations or windows. On the larger
+boards a run longer than `winLength` is reported as each window it contains.
 
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
@@ -397,8 +411,13 @@ session restart does not recreate its strategies or rewind their RNGs;
 recreate them (or the facade) to replay the original sequence.
 
 Built-in provider behavior versions are independent of the package version.
-Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed
-`normal`; random stays at `1.0.0`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
+Alpha-beta is at `2.1.0`: `2.0.0` added `easy` and `expert` and changed
+`normal`, and `2.1.0` added the larger boards without changing 3×3 play;
+random stays at `1.0.0`. Both built-in engines support every ID in `VARIANT_IDS`.
+On the larger boards alpha-beta searches to a depth limit with an incremental
+line heuristic, considers only cells within a field of view of occupied ones,
+and on stronger levels scores one-short lines and unblockable double threats
+as wins. Its presets and custom depth ranges per variant live in `HEURISTIC_CONFIG`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
 must define every level.

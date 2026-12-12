@@ -11,7 +11,7 @@ supports, not board dimensions, because future variants may differ in win length
 import { TicTacToe } from 't3core';
 
 const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
-console.log(capabilities.variant); // Dimensions, winLength and lineRule.
+console.log(capabilities.variant); // Dimensions, winLength, lineRule and drawRule.
 console.log(capabilities.modes); // pvp, singleplayer, aivsai.
 console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
@@ -159,6 +159,8 @@ Declare the caller input type, for example
 move index. The frozen input contains the board, O/X symbols, current status,
 variant descriptor and stateless `GameRules`. Simulate on a private board copy,
 using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
+`getStatus` applies the variant's `drawRule`, so on the larger boards it reports
+a draw before the board is full.
 The session validates the returned move through the same Game rules as human
 input. A rule-specific human refusal is `rejected/illegal_move`; an invalid AI
 answer produces `error/illegal_ai_move`.
@@ -193,7 +195,8 @@ Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM
 execution remains future work. `GameRules` contains functions and cannot be
 structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
-inside that worker. No worklet is needed for the current 3×3 engines.
+inside that worker. No worklet is needed for the current built-in engines, which
+stay within a few tens of milliseconds even on 7×7.
 
 ## Next steps
 

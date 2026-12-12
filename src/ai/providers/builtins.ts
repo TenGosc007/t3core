@@ -6,15 +6,17 @@ import type { MoveStrategy } from "@/ai/types";
 
 import { AI_DIFFICULTIES, CUSTOM_DIFFICULTY, isAIDifficulty } from "@/ai/difficulty";
 import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
-import { ALPHA_BETA_CUSTOM_PARAMETERS } from "@/ai/engines/alphabeta/config";
+import { ALPHA_BETA_CUSTOM_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
 import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
+import { VARIANT_IDS } from "@/game/constants";
 
 /**
  * Provider versions change when move-selection behavior changes. 2.0.0 added
  * easy and expert and made normal block immediate threats. The custom difficulty
- * adds a configuration without changing any preset, so the version stays.
+ * adds a configuration without changing any preset, so the version stayed.
+ * 2.1.0 adds the heuristic search of the larger boards; classic-3x3 play is unchanged.
  */
-const ALPHA_BETA_VERSION = "2.0.0";
+const ALPHA_BETA_VERSION = "2.1.0";
 const RANDOM_VERSION = "1.0.0";
 const DEFAULT_DIFFICULTY: AIDifficulty = "normal";
 
@@ -68,7 +70,8 @@ function adapt(strategy: MoveStrategy): AIStrategy {
   };
 }
 
-const supportedVariants = Object.freeze(["classic-3x3"]);
+/** Both built-in engines support every implemented variant. */
+const supportedVariants: readonly string[] = VARIANT_IDS;
 
 const alphaBetaProvider: AIProvider<"alphabeta", AlphaBetaStrategyOptions> =
   Object.freeze({
@@ -78,7 +81,11 @@ const alphaBetaProvider: AIProvider<"alphabeta", AlphaBetaStrategyOptions> =
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,
-    customParameters: Object.freeze({ "classic-3x3": ALPHA_BETA_CUSTOM_PARAMETERS }),
+    customParameters: Object.freeze({
+      "classic-3x3": ALPHA_BETA_CUSTOM_PARAMETERS,
+      "four-in-row-5x5": heuristicCustomParameters("four-in-row-5x5"),
+      "five-in-row-7x7": heuristicCustomParameters("five-in-row-7x7"),
+    }),
     validateOptions: validateAlphaBeta,
     create: (options: AlphaBetaStrategyOptions) => adapt(new AlphaBetaStrategy(options)),
   });

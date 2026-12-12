@@ -37,9 +37,10 @@ renderGame(); // Registration does not notify.
 
 ## The board
 
-Cells are listed row by row. An empty cell holds its one-based label
-(`index + 1`); an occupied cell holds `'O'` or `'X'`. Actions, legal moves and
-events always use the zero-based index:
+Cells are listed row by row, `variant.columns` cells per row, so lay out the
+grid from the snapshot's `variant` rather than assuming 3×3. An empty cell
+holds its one-based label (`index + 1`); an occupied cell holds `'O'` or `'X'`.
+Actions, legal moves and events always use the zero-based index:
 
 ```js
 const { board } = game.getSnapshot();
@@ -51,7 +52,9 @@ board.forEach((field, index) => {
 
 A win lists every line its final move completed, as zero-based indices, for
 example `{ status: 'win', winner: 'O', lines: [[0, 4, 8]] }`. One move can
-complete two lines, so highlight `gameStatus.lines.flat()`.
+complete two lines, so highlight `gameStatus.lines.flat()`. On the larger
+boards a line has `variant.winLength` cells, and a run longer than that is
+reported as each overlapping line it contains; `lines.flat()` still covers it.
 
 ## Phases
 
@@ -91,7 +94,8 @@ the AI reply with `human-turn` or `finished`.
 
 ## Showing that the AI is thinking
 
-Built-in 3×3 calculations usually finish within a frame, so an indicator shown
+Built-in calculations usually finish within a frame, and on the larger boards
+within a few tens of milliseconds, so an indicator shown
 for every `ai-thinking` snapshot flickers. Show it after a short delay, and
 clear the timer when the phase changes:
 

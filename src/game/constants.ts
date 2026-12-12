@@ -9,7 +9,7 @@ export const PLAYER_SYMBOLS = Object.freeze(["O", "X"] as const satisfies readon
  * VariantId and the rule catalog. Pass an ID to `TicTacToe.getCapabilities()`
  * for its dimensions, modes and AI engines.
  */
-export const VARIANT_IDS = Object.freeze(["classic-3x3"] as const satisfies readonly VariantId[]);
+export const VARIANT_IDS = Object.freeze(["classic-3x3", "four-in-row-5x5", "five-in-row-7x7"] as const satisfies readonly VariantId[]);
 
 const symbols: ReadonlySet<string> = new Set(PLAYER_SYMBOLS);
 const variants: ReadonlySet<string> = new Set(VARIANT_IDS);
