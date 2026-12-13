@@ -144,6 +144,7 @@ yarn ts:check
 yarn test --run
 yarn build
 yarn package:check
+yarn size:check
 ```
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
@@ -152,7 +153,7 @@ coverage report. Both run two Vitest projects: `lib`, the library tests in
 tests in `scripts`, which take most of the run. Use `yarn test:lib --run` while
 working on the library; run the full suite before opening a pull request.
 `yarn fallow:dead-code` reports code that only tests use. `yarn release:check` runs lint, the documentation check, TypeScript checks,
-tests with coverage, Fallow health, the dead-code check and the package check in order, stopping on the first failure.
+tests with coverage, Fallow health, the dead-code check, the package check and the size check in order, stopping on the first failure.
 CI and local checks use the exact Fallow version declared in `package.json`.
 Vitest measures coverage for the code exercised by tests. Fallow skips estimated
 CRAP findings for `src/tests/**/*.test.ts` and still checks their cyclomatic
@@ -172,6 +173,15 @@ it removes its temporary project and tarball afterwards. CI, publication,
 and `release:check` run this check automatically.
 Consumer fixtures in `scripts/fixtures` run in the temporary project rather
 than Vitest, so they are excluded from Fallow's source health analysis.
+
+`yarn size:check` packs and installs the package the same way and measures
+what consumers download and bundle: the npm archive, the installed files,
+`dist` after gzip and brotli, and the code esbuild adds to an application for
+`import { TicTacToe }` and for a single small helper. It fails when a metric
+exceeds its limit in [`scripts/package-limits.json`](scripts/package-limits.json).
+The limits allow about 5% growth. When a change grows the package on purpose,
+run `yarn size:check --update` and explain the growth in the pull request.
+CI and `release:check` run this check.
 
 TypeScript enables `noUncheckedIndexedAccess`, `noImplicitReturns`,
 `noFallthroughCasesInSwitch`, `noUnusedLocals`, and `noUnusedParameters`

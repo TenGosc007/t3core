@@ -90,9 +90,9 @@ yarn release:check
 
 The dry run displays hook commands without executing them. Use
 `release:check` to actually run lint, the documentation check, TypeScript checks, tests with fresh
-coverage, Fallow, and `package:check`. The package check builds via `prepack`,
+coverage, Fallow, `package:check` and `size:check`. The package check builds via `prepack`,
 packs and installs a temporary consumer, then verifies ESM/CommonJS types and
-runtime behavior. A normal release runs the same
+runtime behavior; the size check compares the packed package with its limits. A normal release runs the same
 checks through its `before:init` hook before changing the version or changelog.
 A failed check stops the release.
 
