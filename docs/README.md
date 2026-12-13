@@ -1,6 +1,6 @@
 # t3core documentation
 
-Task-oriented guides for t3core 2.0. Examples import from `t3core`; source
+Task-oriented guides for t3core 3.0. Examples import from `t3core`; source
 paths and internal modules are not supported imports. Three boards are
 implemented: classic 3×3, four in a row on 5×5 and five in a row on 7×7;
 Worker/WASM engines and framework adapters are planned.

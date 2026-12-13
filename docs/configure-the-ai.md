@@ -46,8 +46,8 @@ next to an occupied one, and opens in the center.
 | `expert` | 6 plies | 5 plies | none | Yes |
 
 - Reading threats means that a line one symbol short counts as a win for the
-  player to move, and two such lines of the other player, which one move
-  cannot both block, count as a loss. So `hard` and `expert` block an open
+  player to move. Two such lines of the other player count as a loss when
+  their empty cells differ, because one move cannot block both. So `hard` and `expert` block an open
   line before it becomes unstoppable: an open three on 7×7, an open two on
   5×5. `hard` still plays some random moves.
 - A random move is a cell next to the existing symbols, so a mistake still
@@ -79,9 +79,10 @@ const game = new TicTacToe({
 | `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | 2 | Plies searched; 9 is a full search on 3×3 |
 | `mistakeRate` | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
 
-- Omitted parameters use the `normal` preset, so `custom: {}` plays like `normal`.
-  On the larger boards, custom search also reads threats, which `normal`
-  does not, and breaks ties at random.
+- Omitted parameters take the values of the `normal` preset. On `classic-3x3`,
+  `custom: {}` therefore plays like `normal`. On the larger boards the other
+  settings differ: custom search also reads threats, which `normal` does not,
+  and breaks ties at random.
 - On the larger boards a deep custom search takes longer than any preset:
   at the maximum depth a move usually takes a few tens of milliseconds, and the
   slowest up to about a quarter of a second. The calculation blocks the thread

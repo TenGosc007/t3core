@@ -19,8 +19,8 @@ function parse(...rows: string[]): BoardField[] {
  */
 function canStillWin(rules: GameStrategy, fields: BoardField[], toMove: PlayerSymbol): boolean {
   for (let index = 0; index < fields.length; index++) {
-    if (typeof fields[index] !== "number") continue;
-    const original = fields[index] as BoardField;
+    const original = fields[index];
+    if (typeof original !== "number") continue;
     fields[index] = toMove;
     const status = rules.getStatus(fields).status;
     const found = status === "win" ||

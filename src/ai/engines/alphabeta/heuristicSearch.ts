@@ -129,9 +129,25 @@ class SearchPosition {
     this._update(cell, side, -1);
   }
 
-  /** No window is free of both players' symbols: nobody can win any more. */
-  get isDead(): boolean {
-    return this._openToAI === 0 && this._openToOpponent === 0;
+  /**
+   * Whether nobody can complete a window any more, by the variants' early-draw
+   * rule: a window counts only while its empty cells fit its owner's remaining
+   * moves. With at least two moves per window cell left, any open window fits.
+   */
+  isDrawn(toMove: Side): boolean {
+    if (this._openToAI === 0 && this._openToOpponent === 0) return true;
+    const { winLength } = this._geometry;
+    const empty = this.cells.length - this.stones;
+    if (empty >= 2 * winLength) return false;
+    const aiMoves = toMove === AI ? Math.ceil(empty / 2) : Math.floor(empty / 2);
+    const opponentMoves = empty - aiMoves;
+    for (let window = 0; window < this._aiCounts.length; window++) {
+      const own = this._aiCounts[window] ?? 0;
+      const other = this._opponentCounts[window] ?? 0;
+      if (other === 0 && winLength - own <= aiMoves) return false;
+      if (own === 0 && winLength - other <= opponentMoves) return false;
+    }
+    return true;
   }
 
   threatsOf(side: Side): number {
@@ -222,7 +238,7 @@ function search(
   position: SearchPosition, settings: HeuristicSettings,
   depth: number, alpha: number, beta: number, side: Side,
 ): number {
-  if (position.stones === position.cells.length || position.isDead) return 0;
+  if (position.stones === position.cells.length || position.isDrawn(side)) return 0;
   const sign = side === AI ? 1 : -1;
   if (depth >= settings.maxDepth) return sign * evaluate(position, settings, depth, side);
   const next: Side = side === AI ? OPPONENT : AI;

@@ -9,7 +9,7 @@ import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { HEURISTIC_CONFIG } from "@/ai/engines/alphabeta/config";
 import { MoveStrategyError } from "@/ai/types";
 import { TicTacToe } from "@/index";
-import { fiveInRow7x7Strategy } from "@/strategies/variants/nInRow";
+import { fiveInRow7x7Strategy, fourInRow5x5Strategy } from "@/strategies/variants/nInRow";
 
 const variant7x7 = fiveInRow7x7Strategy.descriptor;
 
@@ -80,6 +80,27 @@ test("expert stops an open three before it becomes an unstoppable open four", as
   for (let seed = 0; seed < 5; seed++) {
     expect([22, 26]).toContain(await move("expert", openThree, "X", seed));
   }
+});
+
+test("the search scores positions drawn by the early-draw rule as draws", async () => {
+  // X to move with four empty cells; every move is an exact draw, so a search
+  // that scores rule draws as 0 ties them all and picks among them at random.
+  const board = Object.freeze([
+    "O", "O", "O", "X", 5,
+    "O", "X", "O", "O", "X",
+    "X", "X", 13, "O", 15,
+    "X", "O", "X", "O", "X",
+    21, "X", "O", "X", "O",
+  ] satisfies BoardField[]);
+  const picks = new Set<number>();
+  for (let seed = 0; seed < 20; seed++) {
+    const strategy = new AlphaBetaStrategy({ difficulty: "custom", custom: { maxDepth: 2, mistakeRate: 0 }, seed });
+    picks.add(await strategy.calculateMove(board, {
+      aiSymbol: "X", opponentSymbol: "O", gameStatus: { status: "running" }, variant: fourInRow5x5Strategy.descriptor,
+    }));
+  }
+  expect(picks.size).toBeGreaterThan(1);
+  for (const pick of picks) expect([4, 12, 14, 20]).toContain(pick);
 });
 
 test("a mistake is still a move next to the existing symbols", async () => {

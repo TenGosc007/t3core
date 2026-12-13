@@ -44,8 +44,8 @@ complete a line:
   moves. With `n` empty cells, the player to move has `ceil(n / 2)` moves left
   and the other player `floor(n / 2)`.
 - The draw finishes the game like any other: the move emits `finished` with
-  `{ status: 'draw' }`, the phase becomes `finished` and `legalMoves` is empty,
-  while some cells of `board` stay empty.
+  `{ result: { status: 'draw' } }`, the phase becomes `finished` and
+  `legalMoves` is empty, while some cells of `board` stay empty.
 - The rule never ends a game that some order of the remaining moves could
   still win. Undo returns to a running position as usual.
 
