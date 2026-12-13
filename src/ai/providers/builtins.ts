@@ -40,7 +40,7 @@ function validateCommon(options: unknown, keys: readonly string[]): { options: o
 }
 
 /** The catalog has already filled defaults and checked ranges; keep only the known numbers. */
-function readCustom(value: unknown): AlphaBetaCustomSettings {
+export function readAlphaBetaCustom(value: unknown): AlphaBetaCustomSettings {
   if (typeof value !== "object" || value === null || !("maxDepth" in value) || !("mistakeRate" in value) ||
       typeof value.maxDepth !== "number" || typeof value.mistakeRate !== "number") {
     throw new TypeError("The custom AI difficulty needs maxDepth and mistakeRate.");
@@ -52,7 +52,7 @@ function validateAlphaBeta(input: unknown): AlphaBetaStrategyOptions {
   const { options, seed } = validateCommon(input, ["seed", "difficulty", "custom"]);
   const difficulty = "difficulty" in options ? options.difficulty : undefined;
   const custom = "custom" in options ? options.custom : undefined;
-  if (difficulty === CUSTOM_DIFFICULTY) return { seed, difficulty, custom: readCustom(custom) };
+  if (difficulty === CUSTOM_DIFFICULTY) return { seed, difficulty, custom: readAlphaBetaCustom(custom) };
   if (custom !== undefined) throw new TypeError("AI option custom requires difficulty: custom.");
   if (difficulty !== undefined && !isAIDifficulty(difficulty)) {
     throw new TypeError("Unsupported AI difficulty: " + String(difficulty));
@@ -61,7 +61,7 @@ function validateAlphaBeta(input: unknown): AlphaBetaStrategyOptions {
 }
 
 /** The catalog has already filled defaults and checked ranges; keep only the known numbers. */
-function readMCTSCustom(value: unknown): MCTSCustomSettings {
+export function readMCTSCustom(value: unknown): MCTSCustomSettings {
   if (typeof value !== "object" || value === null || !("iterations" in value) || !("exploration" in value) ||
       typeof value.iterations !== "number" || typeof value.exploration !== "number") {
     throw new TypeError("The custom MCTS difficulty needs iterations and exploration.");

@@ -1,11 +1,12 @@
 import type { TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
+import type { GameSettings } from "@/sessions/state/types";
 
 import { isPlayerSymbol } from "@/game/constants";
 
 type Options = TicTacToeOptions<readonly AIProvider[]>;
 
-const COMMON_KEYS = ["mode", "variant", "aiProviders"] as const;
+const COMMON_KEYS = ["mode", "variant", "aiProviders", "undo", "pause", "timing"] as const;
 /** Fields typed as optional `never` in other modes, so TypeScript allows undefined. */
 const MODE_KEYS: readonly string[] = ["humanSymbol", "ai", "aiPlayers"];
 
@@ -27,6 +28,31 @@ export function validateOptions(options: Options): void {
   if (options.aiProviders !== undefined && !Array.isArray(options.aiProviders)) {
     throw new TypeError("aiProviders must be an array.");
   }
+  resolveSettings(options);
+}
+
+/** Read a boolean option; undefined means the default. */
+function readFlag(options: Options, key: "undo" | "pause" | "timing", fallback: boolean): boolean {
+  const value: unknown = options[key];
+  if (value === undefined) return fallback;
+  if (typeof value !== "boolean") throw new TypeError("Option " + key + " must be a boolean.");
+  return value;
+}
+
+/**
+ * The undo, pause and timing options with their defaults, frozen. Timing
+ * requires a game that can be neither undone nor paused.
+ */
+export function resolveSettings(options: Options): GameSettings {
+  const settings = {
+    undo: readFlag(options, "undo", true),
+    pause: readFlag(options, "pause", true),
+    timing: readFlag(options, "timing", false),
+  };
+  if (settings.timing && (settings.undo || settings.pause)) {
+    throw new TypeError("Option timing requires undo: false and pause: false.");
+  }
+  return Object.freeze(settings);
 }
 
 /**

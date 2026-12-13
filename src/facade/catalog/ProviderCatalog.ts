@@ -1,5 +1,6 @@
 import type { GameCapabilities } from "./types";
 import type { AICustomParameters, AIProvider, AIStrategy } from "@/ai/providers/types";
+import type { AIPlayerSummary } from "@/sessions/state/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { CUSTOM_DIFFICULTY } from "@/ai/difficulty";
@@ -8,6 +9,7 @@ import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 import { normalizeCustomOptions, resolveCustomParameters } from "./customParameters";
+import { describeAIPlayer } from "./describeAIPlayer";
 import { validateProviderMetadata } from "./providerMetadata";
 
 function isOptionsObject(value: unknown): value is object {
@@ -50,6 +52,14 @@ const PVP_ONLY = Object.freeze(["pvp"] as const);
 type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters"> & {
   readonly acceptsSeed: boolean;
   readonly customParameters: AICustomParameters | null;
+  /** Whether the provider ships with t3core rather than coming from aiProviders. */
+  readonly builtIn: boolean;
+};
+
+/** A validated AI player: its strategy factory and its description for snapshots. */
+export type PreparedPlayer = {
+  readonly create: () => AIStrategy;
+  readonly summary: AIPlayerSummary;
 };
 
 /** Per-construction catalog. No global registrations or engine initialization. */
@@ -66,10 +76,12 @@ export class ProviderCatalog {
     this.rules = resolveGameStrategy({ variant }, ruleCatalog);
     // Array.from visits holes, so a sparse aiProviders entry is reported instead of skipped.
     const entries = [
-      ...builtins.map((provider) => ({ provider, position: "built-in providers" })),
-      ...Array.from(providers, (provider, index) => ({ provider, position: "aiProviders[" + index + "]" })),
+      ...builtins.map((provider) => ({ provider, position: "built-in providers", builtIn: true })),
+      ...Array.from(providers, (provider, index) => ({
+        provider, position: "aiProviders[" + index + "]", builtIn: false,
+      })),
     ];
-    for (const { provider, position } of entries) {
+    for (const { provider, position, builtIn } of entries) {
       const name = validateProviderMetadata(provider, position);
       if (this._providers.has(provider.id)) {
         throw new TypeError("Duplicate AI provider ID " + provider.id + " in " + position + ".");
@@ -84,6 +96,7 @@ export class ProviderCatalog {
         customParameters: resolveCustomParameters(provider, this.rules.descriptor.id, name),
         validateOptions: provider.validateOptions.bind(provider),
         create: provider.create.bind(provider),
+        builtIn,
       }));
     }
   }
@@ -102,7 +115,7 @@ export class ProviderCatalog {
   }
 
   /** Validate every player's configuration before any factory is invoked. */
-  prepare(config: object = {}): () => AIStrategy {
+  prepare(config: object = {}): PreparedPlayer {
     if (!isOptionsObject(config)) throw new TypeError("AI configuration must be an object.");
     const provider = this._resolveProvider("engine" in config ? config.engine : undefined);
     const options: Record<string, unknown> = {};
@@ -117,7 +130,10 @@ export class ProviderCatalog {
     if (!isOptionsObject(normalized)) {
       throw new TypeError("AI option validation must return an options object.");
     }
-    return () => provider.create(normalized);
+    return {
+      create: () => provider.create(normalized),
+      summary: describeAIPlayer(provider.id, provider.builtIn, normalized),
+    };
   }
 
   /** Resolve an explicit or default engine that supports this catalog's variant. */

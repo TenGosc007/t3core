@@ -17,6 +17,7 @@ import type {
   StepResult,
   StopResult,
   UndoResult,
+  UndoToResult,
 } from "@/sessions/results";
 import type { SessionSnapshot, SnapshotFor } from "@/sessions/state/types";
 
@@ -64,7 +65,10 @@ test("actions narrow refusals by method and run returns only terminal outcomes",
   expectTypeOf<Refusal<StartResult>["reason"]>().toEqualTypeOf<"busy" | "session_error" | "disposed">();
   expectTypeOf<Refusal<StepResult>["reason"]>().toEqualTypeOf<"busy" | "game_finished" | "session_error" | "disposed">();
   expectTypeOf<Refusal<RestartResult>["reason"]>().toEqualTypeOf<"disposed">();
-  expectTypeOf<Refusal<UndoResult>["reason"]>().toEqualTypeOf<"no_history" | "disposed">();
+  expectTypeOf<Refusal<UndoResult>["reason"]>().toEqualTypeOf<"no_history" | "disabled" | "disposed">();
+  expectTypeOf<Refusal<UndoToResult>["reason"]>()
+    .toEqualTypeOf<"no_history" | "invalid_undo_target" | "disabled" | "disposed">();
+  expectTypeOf<Refusal<StopResult>["reason"]>().toEqualTypeOf<"disabled" | "disposed">();
   expectTypeOf<Extract<RunResult, { status: "success" }>["value"]>().toEqualTypeOf<FinishedGameStatus>();
   expectTypeOf<Extract<StopResult | UndoResult, { status: "error" }>>().toBeNever();
   expectTypeOf<PlayMoveResult>().toExtend<ActionResult>();
@@ -156,6 +160,21 @@ test("invalid consumer calls and mutation attempts are rejected by tsc", () => {
     new TicTacToe({ mode: "singleplayer", ai: { engine: "random", custom: {} } });
     // @ts-expect-error Custom parameters are limited to the alpha-beta search knobs.
     new TicTacToe({ mode: "singleplayer", ai: { difficulty: "custom", custom: { budget: 20 } } });
+    const acceptOptions = (_options: TicTacToeOptions) => {};
+    // @ts-expect-error Timing requires undo and pause to be disabled.
+    new TicTacToe({ mode: "pvp", timing: true });
+    // @ts-expect-error Timing also requires pause to be disabled.
+    new TicTacToe({ mode: "singleplayer", timing: true, undo: false });
+    // @ts-expect-error Undo cannot stay enabled with timing.
+    new TicTacToe({ mode: "aivsai", timing: true, undo: true, pause: false });
+    // @ts-expect-error The options union enforces the same rule as the mode overloads.
+    acceptOptions({ mode: "pvp", timing: true, undo: false });
+    // @ts-expect-error Settings are booleans.
+    new TicTacToe({ mode: "pvp", undo: "no" });
+    // @ts-expect-error Game settings cannot be mutated.
+    state.settings.undo = false;
+    // @ts-expect-error AI player descriptions cannot be mutated.
+    state.players.O = null;
     // @ts-expect-error Board snapshots cannot be mutated.
     state.board[0] = "X";
     // @ts-expect-error Nested status data cannot be mutated.

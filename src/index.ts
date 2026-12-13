@@ -13,7 +13,7 @@ export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
 export type { MCTSCustomOptions } from "./ai/engines/mcts/config";
 
 export type {
-  AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,
+  AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, GameSettingsOptions,
 } from "./facade/options";
 export type {
   TicTacToeConstructor, PvPInstance, SinglePlayerInstance, AivsAiInstance, HumanInstance,
@@ -22,7 +22,9 @@ export type {
   BoardField, BoardSnapshot, GameMove, PlayerSymbol, VariantId, VariantDescriptor,
   GameStatus, RunningGameStatus, FinishedGameStatus,
 } from "./game/contracts";
-export type { SessionSnapshot, SnapshotFor, SessionMode } from "./sessions/state/types";
+export type {
+  SessionSnapshot, SnapshotFor, SessionMode, GameSettings, AIPlayerSummary, GamePlayers, GameTiming,
+} from "./sessions/state/types";
 export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,
   RestartResult, StopResult, UndoResult, UndoToResult, EngineError, EngineErrorCode, RejectionReason,

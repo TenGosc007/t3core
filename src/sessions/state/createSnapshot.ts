@@ -1,5 +1,5 @@
 import type { EngineError } from "../results";
-import type { SessionIdentity, SessionSnapshot } from "./types";
+import type { GamePlayers, GameSettings, GameTiming, SessionIdentity, SessionSnapshot } from "./types";
 import type {
   BoardSnapshot,
   GameStatus,
@@ -43,14 +43,26 @@ function readStatus(game: Game, previous?: SessionSnapshot): GameStatus {
   return Object.freeze({ status: "win", winner, lines: status.lines });
 }
 
+/** What a session adds to every snapshot of its Game; fixed except for the timing. */
+export type SnapshotContext = {
+  readonly identity: SessionIdentity;
+  /** Frozen once per session, so every snapshot shares the reference. */
+  readonly settings: GameSettings;
+  /** Frozen once per session, so every snapshot shares the reference. */
+  readonly players: GamePlayers;
+  /** The current measurement; its reference changes only with a move or reset. */
+  readonly timing: () => GameTiming | null;
+};
+
 /** Build only at a session commit boundary, after Game callbacks have returned. */
 export function createSnapshot(
   game: Game,
-  identity: SessionIdentity,
+  context: SnapshotContext,
   phase: SessionSnapshot["phase"],
   error: EngineError | null,
   previous?: SessionSnapshot,
 ): SessionSnapshot {
+  const { identity, settings, players } = context;
   const board = game.board;
   if (!isSessionBoard(board)) throw new RangeError("Sessions require O/X symbols.");
   const currentPlayer = parsePlayerSymbol(game.currentPlayer);
@@ -58,9 +70,12 @@ export function createSnapshot(
   const movesCount = board.filter((field) => typeof field === "string").length;
   const unchanged = previous?.board === board;
   const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
-  const undoTargets = unchanged && previous.phase !== "disposed"
-    ? previous.undoTargets
-    : getUndoTargets(game, identity);
+  let undoTargets: readonly number[] = EMPTY;
+  if (settings.undo) {
+    undoTargets = unchanged && previous.phase !== "disposed"
+      ? previous.undoTargets
+      : getUndoTargets(game, identity);
+  }
   const common = {
     board,
     variant: game.variant,
@@ -70,6 +85,9 @@ export function createSnapshot(
     moves: game.moves,
     undoTargets,
     canUndo: undoTargets.length > 0,
+    settings,
+    players,
+    timing: context.timing(),
   };
 
   if (phase === "disposed") {

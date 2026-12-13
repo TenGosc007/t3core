@@ -1,14 +1,16 @@
+import type { SessionOptions } from "./BaseSession";
 import type { GameSession, PlayMoveResult, StartResult } from "./types";
 import type { Game } from "@/game/Game";
 
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
 import { BaseSession } from "./BaseSession";
+import { parsePlayerSymbol } from "./state/createSnapshot";
 
 /** Local two-player orchestration; rules and state mutations belong to Game. */
 export class PvPGame extends BaseSession implements GameSession {
-  constructor(options: { game: Game }) {
-    super(options.game, { mode: "pvp", humanSymbol: null });
+  constructor(options: { game: Game } & SessionOptions) {
+    super(options.game, { mode: "pvp", humanSymbol: null }, [], options);
   }
 
   start(): Promise<StartResult> {
@@ -21,7 +23,7 @@ export class PvPGame extends BaseSession implements GameSession {
     if (refusal) return refusal;
     const operation = this._beginOperation();
     try {
-      const player = this._game.currentPlayer;
+      const player = parsePlayerSymbol(this._game.currentPlayer);
       const status = this._game.savePlayerMove(index);
       if (!this._isCurrent(operation)) return { status: "aborted" };
       if (status !== PlayerMoveStatus.SUCCESS) {
@@ -30,6 +32,7 @@ export class PvPGame extends BaseSession implements GameSession {
         }
         return { status: "rejected", reason: status };
       }
+      this._clock.recordHumanMove(player);
       const finished = this._game.gameStatus.status !== "running";
       if (!this._publish(operation, finished ? "finished" : "human-turn", true)) {
         return { status: "aborted" };
