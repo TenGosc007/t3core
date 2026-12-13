@@ -1,0 +1,169 @@
+# Summarize a finished game
+
+`summarizeGame(snapshot)` turns a finished game into one frozen object: the
+result, each player's moves and cells, the AI configurations and, when you
+enable timing, how long the game and each player's moves took. Use it for
+result screens, to analyze AI-vs-AI games or to submit games to a ranking.
+Three game options, `undo`, `pause` and `timing`, decide what a game allows
+and measures.
+
+## Choose undo, pause and timing
+
+Pass the options to the constructor in any mode. Omitted options keep the
+default behavior.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `undo` | `true` | `false` refuses `undo()` and `undoTo()` with `disabled`; `canUndo` is always `false` and `undoTargets` empty. |
+| `pause` | `true` | `false` refuses `stop()` with `disabled`. |
+| `timing` | `false` | `true` measures the game and each player's move time in `snapshot.timing` and in the summary. |
+
+Timing measures a game that can be neither undone nor paused, so
+`timing: true` requires `undo: false` and `pause: false`. TypeScript reports
+the other combinations, and the constructor throws
+`TypeError: Option timing requires undo: false and pause: false.` for
+JavaScript callers. Each option must be a boolean; `undefined` keeps the
+default.
+
+```js
+import { TicTacToe } from 't3core';
+
+// A ranked game: no undo, no pause, timed.
+const ranked = new TicTacToe({
+  mode: 'singleplayer',
+  ai: { difficulty: 'hard' },
+  undo: false,
+  pause: false,
+  timing: true,
+});
+```
+
+A `disabled` refusal changes nothing and does not cancel a pending AI reply.
+`dispose()` still works, and `restart()` starts a new game. A disposed game
+refuses every action with `disposed`, even one that its options disable.
+
+## Read the summary
+
+Call `summarizeGame()` with a snapshot. It reads nothing but the snapshot, so it
+also works for a snapshot you stored or one read after `dispose()`. While the
+position is still running it returns `null`, for example after `undo()` reopens
+a finished game.
+
+```js
+import { TicTacToe, summarizeGame } from 't3core';
+
+const game = new TicTacToe({ mode: 'singleplayer', ai: { difficulty: 'hard' } });
+game.on('finished', () => {
+  const summary = summarizeGame(game.getSnapshot());
+  if (summary) showResults(summary);
+});
+await game.start();
+```
+
+A singleplayer game on the classic board that the AI won, with timing:
+
+```json
+{
+  "schemaVersion": 1,
+  "mode": "singleplayer",
+  "variant": "classic-3x3",
+  "settings": { "undo": false, "pause": false, "timing": true },
+  "result": "win",
+  "winner": "X",
+  "humanSymbol": "O",
+  "outcome": "loss",
+  "winningLines": [[2, 4, 6]],
+  "totalMoves": 6,
+  "movesToWin": 3,
+  "gameTimeMs": 9214.6,
+  "players": {
+    "O": { "moves": 3, "cells": [0, 1, 3], "boardShare": 0.3333333333333333, "timeMs": 8803.2, "ai": null },
+    "X": {
+      "moves": 3,
+      "cells": [2, 4, 6],
+      "boardShare": 0.3333333333333333,
+      "timeMs": 3.1,
+      "ai": { "engine": "alphabeta", "difficulty": "hard", "custom": null, "seed": 7 }
+    }
+  },
+  "board": { "rows": 3, "columns": 3, "totalCells": 9, "occupiedCells": 6, "emptyCells": 3, "fillRatio": 0.6666666666666666 }
+}
+```
+
+The times depend on the players and the machine.
+
+| Field | Contains |
+| --- | --- |
+| `schemaVersion` | `1`; changes when the shape changes incompatibly |
+| `mode`, `variant` | The mode and the variant ID |
+| `settings` | The game's `undo`, `pause` and `timing` options |
+| `result`, `winner` | `'win'` with the winning symbol, or `'draw'` with `null` |
+| `humanSymbol`, `outcome` | In singleplayer, the human's symbol and `'win'`, `'loss'` or `'draw'` from the human's point of view; `null` in the other modes |
+| `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. Empty for a draw. |
+| `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made (`null` for a draw) |
+| `gameTimeMs` | Game time in milliseconds with timing, otherwise `null` |
+| `players.O`, `players.X` | Each player's `moves`, occupied `cells` in ascending order, `boardShare` (cells divided by all cells), `timeMs` with timing (otherwise `null`) and `ai` |
+| `board` | `rows`, `columns`, `totalCells`, `occupiedCells`, `emptyCells` and `fillRatio` (occupied divided by all cells) |
+
+- Ratios and times are not rounded; format them in your UI.
+- The larger boards end in a draw as soon as no line can be completed, so a
+  draw can leave cells empty and `fillRatio` below 1.
+- The move order stays in `snapshot.moves`; `cells` are sorted.
+
+## AI players
+
+`players.O.ai` and `players.X.ai` are `null` for humans and describe each AI
+after its defaults are filled in:
+
+| Engine | `difficulty` | `custom` | `seed` |
+| --- | --- | --- | --- |
+| `alphabeta` | A preset, `'normal'` when omitted, or `'custom'` | With `'custom'`, `{ maxDepth, mistakeRate }` including defaults; otherwise `null` | The configured seed, or `null` |
+| `mcts` | A preset, `'normal'` when omitted, or `'custom'` | With `'custom'`, `{ iterations, exploration }` including defaults; otherwise `null` | The configured seed, or `null` |
+| `random` | `null` | `null` | The configured seed, or `null` |
+| `external` | `null` | `null` | `null` |
+
+An engine registered through `aiProviders` is reported as `external`; its ID
+and options are not part of the summary. The same descriptions are in
+`snapshot.players` from the moment the game is created.
+
+A seed reproduces the moves of the first game of an instance only:
+`restart()` continues each engine's random sequence.
+
+## Measured time
+
+With `timing: true`, `snapshot.timing` holds `{ gameTimeMs, playerTimeMs: { O, X } }`
+in milliseconds, up to the latest move; after a win or draw it covers the
+whole game. Without timing it is `null`.
+
+- **Game time** is wall-clock time from the first `start()`, or the first
+  `step()` or `run()` in AI vs AI, to the latest move. In AI vs AI it includes
+  `moveDelayMs` pauses and the time before the next `step()`.
+- **A human's time** runs from the start of the turn, at the start of the game
+  or the previous move, to the accepted move. Refused moves do not stop it.
+- **An AI's time** runs from the request to the engine's answer, without
+  `moveDelayMs` pauses or the time before the next `step()`, so engines
+  compare fairly at any pace. An engine that yields while it calculates, such
+  as `mcts`, also lets other work of your application run in that time.
+- `restart()` starts a new measurement. A human-driven game starts it at once,
+  AI vs AI at its next `step()` or `run()`.
+- The clock keeps running while the page is hidden; the game cannot be paused.
+
+The time is read from `performance.now()` when moves happen; nothing ticks in
+between, so `snapshot.timing` changes only with a move or a restart. To show a
+running clock, start your own timer from the `turn` and `ai-thinking` events.
+
+Times measured in the player's browser or process can be manipulated. When a
+ranking depends on them, measure on your server as well.
+
+## Store or send a summary
+
+The summary contains only numbers, strings, booleans, `null`, arrays and
+plain objects, so `JSON.stringify(summary)` stores or sends it as is. Check
+`schemaVersion` when you read stored summaries. To accept only fair ranked
+games, check `settings.undo === false` before storing a result.
+
+## Next steps
+
+- [Control a game](control-a-game.md): undo, stop and restart in detail.
+- [Render a game](render-a-game.md): the snapshot fields, including `timing`.
+- [Configure the AI](configure-the-ai.md): the presets and custom parameters the summary reports.

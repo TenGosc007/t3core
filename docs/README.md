@@ -20,6 +20,7 @@ Gomoku on 15×15; Worker/WASM engines and framework adapters are planned.
 - [Render a game](render-a-game.md): snapshots, the board, phases, events and the AI-thinking indicator.
 - [Control a game](control-a-game.md): stop, restart, undo, move history and concurrency.
 - [Handle results and errors](handle-results-and-errors.md): action results, AI failures and configuration errors.
+- [Summarize a game](summarize-a-game.md): result summaries for result screens and rankings, the undo, pause and timing options, and measured move times.
 - [Use t3core with React](framework-integration.md): a hook, Strict Mode, SSR and other frameworks.
 
 ## Extending the engine
