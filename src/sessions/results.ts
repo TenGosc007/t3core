@@ -31,7 +31,8 @@ export type RejectionReason =
   | "no_history"
   | "invalid_undo_target"
   | "session_error"
-  | "disposed";
+  | "disposed"
+  | "disabled";
 
 /** Completed action; value is undefined except for the terminal result from run(). */
 export type ActionSuccess<T = void> = {
@@ -105,25 +106,32 @@ export type RunResult = ActionResult<
 /** Restart cancels existing work instead of refusing it as busy. */
 export type RestartResult = ActionResult<void, "disposed">;
 
-/** Synchronous operations may be invalidated by a subscriber, but do not run AI. */
+/**
+ * Synchronous operations may be invalidated by a subscriber, but do not run AI.
+ * disabled: the game was created with pause: false.
+ */
 export type StopResult =
   | ActionSuccess
-  | ActionRejected<"disposed">
+  | ActionRejected<"disabled" | "disposed">
   | ActionAborted;
 
-/** Synchronous undo outcome; no_history refuses without cancelling pending work. */
+/**
+ * Synchronous undo outcome; no_history refuses without cancelling pending work.
+ * disabled: the game was created with undo: false.
+ */
 export type UndoResult =
   | ActionSuccess
-  | ActionRejected<"no_history" | "disposed">
+  | ActionRejected<"no_history" | "disabled" | "disposed">
   | ActionAborted;
 
 /**
  * Synchronous undoTo outcome. Valid targets are the snapshot's undoTargets and the
  * current movesCount; no_history and invalid_undo_target refuse without cancelling work.
+ * disabled: the game was created with undo: false.
  */
 export type UndoToResult =
   | ActionSuccess
-  | ActionRejected<"no_history" | "invalid_undo_target" | "disposed">
+  | ActionRejected<"no_history" | "invalid_undo_target" | "disabled" | "disposed">
   | ActionAborted;
 
 /** Internal completion of an operation that has already passed its guards. */

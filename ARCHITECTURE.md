@@ -9,7 +9,7 @@ the runtime library has no React dependency.
 
 The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
-`AIProviderError`, and frozen enumerations, each with its type guard:
+`AIProviderError`, the pure [`summarizeGame`](src/sessions/summary.ts) and frozen enumerations, each with its type guard:
 [session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
 [game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
@@ -28,8 +28,8 @@ engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-mi
 | [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types are public. |
 | [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
-| [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
-| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
+| [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations; enforces the undo and pause settings, measures time and summarizes finished snapshots. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
+| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves game settings and per-instance provider catalogs, describes AI players, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
 | [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection, [line windows and the winnable-line check](src/utils/lineWindows.ts), and default symbols. | Implementations and constants remain internal. |
 
 ### Contract ownership
@@ -37,7 +37,8 @@ engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-mi
 | File | Responsibility |
 | --- | --- |
 | [game/contracts.ts](src/game/contracts.ts) | Fixed O/X symbols, immutable position types, implemented variant metadata, and running/terminal results. |
-| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations. |
+| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations; game settings, AI player descriptions and timing. |
+| [sessions/summary.ts](src/sessions/summary.ts) | The serializable game summary computed from a finished snapshot. |
 | [sessions/results.ts](src/sessions/results.ts) | Action results, method-specific refusals, and serializable AI errors. |
 | [facade/options.ts](src/facade/options.ts) | Mode-specific configuration with options tied to registered AI engine IDs. |
 | [facade/types.ts](src/facade/types.ts) | Runtime per-mode instances, generic constructor and static discovery. |
@@ -132,7 +133,9 @@ Sessions own a separate [SessionStore](src/sessions/state/SessionStore.ts).
 `snapshot` and stable bound `getSnapshot()` return the same full session state:
 board, resolved variant, mode, human symbol, current player, result, phase,
 input availability, legal moves, current move count, move history, undo
-availability and targets, and error.
+availability and targets, error, game settings, AI player descriptions and
+timing. Settings and AI player descriptions are frozen once per session and
+shared by every snapshot. With `undo: false`, undo targets are always empty.
 The entire snapshot, including nested arrays and metadata, is frozen.
 Repeated reads reuse its reference. A phase-only change reuses the board and
 legal-moves, moves and undo-target arrays. Session `movesCount` counts occupied
@@ -285,7 +288,21 @@ calculation. Variant rules live in strategies; Game owns position and history.
 action returns `rejected/busy`. `stop` preserves the position in pause; the
 mode's start/step/run resumes it. Stop before start, after completion, in error
 or while already paused is a successful no-op. Error state blocks further
-start/playMove/step/run until restart or a valid undo.
+start/playMove/step/run until restart or a valid undo. A session created with
+`pause: false` refuses `stop`, and one created with `undo: false` refuses
+`undo` and `undoTo`, with `rejected/disabled` after the disposal check and
+before any cancellation.
+
+With `timing: true`, which requires both refusals, an internal
+[`SessionClock`](src/sessions/state/SessionClock.ts) reads a monotonic time
+source only at turn boundaries: the game starts at the first start (or
+step/run in AI-vs-AI), a human move counts from the previous move, and an AI
+move counts its calculation, measured in `_selectMove`. Moves are recorded after
+the generation check, before publication, so stale answers add nothing and a
+move's snapshot already carries its time. The clock replaces its frozen timing
+only when a move is recorded or restart resets it, so phase-only snapshots keep
+the reference and timing adds no publications. Tests inject the time source
+through the session constructors.
 
 `restart`, `stop`, valid `undo` and `dispose` invalidate old work before callbacks.
 Every asynchronous continuation checks generation and operation identity before
@@ -359,7 +376,12 @@ duplicates, complete variant compatibility and difficulty before calling
 `validateOptions(unknown)` for normalized options. Both AI players are validated
 before factories run. `create(options)` synchronously returns a fresh private
 `AIStrategy`; expensive initialization belongs in its first calculation.
-Construction failures clean up any previously created players.
+Construction failures clean up any previously created players. The catalog
+also describes each prepared player from its normalized options, with the
+resolved difficulty, custom parameters and seed of built-in engines; a
+provider from `aiProviders` is described as `external` without its options.
+Whether an entry is built in comes from where the catalog registered it, not
+from its ID.
 
 ```mermaid
 flowchart TD

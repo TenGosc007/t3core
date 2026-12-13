@@ -74,7 +74,35 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
   }
   | ProviderConfig<Providers[number]>;
 
-type BaseOptions<Providers extends readonly AIProvider[]> = {
+/**
+ * Undo, pause and timing, shared by every mode. Omitted options keep the 2.x
+ * behavior. Timing needs a game that can be neither undone nor paused, so
+ * `timing: true` requires `undo: false` and `pause: false`.
+ * @example { undo: false, pause: false, timing: true } // a timed, ranked game
+ */
+export type GameSettingsOptions =
+  | {
+    /** Allow undo() and undoTo(); default true. False refuses them with disabled. */
+    readonly undo?: boolean;
+    /** Allow stop() to pause the game; default true. False refuses it with disabled. */
+    readonly pause?: boolean;
+    /** Measure the game and each player's move time; default false. */
+    readonly timing?: false;
+  }
+  | {
+    /** Timing requires undo to be disabled. */
+    readonly undo: false;
+    /** Timing requires pause to be disabled. */
+    readonly pause: false;
+    /**
+     * Measure the game and each player's move time in snapshot.timing and the
+     * game summary: wall-clock time for the game, turn time for humans and the
+     * time from request to answer for AI players.
+     */
+    readonly timing: true;
+  };
+
+type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {
   /**
    * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7 or gomoku-15x15.
    * The larger boards end in a draw as soon as no line can be completed.

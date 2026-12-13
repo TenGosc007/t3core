@@ -17,6 +17,8 @@ renderGame(); // Registration does not notify.
   until the state changes, and a phase-only change keeps the board,
   legal-moves, moves and undo-target arrays. Disposal is the exception: it
   replaces `undoTargets` with an empty array even though the board is unchanged.
+  `settings` and `players` are the same objects for the whole game, and
+  `timing` changes only with a move or a restart.
 - `subscribe()` notifies after every change, including phase changes without a
   move. Each registration returns its own idempotent unsubscribe function.
 - `game.snapshot` is the same object as `getSnapshot()`.
@@ -33,6 +35,9 @@ renderGame(); // Registration does not notify.
 | `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
 | `movesCount`, `moves` | Moves in the current position, and the `{ player, position }` list that produced it |
 | `canUndo`, `undoTargets` | Undo availability and the positions `undoTo()` can restore; see [Control a game](control-a-game.md) |
+| `settings` | The game's `undo`, `pause` and `timing` options, with defaults applied |
+| `players` | `{ O, X }`: each AI player's engine, difficulty, custom parameters and seed, or `null` for a human |
+| `timing` | With `timing: true`, `{ gameTimeMs, playerTimeMs: { O, X } }` up to the latest move; otherwise `null`. See [Summarize a game](summarize-a-game.md#measured-time) |
 | `error` | A serializable AI failure, or `null` |
 
 ## The board

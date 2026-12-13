@@ -24,7 +24,10 @@ a game, publishes its state and runs human and AI turns.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`
   pair that fits React's `useSyncExternalStore`.
 - **Game control**: undo, jumps through the move history, restart, stop and
-  cancellation of pending AI work.
+  cancellation of pending AI work; undo and pause can be turned off.
+- **Game summaries**: a serializable summary of each finished game, with the
+  result, each player's moves and cells, the AI settings and optional move
+  timing, for result screens and rankings.
 - **Portable**: ESM and CommonJS, TypeScript declarations, no UI or DOM dependencies.
 
 ## Documentation
@@ -34,6 +37,7 @@ a game, publishes its state and runs human and AI turns.
 - [Play in each mode](https://github.com/TenGosc007/t3core/blob/main/docs/game-modes.md): PvP, human vs AI and AI vs AI.
 - [Configure the AI](https://github.com/TenGosc007/t3core/blob/main/docs/configure-the-ai.md): difficulty presets, custom search and seeds.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
+- [Summarize a game](https://github.com/TenGosc007/t3core/blob/main/docs/summarize-a-game.md): result summaries, undo/pause/timing options and move times.
 - [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.
 - [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
 - `llms.txt` in the npm package: an index of these guides for AI coding tools,

@@ -68,6 +68,10 @@ measured values with the machine.
 The suites measure every engine that `getCapabilities()` lists without
 `aiProviders`, through [`benchmarks/lib/engines.mjs`](../../../benchmarks/lib/engines.mjs):
 a new built-in engine gets reply, blocking and leak scenarios without changes.
+First give the engine its own `AIPlayerSummary` variant and a case in
+[`describeAIPlayer`](../../../src/facade/catalog/describeAIPlayer.ts): until
+then, creating a game with it throws, and the suites fail instead of
+measuring it.
 They pass a seed only when the engine's `acceptsSeed` is true, and measure an
 engine without `normal` and `expert` levels at its default difficulty. The
 rest needs work, above all for an engine written in another language and

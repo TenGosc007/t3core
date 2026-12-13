@@ -91,7 +91,8 @@ type InstanceEvents = {
    * Synchronously cancels pending work and pauses without clearing the board.
    * Resume with start() in human modes or step()/run() in AI-vs-AI.
    * In idle, paused, finished or error state with no pending work, this is a no-op.
-   * @returns Success, disposed refusal or aborted if a callback supersedes the action.
+   * A game created with pause: false refuses it with disabled and keeps running.
+   * @returns Success, disabled/disposed refusal or aborted if a callback supersedes the action.
    */
   stop(): StopResult;
   /**
@@ -99,7 +100,8 @@ type InstanceEvents = {
    * PvP and AI-vs-AI undo one ply. Singleplayer undoes the last human move and
    * its AI reply, if any. An AI opening alone cannot be undone.
    * A valid undo clears AI errors and preserves pause. No history means no cancellation.
-   * @returns Success, no_history/disposed refusal, or aborted after a superseding callback.
+   * A game created with undo: false refuses it with disabled.
+   * @returns Success, no_history/disabled/disposed refusal, or aborted after a superseding callback.
    */
   undo(): UndoResult;
   /**
@@ -111,8 +113,9 @@ type InstanceEvents = {
    * history view can list the current position.
    * @param movesCount - Number of moves in the position to restore, from undoTargets,
    *   or the current movesCount.
-   * @returns Success, a no_history/invalid_undo_target/disposed refusal, or aborted
-   *   after a superseding callback. Refusals do not cancel pending work.
+   * @returns Success, a no_history/invalid_undo_target/disabled/disposed refusal, or
+   *   aborted after a superseding callback. Refusals do not cancel pending work.
+   *   A game created with undo: false refuses every target, the current one included.
    * @example
    * const [first] = game.snapshot.undoTargets;
    * if (first !== undefined) game.undoTo(first); // Back to the earliest restorable position.

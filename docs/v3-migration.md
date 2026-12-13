@@ -17,6 +17,9 @@ lists. Upgrading from 1.x? Follow [Migrating to 2.0](v2-migration.md) first.
 | `getVariants()` and `VARIANT_IDS` list four variants | Screens that render every listed variant on a fixed 3×3 grid | [Size the board from the variant](#size-the-board-from-the-variant) |
 | Alpha-beta provider version is `2.1.0` | Code that stores or compares provider versions | [AI providers and versions](#ai-providers-and-versions) |
 | `mcts` is a built-in engine ID | A provider registered with `id: 'mcts'` | [AI providers and versions](#ai-providers-and-versions) |
+| `RejectionReason` and `REJECTION_REASONS` have a new member, `disabled`, which `StopResult`, `UndoResult` and `UndoToResult` include | An exhaustive `switch` over refusal reasons or over these results | [Handle the disabled refusal](#handle-the-disabled-refusal) |
+| `SessionSnapshot` has three new required fields: `settings`, `players` and `timing` | Code that builds snapshot objects by hand, for example in tests or mocks | [Add the new snapshot fields](#add-the-new-snapshot-fields) |
+| `PvpOptions`, `SinglePlayerOptions`, `AivsAiOptions` and `HumanOptions` are unions, so that `timing: true` requires `undo: false` and `pause: false` | An `interface` that extends one of them | [Extend option types with a type alias](#extend-option-types-with-a-type-alias) |
 
 Applications that never pass `variant` and use no types mentioned above need
 no changes.
@@ -98,6 +101,71 @@ const variants = TicTacToe.getVariants({ mode: 'singleplayer' })
 See [Render a game](render-a-game.md#the-board) and
 [Build a setup screen](build-a-setup-screen.md).
 
+## Handle the disabled refusal
+
+`stop()` returns `{ status: 'rejected', reason: 'disabled' }` in a game created
+with `pause: false`, and `undo()` and `undoTo()` in a game created with
+`undo: false`. Games that do not set these options never return it, but
+TypeScript reports an exhaustive `switch` over `RejectionReason`, or over the
+reasons of these results, that misses it:
+
+```ts
+import type { UndoResult } from 't3core';
+
+function undoMessage(result: UndoResult): string {
+  switch (result.status) {
+    case 'success': return '';
+    case 'aborted': return '';
+    case 'rejected':
+      switch (result.reason) {
+        case 'no_history': return 'Nothing to undo';
+        case 'disposed': return 'The game is closed';
+        // 3.0: a game created with undo: false.
+        case 'disabled': return 'This game does not allow undo';
+      }
+  }
+}
+```
+
+`REJECTION_REASONS` lists `disabled` last, and `isRejectionReason('disabled')`
+returns `true`.
+
+## Add the new snapshot fields
+
+Every snapshot has three new fields: `settings` with the game's `undo`,
+`pause` and `timing` options, `players` with the configuration of each AI
+player, and `timing`, which is `null` unless the game measures time. Snapshots
+from the library always include them. Where you build a `SessionSnapshot`
+yourself, add these properties; the values are the defaults of a PvP game:
+
+```ts
+settings: { undo: true, pause: true, timing: false },
+players: { O: null, X: null },
+timing: null,
+```
+
+Reading a snapshot from a real game, for example
+`new TicTacToe({ mode: 'pvp' }).getSnapshot()`, keeps test data in step with
+future releases. See [Render a game](render-a-game.md#snapshot-fields).
+
+## Extend option types with a type alias
+
+The constructor options now include `undo`, `pause` and `timing`, and their
+types are unions of the allowed combinations. An interface cannot extend a
+union, so TypeScript reports `An interface can only extend an object type or
+intersection of object types with statically known members`. Use a type
+alias with an intersection instead:
+
+```ts
+import type { PvpOptions } from 't3core';
+
+// 2.x, now a compile error:
+// interface LabeledOptions extends PvpOptions { readonly label: string }
+
+// 3.0
+type LabeledOptions = PvpOptions & { readonly label: string };
+```
+
 ## AI providers and versions
 
 - The built-in alpha-beta provider reports version `2.1.0`, up from `2.0.0`.
@@ -117,6 +185,10 @@ See [Render a game](render-a-game.md#the-board) and
 See [AI providers](ai-providers.md).
 
 ## New in 3.0
+
+- `summarizeGame()` and the `undo`, `pause` and `timing` options: game
+  summaries for result screens and rankings, with optional move timing:
+  [Summarize a game](summarize-a-game.md).
 
 - The `four-in-row-5x5`, `five-in-row-7x7` and `gomoku-15x15` boards with early draws:
   [Play in each mode](game-modes.md#board-variants).

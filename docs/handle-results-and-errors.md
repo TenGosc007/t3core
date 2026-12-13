@@ -29,9 +29,9 @@ switch (result.status) {
 | `step()` | `Promise<StepResult>` | `game_finished`, `busy`, `session_error`, `disposed` |
 | `run()` | `Promise<RunResult>` | `busy`, `session_error`, `disposed` |
 | `restart()` | `Promise<RestartResult>` | `disposed` |
-| `stop()` | `StopResult` | `disposed` |
-| `undo()` | `UndoResult` | `no_history`, `disposed` |
-| `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disposed` |
+| `stop()` | `StopResult` | `disabled`, `disposed` |
+| `undo()` | `UndoResult` | `no_history`, `disabled`, `disposed` |
+| `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disabled`, `disposed` |
 | `dispose()` | `void` | None; repeated disposal is safe |
 
 - Success carries `value: undefined`, except `run()`, whose value is the win or
@@ -39,6 +39,9 @@ switch (result.status) {
   without notifications.
 - A refusal changes nothing and does not enter the error phase. Use
   `isRejectionReason()` to validate a stored reason.
+- `disabled` means the game was created with `pause: false` (for `stop()`) or
+  `undo: false` (for undo); see [Control a game](control-a-game.md#turn-off-undo-or-pause).
+  A disposed game reports `disposed` instead.
 - `stop()` and `undo()` can report `aborted` when a callback they trigger starts
   newer work; neither runs the AI or returns an AI error.
 
@@ -62,6 +65,8 @@ The error phase blocks new moves. Call `undo()` or `undoTo()` to return to an
 earlier position, which clears the error, or `restart()`. When the AI fails on
 its opening move (for example with `humanSymbol: 'X'`), there is no position to
 return to: undo returns `no_history` and the error stays, so call `restart()`.
+In a game created with `undo: false`, undo returns `disabled` and only
+`restart()` recovers.
 Built-in engines do not fail on valid positions; these codes matter mostly for
 [custom providers](ai-providers.md).
 
@@ -74,7 +79,9 @@ async method it returns a rejected promise:
 - `TypeError` for a wrong shape or type: unknown options, a missing mode, a
   mode, variant, engine or human symbol that is not a string, a non-object AI
   configuration, an unsupported difficulty, a non-finite seed, malformed
-  custom parameters or provider metadata, duplicate engine IDs.
+  custom parameters or provider metadata, duplicate engine IDs, an `undo`,
+  `pause` or `timing` option that is not a boolean, `timing: true` without
+  `undo: false` and `pause: false`.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
   human symbol other than `O`/`X`, a custom parameter outside its range, a
   `moveDelayMs` outside 0–2147483647.

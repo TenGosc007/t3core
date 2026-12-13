@@ -117,8 +117,10 @@ if (result.status === 'success') console.log(result.value); // { status: 'draw' 
   instance, even with identical configurations.
 - Omitting `aiPlayers` gives two alpha-beta players at `normal` difficulty:
   `new TicTacToe({ mode: 'aivsai' })`.
-- `stop()` interrupts `run()`; `step()` or `run()` resumes it. Calling `run()`
-  after the game has finished returns the same result without new moves.
+- `stop()` interrupts `run()`; `step()` or `run()` resumes it. A game created
+  with `pause: false` refuses `stop()`; `restart()` and `dispose()` still end a
+  run. Calling `run()` after the game has finished returns the same result
+  without new moves.
 
 ### Watch AI vs AI move by move
 
@@ -137,7 +139,8 @@ const result = await game.run({ moveDelayMs: 600 }); // Resolves at the end of t
   so moves never overlap.
 - `stop()`, `restart()`, a valid undo and `dispose()` end a pause at once and
   leave no timer behind. Call `run({ moveDelayMs })` again to continue after
-  `stop()`, `restart()` or undo.
+  `stop()`, `restart()` or undo. With `pause: false` or `undo: false`, the
+  refused `stop()` or undo leaves the run going.
 - `moveDelayMs` must be a number from 0 to 2147483647; `0` or omitting it plays
   without pauses. Other values make `run()` reject with `TypeError` or `RangeError`.
 
