@@ -102,7 +102,8 @@ Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
 game variant registry and its tests. Alpha-beta dispatches on the variant ID:
 the full search handles only classic 3×3, and
 [the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
-presets in `HEURISTIC_CONFIG` for every other variant it supports.
+presets in `HEURISTIC_CONFIG` and a custom depth limit in
+`HEURISTIC_MAX_DEPTH` for every other variant it supports.
 
 ## State, snapshots, and history
 
@@ -417,7 +418,9 @@ random stays at `1.0.0`. Both built-in engines support every ID in `VARIANT_IDS`
 On the larger boards alpha-beta searches to a depth limit with an incremental
 line heuristic, considers only cells within a field of view of occupied ones,
 and on stronger levels scores one-short lines and unblockable double threats
-as wins. Its presets and custom depth ranges per variant live in `HEURISTIC_CONFIG`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
+as wins. Its presets per variant live in `HEURISTIC_CONFIG`, and the custom depth
+limits, chosen to keep the slowest move near a quarter of a second, in
+`HEURISTIC_MAX_DEPTH`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
 must define every level.

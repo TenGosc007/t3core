@@ -76,12 +76,16 @@ const game = new TicTacToe({
 
 | Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | Default | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| `maxDepth` | integer 1–9 | integer 1–6 | integer 1–5 | 2 | Plies searched; 9 is a full search on 3×3 |
+| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | 2 | Plies searched; 9 is a full search on 3×3 |
 | `mistakeRate` | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
 
 - Omitted parameters use the `normal` preset, so `custom: {}` plays like `normal`.
   On the larger boards, custom search also reads threats, which `normal`
   does not, and breaks ties at random.
+- On the larger boards a deep custom search takes longer than any preset:
+  at the maximum depth a move usually takes a few tens of milliseconds, and the
+  slowest up to about a quarter of a second. The calculation blocks the thread
+  and cannot be interrupted, so `stop()` takes effect only after it ends.
 - `custom` is required with `difficulty: 'custom'` and rejected with any other
   difficulty. Values outside the range throw `RangeError`; unknown parameters
   and non-numeric values throw `TypeError`.

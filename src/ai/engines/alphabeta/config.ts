@@ -13,8 +13,8 @@ export type AlphaBetaSettings = {
 /**
  * Parameters of the custom alpha-beta difficulty, selected with
  * `difficulty: "custom"`. Omitted values use the variant's normal preset.
- * maxDepth is an integer from 1 to 9 on classic-3x3 (9 is a full search), 1 to 6
- * on four-in-row-5x5 and 1 to 5 on five-in-row-7x7. mistakeRate is the
+ * maxDepth is an integer from 1 to 9 on classic-3x3 (9 is a full search), 1 to 9
+ * on four-in-row-5x5 and 1 to 6 on five-in-row-7x7. mistakeRate is the
  * probability of a random move, from 0 to 1.
  */
 export type AlphaBetaCustomOptions = {
@@ -87,11 +87,22 @@ export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Reco
     }),
   });
 
-/** Custom difficulty ranges on a larger board: depth up to the expert preset, defaults from normal. */
+/**
+ * Deepest custom search per larger board. The search is synchronous and cannot
+ * be interrupted, so each limit is the deepest level whose slowest measured
+ * move stayed within about a quarter of a second; one level deeper took
+ * about 0.4 s on 5x5 and up to 1.6 s on 7x7.
+ */
+const HEURISTIC_MAX_DEPTH: Readonly<Record<HeuristicVariantId, number>> = Object.freeze({
+  "four-in-row-5x5": 9,
+  "five-in-row-7x7": 6,
+});
+
+/** Custom difficulty ranges on a larger board, with defaults from the normal preset. */
 export function heuristicCustomParameters(variant: HeuristicVariantId): AICustomParameters {
-  const { expert, normal } = HEURISTIC_CONFIG[variant];
+  const { normal } = HEURISTIC_CONFIG[variant];
   return Object.freeze({
-    maxDepth: Object.freeze({ type: "integer", min: 1, max: expert.maxDepth, default: normal.maxDepth }),
+    maxDepth: Object.freeze({ type: "integer", min: 1, max: HEURISTIC_MAX_DEPTH[variant], default: normal.maxDepth }),
     mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: normal.mistakeRate }),
   });
 }

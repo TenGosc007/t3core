@@ -195,8 +195,9 @@ Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM
 execution remains future work. `GameRules` contains functions and cannot be
 structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
-inside that worker. No worklet is needed for the current built-in engines, which
-stay within a few tens of milliseconds even on 7×7.
+inside that worker. No worklet is needed for the current built-in engines: their
+presets stay within a few tens of milliseconds even on 7×7, and the deepest
+custom search within about a quarter of a second.
 
 ## Next steps
 

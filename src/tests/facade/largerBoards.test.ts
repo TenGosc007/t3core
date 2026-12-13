@@ -11,7 +11,7 @@ test("the larger boards are listed for every mode with alpha-beta as the default
     ["four-in-row-5x5", 5, 4, "no-winnable-line"],
     ["five-in-row-7x7", 7, 5, "no-winnable-line"],
   ]);
-  for (const [variant, maxDepth] of [["four-in-row-5x5", 6], ["five-in-row-7x7", 5]] as const) {
+  for (const [variant, maxDepth] of [["four-in-row-5x5", 9], ["five-in-row-7x7", 6]] as const) {
     const capabilities = TicTacToe.getCapabilities({ variant });
     expect(capabilities.modes).toEqual(["pvp", "singleplayer", "aivsai"]);
     expect(capabilities.defaultAIEngine).toBe("alphabeta");
@@ -27,10 +27,10 @@ test("custom difficulty depths are checked against the variant's range", () => {
   const build = (variant: "four-in-row-5x5" | "five-in-row-7x7", maxDepth: number) => () => new TicTacToe({
     mode: "singleplayer", variant, ai: { difficulty: "custom", custom: { maxDepth } },
   }).dispose();
-  expect(build("four-in-row-5x5", 6)).not.toThrow();
-  expect(build("four-in-row-5x5", 7)).toThrow(RangeError);
-  expect(build("five-in-row-7x7", 5)).not.toThrow();
-  expect(build("five-in-row-7x7", 6)).toThrow(RangeError);
+  expect(build("four-in-row-5x5", 9)).not.toThrow();
+  expect(build("four-in-row-5x5", 10)).toThrow(RangeError);
+  expect(build("five-in-row-7x7", 6)).not.toThrow();
+  expect(build("five-in-row-7x7", 7)).toThrow(RangeError);
 });
 
 test("a game ends in a draw once no line can be completed, and undo resumes it", async () => {

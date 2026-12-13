@@ -95,7 +95,8 @@ the AI reply with `human-turn` or `finished`.
 ## Showing that the AI is thinking
 
 Built-in calculations usually finish within a frame, and on the larger boards
-within a few tens of milliseconds, so an indicator shown
+within a few tens of milliseconds (a deep custom search up to about a quarter
+of a second), so an indicator shown
 for every `ai-thinking` snapshot flickers. Show it after a short delay, and
 clear the timer when the phase changes:
 
