@@ -24,13 +24,24 @@ async function playPvpGame(TicTacToe, variant, random, subscribers) {
   return durations;
 }
 
-/** Times PvP moves over several games, after one unmeasured warm-up game. */
-async function samplePvpMoves(TicTacToe, variant, { subscribers = 0, minMoves = 500, minGames = 3 } = {}) {
+/** The moves of one game a scenario keeps: all, or its first or last quarter. */
+const PARTS = {
+  all: (durations) => durations,
+  opening: (durations) => durations.slice(0, Math.ceil(durations.length / 4)),
+  endgame: (durations) => durations.slice(-Math.ceil(durations.length / 4)),
+};
+
+/**
+ * Times PvP moves over several games, after one unmeasured warm-up game.
+ * `part` keeps every move, or only the opening or the endgame quarter of each
+ * game, where more cells are occupied and status checks have more to do.
+ */
+async function samplePvpMoves(TicTacToe, variant, { subscribers = 0, part = "all", minMoves = 500, minGames = 3 } = {}) {
   const random = createRandom(1);
   await playPvpGame(TicTacToe, variant, random, subscribers);
   const samples = [];
   for (let games = 0; games < minGames || samples.length < minMoves; games++) {
-    samples.push(...await playPvpGame(TicTacToe, variant, random, subscribers));
+    samples.push(...PARTS[part](await playPvpGame(TicTacToe, variant, random, subscribers)));
   }
   return samples;
 }
@@ -87,11 +98,6 @@ export function createLibraryScenarios(t3core, { entryUrl }) {
       run: () => sampleSync(() => TicTacToe.getVariants()),
     },
     {
-      id: "create:singleplayer:classic-3x3",
-      label: "Create and dispose a singleplayer game, classic-3x3",
-      run: () => sampleSync(() => new TicTacToe({ mode: "singleplayer" }).dispose()),
-    },
-    {
       id: "get-snapshot:classic-3x3",
       label: "getSnapshot() during a game, classic-3x3",
       run: async () => {
@@ -118,9 +124,34 @@ export function createLibraryScenarios(t3core, { entryUrl }) {
         run: () => sampleSync(() => new TicTacToe({ mode: "pvp", variant }).dispose()),
       },
       {
+        id: `create:singleplayer:${variant}`,
+        label: `Create and dispose a singleplayer game, ${variant}`,
+        run: () => sampleSync(() => new TicTacToe({ mode: "singleplayer", variant }).dispose()),
+      },
+      {
+        id: `create:aivsai:${variant}`,
+        label: `Create and dispose an AI-vs-AI game, ${variant}`,
+        run: () => sampleSync(() => new TicTacToe({ mode: "aivsai", variant }).dispose()),
+      },
+      {
         id: `pvp-move:${variant}`,
         label: `playMove() in PvP, ${variant}`,
         run: () => samplePvpMoves(TicTacToe, variant),
+      },
+      {
+        id: `pvp-move-opening:${variant}`,
+        label: `playMove() in PvP, first quarter of each game, ${variant}`,
+        run: () => samplePvpMoves(TicTacToe, variant, { part: "opening", minMoves: 200 }),
+      },
+      {
+        id: `pvp-move-endgame:${variant}`,
+        label: `playMove() in PvP, last quarter of each game, ${variant}`,
+        run: () => samplePvpMoves(TicTacToe, variant, { part: "endgame", minMoves: 200 }),
+      },
+      {
+        id: `pvp-move-one-subscriber:${variant}`,
+        label: `playMove() in PvP with 1 subscriber, ${variant}`,
+        run: () => samplePvpMoves(TicTacToe, variant, { subscribers: 1 }),
       },
       {
         id: `pvp-move-subscribed:${variant}`,

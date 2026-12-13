@@ -234,10 +234,12 @@ yarn bench:ai                          # Speed of the built-in AI engines
 ```
 
 `yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
-loading the module, creating games, `getCapabilities()` and `getVariants()`,
-`getSnapshot()`, `playMove()` in PvP on every board with and without
-subscribers, and the longest event-loop block while each built-in engine
-answers a move, which is how long a UI would freeze. Each round runs in a
+loading the module, creating and disposing games in every mode on every
+board, `getCapabilities()` and `getVariants()`, `getSnapshot()`, `playMove()`
+in PvP on every board, over whole games and separately in their first and
+last quarter, with no, one and ten subscribers, and the longest event-loop
+block while each built-in engine answers a move, which is how long a UI would
+freeze. Each round runs in a
 fresh Node.js process; the table lists the median, p75, p99 and the margin of
 error of every scenario. It fails when a scenario exceeds its budget in
 [`benchmarks/budgets.json`](benchmarks/budgets.json): the median of fast
