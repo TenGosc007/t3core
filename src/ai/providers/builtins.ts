@@ -85,6 +85,7 @@ const alphaBetaProvider: AIProvider<"alphabeta", AlphaBetaStrategyOptions> =
       "classic-3x3": ALPHA_BETA_CUSTOM_PARAMETERS,
       "four-in-row-5x5": heuristicCustomParameters("four-in-row-5x5"),
       "five-in-row-7x7": heuristicCustomParameters("five-in-row-7x7"),
+      "gomoku-15x15": heuristicCustomParameters("gomoku-15x15"),
     }),
     validateOptions: validateAlphaBeta,
     create: (options: AlphaBetaStrategyOptions) => adapt(new AlphaBetaStrategy(options)),

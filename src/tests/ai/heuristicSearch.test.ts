@@ -131,7 +131,7 @@ test("the opening takes the center, and a full board or a mismatched board is re
 });
 
 /** Plays expert against `opponent` to the end; returns whether expert avoided a loss. */
-async function expertHolds(variant: "four-in-row-5x5" | "five-in-row-7x7", opponent: AIConfig, seed: number) {
+async function expertHolds(variant: "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15", opponent: AIConfig, seed: number) {
   const expert: AIConfig = { difficulty: "expert", seed };
   const other: AIConfig = { ...opponent, seed: seed + 100 };
   const expertIsO = seed % 2 === 0;
@@ -145,7 +145,7 @@ async function expertHolds(variant: "four-in-row-5x5" | "five-in-row-7x7", oppon
 
 // Twelve full expert games per board; coverage instrumentation on CI makes the
 // search several times slower than locally, so the default 5 s limit is too tight.
-test.each(["four-in-row-5x5", "five-in-row-7x7"] as const)("expert never loses to random or easy players on %s", async (variant) => {
+test.each(["four-in-row-5x5", "five-in-row-7x7", "gomoku-15x15"] as const)("expert never loses to random or easy players on %s", async (variant) => {
   for (const opponent of [{ engine: "random" }, { difficulty: "easy" }] satisfies AIConfig[]) {
     for (let seed = 0; seed < 6; seed++) expect(await expertHolds(variant, opponent, seed)).toBe(true);
   }

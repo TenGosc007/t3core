@@ -1,7 +1,8 @@
 # Migrating to 3.0
 
-t3core 3.0 adds two larger boards, four in a row on 5×5 and five in a row on
-7×7, which end in a draw as soon as nobody can complete a line. Code written
+t3core 3.0 adds three larger boards, four in a row on 5×5, five in a row on
+7×7 and Gomoku on 15×15, which end in a draw as soon as nobody can complete a
+line. Code written
 for 2.x keeps its runtime behavior: `classic-3x3` stays the default and plays
 exactly as before, including its AI. The breaking changes are in the
 TypeScript types, and in applications that offer every variant the library
@@ -11,9 +12,9 @@ lists. Upgrading from 1.x? Follow [Migrating to 2.0](v2-migration.md) first.
 
 | Change | Affects | Required step |
 | --- | --- | --- |
-| `VariantId` has two new members | An exhaustive `switch` or `Record` over `VariantId` | [Handle the new variant IDs](#handle-the-new-variant-ids) |
+| `VariantId` has three new members | An exhaustive `switch` or `Record` over `VariantId` | [Handle the new variant IDs](#handle-the-new-variant-ids) |
 | `VariantDescriptor` has a new required field, `drawRule` | Code that builds a descriptor by hand, for example an `AIInput` in a provider's tests | [Add drawRule to descriptors you build](#add-drawrule-to-descriptors-you-build) |
-| `getVariants()` and `VARIANT_IDS` list three variants | Screens that render every listed variant on a fixed 3×3 grid | [Size the board from the variant](#size-the-board-from-the-variant) |
+| `getVariants()` and `VARIANT_IDS` list four variants | Screens that render every listed variant on a fixed 3×3 grid | [Size the board from the variant](#size-the-board-from-the-variant) |
 | Alpha-beta provider version is `2.1.0` | Code that stores or compares provider versions | [AI providers and versions](#ai-providers-and-versions) |
 
 Applications that never pass `variant` and use no types mentioned above need
@@ -21,14 +22,14 @@ no changes.
 
 ## Handle the new variant IDs
 
-`VariantId` is now `'classic-3x3' | 'four-in-row-5x5' | 'five-in-row-7x7'`, and
-`VARIANT_IDS` lists them in that order. TypeScript reports exhaustive switches
+`VariantId` is now `'classic-3x3' | 'four-in-row-5x5' | 'five-in-row-7x7' | 'gomoku-15x15'`,
+and `VARIANT_IDS` lists them in that order. TypeScript reports exhaustive switches
 and `Record<VariantId, ...>` objects that miss the new IDs:
 
 ```ts
 import type { VariantId } from 't3core';
 
-// 2.x, now a compile error because two IDs are missing:
+// 2.x, now a compile error because three IDs are missing:
 // const labels: Record<VariantId, string> = { 'classic-3x3': '3×3' };
 
 // 3.0
@@ -36,6 +37,7 @@ const labels: Record<VariantId, string> = {
   'classic-3x3': '3×3',
   'four-in-row-5x5': '5×5, four in a row',
   'five-in-row-7x7': '7×7, five in a row',
+  'gomoku-15x15': 'Gomoku 15×15',
 };
 ```
 
@@ -68,19 +70,20 @@ the installed version, over a hand-written descriptor.
 
 ## Size the board from the variant
 
-A setup screen built on `getVariants()` lists `four-in-row-5x5` and
-`five-in-row-7x7` without code changes. Before you show them, make the board
+A setup screen built on `getVariants()` lists `four-in-row-5x5`,
+`five-in-row-7x7` and `gomoku-15x15` without code changes. Before you show them, make the board
 and the AI options follow the selected variant:
 
 - Lay out `snapshot.board` with `snapshot.variant.columns` cells per row; it
-  has `rows × columns` cells, 25 on 5×5 and 49 on 7×7.
+  has `rows × columns` cells, 25 on 5×5, 49 on 7×7 and 225 on 15×15.
 - Highlight `gameStatus.lines.flat()`: a line has `variant.winLength` cells,
   and a run longer than that is reported as each overlapping line.
 - Expect a draw while some cells are still empty: `phase` is `finished` and
   `legalMoves` is empty, so disable input as before.
 - Read the custom difficulty ranges per variant from
   `getCapabilities({ variant }).aiEngines`; `maxDepth` goes up to 9 on
-  `classic-3x3` and `four-in-row-5x5`, and to 6 on `five-in-row-7x7`.
+  `classic-3x3` and `four-in-row-5x5`, to 6 on `five-in-row-7x7` and to 4 on
+  `gomoku-15x15`.
 
 To keep offering only the classic board, filter the list:
 
@@ -109,7 +112,7 @@ See [AI providers](ai-providers.md).
 
 ## New in 3.0
 
-- The `four-in-row-5x5` and `five-in-row-7x7` boards with early draws:
+- The `four-in-row-5x5`, `five-in-row-7x7` and `gomoku-15x15` boards with early draws:
   [Play in each mode](game-modes.md#board-variants).
 - Alpha-beta presets and custom ranges for the larger boards:
   [Configure the AI](configure-the-ai.md#on-the-larger-boards).

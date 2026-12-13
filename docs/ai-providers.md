@@ -196,8 +196,8 @@ execution remains future work. `GameRules` contains functions and cannot be
 structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
 inside that worker. No worklet is needed for the current built-in engines: their
-presets stay within a few tens of milliseconds even on 7×7, and the deepest
-custom search within about a quarter of a second.
+presets stay within a few tens of milliseconds on 5×5 and 7×7 and within about
+0.2 s on 15×15, and the deepest custom search within about a quarter of a second.
 
 ## Next steps
 

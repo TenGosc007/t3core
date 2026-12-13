@@ -13,8 +13,9 @@ a game, publishes its state and runs human and AI turns.
 
 - **Three modes**: local PvP, human vs AI, and AI vs AI move by move or as
   paced autoplay.
-- **Three boards**: classic 3×3, four in a row on 5×5 and five in a row on 7×7.
-  The larger boards end in a draw as soon as nobody can complete a line.
+- **Four boards**: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
+  Gomoku on 15×15. The larger boards end in a draw as soon as nobody can
+  complete a line.
 - **AI engines**: alpha-beta with `easy`, `normal`, `hard` and `expert` presets
   or custom search parameters, a random engine, and your own providers.
 - **Setup discovery**: frozen lists, type guards and capability queries for

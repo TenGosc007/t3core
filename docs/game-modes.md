@@ -22,8 +22,11 @@ built-in AI engines.
 | `classic-3x3` (default) | 3×3 | 3 in a row | When the board is full |
 | `four-in-row-5x5` | 5×5 | 4 in a row | As soon as no line can be completed |
 | `five-in-row-7x7` | 7×7 | 5 in a row | As soon as no line can be completed |
+| `gomoku-15x15` | 15×15 | 5 in a row (Gomoku) | As soon as no line can be completed |
 
-A row, a column or either diagonal counts, and a longer run also wins.
+A row, a column or either diagonal counts, and a longer run also wins. On
+`gomoku-15x15` this is freestyle Gomoku: six or more in a row win too, and
+there are no opening restrictions.
 
 ```js
 import { TicTacToe } from 't3core';
@@ -35,8 +38,8 @@ await game.playMove(24); // The center cell; indices run from 0 to 48.
 
 ### Early draws on the larger boards
 
-On 5×5 and 7×7, players would often fill the last cells although nobody can
-win any more. These variants end in a draw as soon as neither player can still
+On the larger boards, players would often fill the last cells although nobody
+can win any more. These variants end in a draw as soon as neither player can still
 complete a line:
 
 - A line is still possible for a player while it holds none of the

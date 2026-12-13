@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import { mulberry32 } from "@/ai/rng";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
-import { fiveInRow7x7Strategy, fourInRow5x5Strategy } from "@/strategies/variants/nInRow";
+import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
 import { createLineWindows } from "@/utils/lineWindows";
 
 /** Builds a board from rows of `O`, `X` and `.` for an empty cell. */
@@ -48,6 +48,7 @@ test("windows cover every row, column and diagonal run of the win length", () =>
   expect(createLineWindows(3, 3, 3)).toHaveLength(8);
   expect(createLineWindows(5, 5, 4)).toHaveLength(28);
   expect(createLineWindows(7, 7, 5)).toHaveLength(60);
+  expect(createLineWindows(15, 15, 5)).toHaveLength(572);
   const windows = createLineWindows(5, 5, 4);
   expect(windows).toContainEqual([0, 1, 2, 3]);
   expect(windows).toContainEqual([1, 6, 11, 16]);
@@ -59,6 +60,7 @@ test("windows cover every row, column and diagonal run of the win length", () =>
 describe.each([
   ["four-in-row-5x5", fourInRow5x5Strategy, 5, 4],
   ["five-in-row-7x7", fiveInRow7x7Strategy, 7, 5],
+  ["gomoku-15x15", gomoku15x15Strategy, 15, 5],
 ] as const)("%s", (id, rules, size, length) => {
   test("describes its board, line rule and early draws", () => {
     expect(rules.descriptor).toEqual({
@@ -100,7 +102,14 @@ describe.each([
     expect(rules.isLegalMove(fields, size * size, "X")).toBe(false);
     expect(rules.isLegalMove(fields.slice(1), 1, "X")).toBe(false);
   });
+});
 
+// Random games on 15x15 almost never reach a draw with few empty cells; the
+// rule is shared, so the smaller boards check it.
+describe.each([
+  ["four-in-row-5x5", fourInRow5x5Strategy, 5],
+  ["five-in-row-7x7", fiveInRow7x7Strategy, 7],
+] as const)("%s early draws", (_id, rules, size) => {
   test("an early draw never cuts off a win that the remaining moves could still reach", () => {
     // Random games until the first draw with few empty cells, checked exhaustively.
     const fullBoard = withFullBoardDraws(rules);

@@ -52,3 +52,11 @@ export const fourInRow5x5Strategy = createNInRowStrategy(Object.freeze({
 export const fiveInRow7x7Strategy = createNInRowStrategy(Object.freeze({
   id: "five-in-row-7x7", rows: 7, columns: 7, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
 }));
+
+/**
+ * Gomoku on the traditional 15x15 board: five in a row wins, and so does a
+ * longer run (freestyle). Ends in a draw once no line can be completed.
+ */
+export const gomoku15x15Strategy = createNInRowStrategy(Object.freeze({
+  id: "gomoku-15x15", rows: 15, columns: 15, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
+}));
