@@ -4,7 +4,7 @@ async function verifyRequire() {
   if (Object.keys(core).sort().join() !==
       "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
       "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId") {
+      "isSessionPhase,isVariantId,summarizeGame") {
     throw new Error("Unexpected CommonJS public exports");
   }
   const capabilities: core.GameCapabilities = core.TicTacToe.getCapabilities();
@@ -26,6 +26,10 @@ async function verifyRequire() {
   const demo: core.AivsAiInstance = new core.TicTacToe({ mode: "aivsai" });
   if ((await demo.run({ moveDelayMs: 1 })).status !== "success") {
     throw new Error("CommonJS paced AI-vs-AI run does not work");
+  }
+  const finished: core.GameSummary | null = core.summarizeGame(demo.getSnapshot());
+  if (finished === null || finished.mode !== "aivsai" || finished.players.O.ai?.engine !== "alphabeta") {
+    throw new Error("CommonJS game summary does not work");
   }
   demo.dispose();
   const timeout = new core.AIProviderError("ai_timeout", "Search budget exhausted");

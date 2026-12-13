@@ -13,11 +13,11 @@ import {
 } from "@/index";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
-test("the public runtime API consists of the facade, provider error and enumerations", () => {
+test("the public runtime API consists of the facade, provider error, game summary and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
     "AIProviderError", "AI_DIFFICULTIES", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
     "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isEngineErrorCode",
-    "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId",
+    "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId", "summarizeGame",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
   expect(TicTacToe.getCapabilities().variant.id).toBe("classic-3x3");
