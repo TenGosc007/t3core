@@ -143,13 +143,13 @@ async function expertHolds(variant: "four-in-row-5x5" | "five-in-row-7x7", oppon
   return result.value.status === "draw" || result.value.winner === (expertIsO ? "O" : "X");
 }
 
-test("expert never loses to random or easy players on the larger boards", async () => {
-  for (const variant of ["four-in-row-5x5", "five-in-row-7x7"] as const) {
-    for (const opponent of [{ engine: "random" }, { difficulty: "easy" }] satisfies AIConfig[]) {
-      for (let seed = 0; seed < 6; seed++) expect(await expertHolds(variant, opponent, seed)).toBe(true);
-    }
+// Twelve full expert games per board; coverage instrumentation on CI makes the
+// search several times slower than locally, so the default 5 s limit is too tight.
+test.each(["four-in-row-5x5", "five-in-row-7x7"] as const)("expert never loses to random or easy players on %s", async (variant) => {
+  for (const opponent of [{ engine: "random" }, { difficulty: "easy" }] satisfies AIConfig[]) {
+    for (let seed = 0; seed < 6; seed++) expect(await expertHolds(variant, opponent, seed)).toBe(true);
   }
-});
+}, 20_000);
 
 test("the presets get stronger with each level", () => {
   for (const presets of Object.values(HEURISTIC_CONFIG)) {
