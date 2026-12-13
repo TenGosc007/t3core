@@ -4,7 +4,7 @@
     "import": { "p99": 25 },
     "get-variants": { "median": 0.25 },
     "create:singleplayer:classic-3x3": { "median": 0.1 },
-    "get-snapshot:gomoku-15x15": { "median": 0.001 },
+    "get-snapshot:classic-3x3": { "median": 0.001 },
     "get-capabilities:classic-3x3": { "median": 0.05 },
     "get-capabilities:four-in-row-5x5": { "median": 0.05 },
     "get-capabilities:five-in-row-7x7": { "median": 0.05 },

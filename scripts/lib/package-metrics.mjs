@@ -119,6 +119,8 @@ export function measureTypeCost(consumerDirectory) {
     types: [],
     noEmit: true,
   };
+  // The first compilation also warms up the compiler; time the second one.
+  ts.getPreEmitDiagnostics(ts.createProgram([source], options));
   const started = performance.now();
   const program = ts.createProgram([source], options);
   const diagnostics = ts.getPreEmitDiagnostics(program);

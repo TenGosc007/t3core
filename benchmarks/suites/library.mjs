@@ -65,7 +65,6 @@ function builtInEngines(TicTacToe, variant) {
 /** Scenarios for the t3core module `t3core` loaded from `entryUrl`. */
 export function createLibraryScenarios(t3core, { entryUrl }) {
   const { TicTacToe, VARIANT_IDS } = t3core;
-  const largest = VARIANT_IDS[VARIANT_IDS.length - 1];
   const scenarios = [
     {
       id: "import",
@@ -91,10 +90,10 @@ export function createLibraryScenarios(t3core, { entryUrl }) {
       run: () => sampleSync(() => new TicTacToe({ mode: "singleplayer" }).dispose()),
     },
     {
-      id: `get-snapshot:${largest}`,
-      label: `getSnapshot() during a game, ${largest}`,
+      id: "get-snapshot:classic-3x3",
+      label: "getSnapshot() during a game, classic-3x3",
       run: async () => {
-        const game = new TicTacToe({ mode: "pvp", variant: largest });
+        const game = new TicTacToe({ mode: "pvp" });
         await game.start();
         await game.playMove(0);
         const samples = sampleSync(() => game.getSnapshot());

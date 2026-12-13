@@ -1,10 +1,12 @@
-// Packages to benchmark: the working tree, packed as npm would publish it.
+// Packages to benchmark: the working tree, packed as npm would publish it,
+// and published releases from the npm registry.
 import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { installPackage, packProject, projectRoot } from "../../scripts/lib/package.mjs";
+import { installPackage, packProject, projectRoot, run } from "../../scripts/lib/package.mjs";
 
 const workerFile = fileURLToPath(new URL("./worker.mjs", import.meta.url));
 // Node.js options a suite needs in its worker process.
@@ -17,17 +19,26 @@ function describeWorkingTree() {
   return git("status", "--porcelain").length > 0 ? `${commit} + changes` : commit;
 }
 
-/** Packs the working tree and installs it into `directory`. */
-export function prepareWorkingTree(directory) {
-  const archive = packProject(directory);
+/** Installs an archive into a consumer project next to it. */
+function install(directory, archive, label) {
   const consumerDirectory = path.join(directory, "consumer");
   const root = installPackage(consumerDirectory, archive);
-  return {
-    label: describeWorkingTree(),
-    archive,
-    consumerDirectory,
-    entryFile: path.join(root, "dist/index.mjs"),
-  };
+  return { label, archive, consumerDirectory, entryFile: path.join(root, "dist/index.mjs") };
+}
+
+/** Packs the working tree and installs it into `directory`. */
+export function prepareWorkingTree(directory) {
+  mkdirSync(directory, { recursive: true });
+  return install(directory, packProject(directory), describeWorkingTree());
+}
+
+/** Downloads a published version's archive from npm and installs it into `directory`. */
+export function prepareRelease(directory, version) {
+  mkdirSync(directory, { recursive: true });
+  run("npm", ["pack", "--loglevel=error", "--pack-destination", directory, `t3core@${version}`], directory);
+  const [archive] = readdirSync(directory).filter((filename) => filename.endsWith(".tgz"));
+  if (!archive) throw new Error(`npm pack did not download t3core@${version}`);
+  return install(directory, path.join(directory, archive), `v${version}`);
 }
 
 /**

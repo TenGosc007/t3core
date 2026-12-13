@@ -17,6 +17,13 @@ function formatDuration(ms) {
   return `${(ms * 1_000_000).toFixed(1)} ns`;
 }
 
+/** Signed percentage change from `before` to `after`, or "—" without a base value. */
+export function formatChange(before, after) {
+  if (before === undefined || before === 0) return "—";
+  const change = ((after - before) / before) * 100;
+  return `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+}
+
 /** Renders a Markdown table from a header row and body rows of strings. */
 export function markdownTable(header, rows) {
   const line = (cells) => `| ${cells.map((cell) => String(cell).replaceAll("|", "\\|")).join(" | ")} |`;

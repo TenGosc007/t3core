@@ -227,6 +227,8 @@ yarn bench:lib                         # Runtime cost, checked against budgets
 yarn bench:lib --filter gomoku-15x15   # Only scenarios whose ID contains the text
 yarn bench:lib --rounds 3 --json out.json
 yarn bench:memory                      # Heap use and leak checks
+yarn bench:lib --baseline 2.0.1        # Also compare with a published version
+yarn bench:compare --baseline 2.0.1 --out report.md  # Release report
 ```
 
 `yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
@@ -255,6 +257,16 @@ through a `WeakRef` after garbage collection; its budget is zero, so the
 result does not depend on the machine and CI fails on a leak.
 [`memory.test.mjs`](benchmarks/lib/memory.test.mjs) shows that the check
 catches objects that are deliberately kept.
+
+With `--baseline <version>`, the suite also runs against that version from
+npm and adds tables comparing medians and p99 values. The two packages run in
+separate processes and take turns in every round, so warm-up and background
+load affect them alike. `yarn bench:compare --baseline <version>` produces the
+report for a release: package size and type cost, the library suite over
+three rounds and the memory suite, each next to the published version. Changes
+under 10% are marked as noise; scenarios the older version does not support
+show "—". See [Publishing to npm](.github/PUBLISHING.md#create-a-stable-release)
+for when to run it.
 
 When you add a scenario, read the variants and engines it needs from the
 measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite
