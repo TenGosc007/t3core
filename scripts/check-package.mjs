@@ -1,53 +1,27 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
-  readdirSync,
-  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const projectRoot = fileURLToPath(new URL("../", import.meta.url));
-const fixtureRoot = path.join(projectRoot, "scripts/fixtures/package");
-const directory = realpathSync(mkdtempSync(path.join(tmpdir(), "t3core-package-")));
+import { createTempDirectory, installPackage, packProject, projectRoot, run } from "./lib/package.mjs";
 
-function run(command, args, cwd) {
-  return execFileSync(command, args, {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-    timeout: 120_000,
-  });
-}
+const fixtureRoot = path.join(projectRoot, "scripts/fixtures/package");
+const directory = createTempDirectory("t3core-package-");
 
 try {
   // Pack the working tree with lifecycle scripts enabled: prepack must build it.
-  run("npm", ["pack", "--loglevel=error", "--pack-destination", directory], projectRoot);
-  const archives = readdirSync(directory).filter((filename) => filename.endsWith(".tgz"));
-  assert.equal(archives.length, 1, "npm pack must create one archive");
-
-  writeFileSync(
-    path.join(directory, "package.json"),
-    JSON.stringify({ name: "t3core-package-consumer", private: true }),
-  );
+  const archive = packProject(directory);
   // This consumer uses only the tarball and its runtime dependencies, never src aliases.
-  run("npm", [
-    "install", "--ignore-scripts", "--no-package-lock", "--no-audit", "--no-fund",
-    "--prefer-offline", "--loglevel=error", path.join(directory, archives[0]),
-  ], directory);
-
-  const installedRoot = path.join(directory, "node_modules/t3core");
+  const installedRoot = installPackage(directory, archive);
   const consumerRequire = createRequire(path.join(directory, "package.json"));
   for (const subpath of ["t3core/src/game/Game", "t3core/dist/index.js", "t3core/react", "t3core/legacy"]) {
     assert.throws(() => consumerRequire.resolve(subpath), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });

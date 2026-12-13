@@ -90,13 +90,32 @@ yarn release:check
 
 The dry run displays hook commands without executing them. Use
 `release:check` to actually run lint, the documentation check, TypeScript checks, tests with fresh
-coverage, Fallow, and `package:check`. The package check builds via `prepack`,
+coverage, Fallow, `package:check` and `size:check`. The package check builds via `prepack`,
 packs and installs a temporary consumer, then verifies ESM/CommonJS types and
-runtime behavior. A normal release runs the same
+runtime behavior; the size check compares the packed package with its limits. A normal release runs the same
 checks through its `before:init` hook before changing the version or changelog.
 A failed check stops the release.
 
 ## Create a stable release
+
+Before `yarn release`, measure the release against the previous one on the
+`release/v<VERSION>` branch, so its notes can show what it costs applications:
+
+```bash
+# Package size, type cost, runtime and memory against the previous release
+yarn bench:compare --baseline <PREVIOUS> --out benchmarks/reports/v<VERSION>.md --json benchmarks/reports/v<VERSION>.json
+
+# Major releases only: speed of the AI engines
+yarn bench:ai --baseline <PREVIOUS> --rounds 2 --out benchmarks/reports/v<VERSION>-ai.md --json benchmarks/reports/v<VERSION>-ai.json
+```
+
+Run it on a quiet machine, plugged in, with other applications closed; the
+report names the machine. Use the previous stable version as `<PREVIOUS>`;
+for a major release, the last release of the previous major version. Commit
+the reports before `yarn release`, which requires a clean working tree. In the
+draft GitHub Release, add a short table of the notable changes, especially
+growth in size or time, and link the full report. The comparison needs network
+access and takes a few minutes, so `release:check` does not run it.
 
 ```bash
 # Use the recommendation from Conventional Commits and interactive prompts
