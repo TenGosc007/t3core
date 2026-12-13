@@ -16,6 +16,7 @@ lists. Upgrading from 1.x? Follow [Migrating to 2.0](v2-migration.md) first.
 | `VariantDescriptor` has a new required field, `drawRule` | Code that builds a descriptor by hand, for example an `AIInput` in a provider's tests | [Add drawRule to descriptors you build](#add-drawrule-to-descriptors-you-build) |
 | `getVariants()` and `VARIANT_IDS` list four variants | Screens that render every listed variant on a fixed 3×3 grid | [Size the board from the variant](#size-the-board-from-the-variant) |
 | Alpha-beta provider version is `2.1.0` | Code that stores or compares provider versions | [AI providers and versions](#ai-providers-and-versions) |
+| `mcts` is a built-in engine ID | A provider registered with `id: 'mcts'` | [AI providers and versions](#ai-providers-and-versions) |
 
 Applications that never pass `variant` and use no types mentioned above need
 no changes.
@@ -102,7 +103,12 @@ See [Render a game](render-a-game.md#the-board) and
 - The built-in alpha-beta provider reports version `2.1.0`, up from `2.0.0`.
   It plays `classic-3x3` exactly as before; the version records the new
   boards. Random stays at `1.0.0`.
-- Both built-in engines support every variant. Your own providers are not
+- The new built-in engine `mcts` reserves its ID. A provider of yours
+  registered with `id: 'mcts'` now throws `Duplicate AI provider ID`; rename it.
+- `getCapabilities().aiEngines` lists `alphabeta`, `mcts` and `random`, then
+  your providers. Screens that read the list pick the new engine up without
+  code changes.
+- Every built-in engine supports every variant. Your own providers are not
   offered for the new boards until they list them in `supportedVariants`.
 - On the larger boards, `input.rules.getStatus()` returns `{ status: 'draw' }`
   as soon as no line can be completed. A provider that simulates until the
@@ -116,6 +122,9 @@ See [AI providers](ai-providers.md).
   [Play in each mode](game-modes.md#board-variants).
 - Alpha-beta presets and custom ranges for the larger boards:
   [Configure the AI](configure-the-ai.md#on-the-larger-boards).
+- The `mcts` engine: plain and hybrid Monte Carlo tree search on every board,
+  which keeps the page responsive while it calculates:
+  [Configure the AI](configure-the-ai.md#monte-carlo-tree-search).
 
 ## Next steps
 

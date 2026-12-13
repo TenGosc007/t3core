@@ -10,6 +10,7 @@ export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";
 export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
+export type { MCTSCustomOptions } from "./ai/engines/mcts/config";
 
 export type {
   AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,

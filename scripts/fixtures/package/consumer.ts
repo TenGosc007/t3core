@@ -10,6 +10,7 @@ import type {
   GameMove,
   HumanInstance,
   HumanOptions,
+  MCTSCustomOptions,
   PlayerSymbol,
   PvPInstance,
   RestartResult,
@@ -88,6 +89,8 @@ async function verifyConsumer() {
   const knobs: AlphaBetaCustomOptions = { maxDepth: 3 };
   const tuned: AIConfig = { difficulty: "custom", custom: knobs, seed: 1 };
   new TicTacToe({ mode, variant, humanSymbol, ai: tuned }).dispose();
+  const simulations: MCTSCustomOptions = { iterations: 50, exploration: 1 };
+  new TicTacToe({ mode, variant, ai: { engine: "mcts", difficulty: "custom", custom: simulations, seed: 1 } }).dispose();
   const variants: readonly SelectableVariant[] = TicTacToe.getVariants({ mode, aiProviders: [choiceProvider] });
   const [listed] = variants;
   if (listed === undefined || !Object.isFrozen(variants) || providerFactories !== 0) {

@@ -19,6 +19,10 @@ test("capabilities are frozen metadata and never validate options or create engi
         id: "alphabeta", version: "2.1.0",
         difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
+      {
+        id: "mcts", version: "1.0.0",
+        difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
+      },
       { id: "random", version: "1.0.0", difficulties: [], defaultDifficulty: null },
       { id: "choice", version: "1.0.0", difficulties: [], defaultDifficulty: null },
     ],
@@ -30,8 +34,8 @@ test("capabilities are frozen metadata and never validate options or create engi
     ...capabilities.aiEngines.map((engine) => engine.difficulties)]) {
     expect(Object.isFrozen(value)).toBe(true);
   }
-  expect(capabilities.aiEngines[2]).not.toHaveProperty("create");
-  expect(TicTacToe.getCapabilities().aiEngines).toHaveLength(2);
+  expect(capabilities.aiEngines[3]).not.toHaveProperty("create");
+  expect(TicTacToe.getCapabilities().aiEngines).toHaveLength(3);
 });
 
 test("an isolated known PvP-only rule variant is valid, while an unknown variant is an error", () => {
@@ -224,7 +228,7 @@ test("both AI configurations are validated before any factory is called", () => 
 test("an incompatible engine is rejected before its factory or option validation", () => {
   const custom = createProvider("choice");
   const provider = { ...custom.provider, supportedVariants: ["other-rules"] };
-  expect(TicTacToe.getCapabilities({ aiProviders: [provider] }).aiEngines).toHaveLength(2);
+  expect(TicTacToe.getCapabilities({ aiProviders: [provider] }).aiEngines).toHaveLength(3);
   expect(() => new TicTacToe({
     mode: "singleplayer", aiProviders: [provider], ai: { engine: "choice", prefer: "first" },
   })).toThrow("does not support");

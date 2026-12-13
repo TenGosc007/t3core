@@ -16,8 +16,9 @@ a game, publishes its state and runs human and AI turns.
 - **Four boards**: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
   Gomoku on 15×15. The larger boards end in a draw as soon as nobody can
   complete a line.
-- **AI engines**: alpha-beta with `easy`, `normal`, `hard` and `expert` presets
-  or custom search parameters, a random engine, and your own providers.
+- **AI engines**: alpha-beta search and Monte Carlo tree search (plain and
+  hybrid MCTS), each with `easy`, `normal`, `hard` and `expert` presets or
+  custom parameters, a random engine, and your own providers.
 - **Setup discovery**: frozen lists, type guards and capability queries for
   building a pre-game screen without casts.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`

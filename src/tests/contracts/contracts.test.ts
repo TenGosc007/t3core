@@ -31,6 +31,11 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<VariantId>().toEqualTypeOf<"classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15">();
   expectTypeOf<{ engine: "random"; seed: 1 }>().toExtend<AIConfig>();
   expectTypeOf<{ engine: "random"; difficulty: "hard" }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "expert"; seed: 1 }>().toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "custom"; custom: { iterations: 500 } }>().toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "custom"; custom: { maxDepth: 3 } }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "alphabeta"; difficulty: "custom"; custom: { iterations: 500 } }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; custom: { iterations: 500 } }>().not.toExtend<AIConfig>();
   expectTypeOf<{ mode: "pvp"; ai: { engine: "random" } }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();

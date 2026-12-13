@@ -108,14 +108,17 @@ game.subscribe(() => {
 });
 ```
 
-The built-in engines calculate synchronously on the main thread. While they
-calculate, the timer cannot fire and the page cannot repaint; the result is
-published before the timer gets its turn, which clears it. A deep search on
-the larger boards, such as `expert` on 15×15 or a deep custom search, takes up
-to about a quarter of a second and therefore pauses the page without showing
-the indicator. To show progress during long
-calculations, use a provider that calculates in a Worker; see
-[AI providers](ai-providers.md).
+The `alphabeta` and `random` engines calculate synchronously on the main
+thread. While they calculate, the timer cannot fire and the page cannot
+repaint; the result is published before the timer gets its turn, which clears
+it. A deep alpha-beta search on the larger boards, such as `expert` on 15×15 or
+a deep custom search, takes up to about a quarter of a second and therefore
+pauses the page without showing the indicator.
+
+The `mcts` engine yields to the event loop about every 12 ms, so the timer
+fires, the indicator appears and the page repaints during a long calculation.
+To show progress with another engine, use a provider that calculates in a
+Worker; see [AI providers](ai-providers.md).
 
 ## Next steps
 

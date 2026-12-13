@@ -2,11 +2,14 @@ import type { AIProvider, AIStrategy } from "./types";
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AlphaBetaStrategyOptions } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import type { AlphaBetaCustomSettings } from "@/ai/engines/alphabeta/config";
+import type { MCTSCustomSettings } from "@/ai/engines/mcts/config";
 import type { MoveStrategy } from "@/ai/types";
 
 import { AI_DIFFICULTIES, CUSTOM_DIFFICULTY, isAIDifficulty } from "@/ai/difficulty";
 import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { ALPHA_BETA_CUSTOM_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
+import { mctsCustomParameters } from "@/ai/engines/mcts/config";
+import { MCTSStrategy, type MCTSStrategyOptions } from "@/ai/engines/mcts/MCTSStrategy";
 import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
 import { VARIANT_IDS } from "@/game/constants";
 
@@ -18,6 +21,7 @@ import { VARIANT_IDS } from "@/game/constants";
  */
 const ALPHA_BETA_VERSION = "2.1.0";
 const RANDOM_VERSION = "1.0.0";
+const MCTS_VERSION = "1.0.0";
 const DEFAULT_DIFFICULTY: AIDifficulty = "normal";
 
 /** Check the options object, its keys and the seed that both built-in engines accept. */
@@ -56,6 +60,27 @@ function validateAlphaBeta(input: unknown): AlphaBetaStrategyOptions {
   return { seed, difficulty: difficulty ?? DEFAULT_DIFFICULTY };
 }
 
+/** The catalog has already filled defaults and checked ranges; keep only the known numbers. */
+function readMCTSCustom(value: unknown): MCTSCustomSettings {
+  if (typeof value !== "object" || value === null || !("iterations" in value) || !("exploration" in value) ||
+      typeof value.iterations !== "number" || typeof value.exploration !== "number") {
+    throw new TypeError("The custom MCTS difficulty needs iterations and exploration.");
+  }
+  return Object.freeze({ iterations: value.iterations, exploration: value.exploration });
+}
+
+function validateMCTS(input: unknown): MCTSStrategyOptions {
+  const { options, seed } = validateCommon(input, ["seed", "difficulty", "custom"]);
+  const difficulty = "difficulty" in options ? options.difficulty : undefined;
+  const custom = "custom" in options ? options.custom : undefined;
+  if (difficulty === CUSTOM_DIFFICULTY) return { seed, difficulty, custom: readMCTSCustom(custom) };
+  if (custom !== undefined) throw new TypeError("AI option custom requires difficulty: custom.");
+  if (difficulty !== undefined && !isAIDifficulty(difficulty)) {
+    throw new TypeError("Unsupported AI difficulty: " + String(difficulty));
+  }
+  return { seed, difficulty: difficulty ?? DEFAULT_DIFFICULTY };
+}
+
 function validateRandom(input: unknown): { seed?: number } {
   return { seed: validateCommon(input, ["seed"]).seed };
 }
@@ -64,13 +89,13 @@ function adapt(strategy: MoveStrategy): AIStrategy {
   return {
     async calculateMove(input, { signal }) {
       if (signal.aborted) throw new Error("AI request aborted.");
-      return strategy.calculateMove(input.board, input);
+      return strategy.calculateMove(input.board, input, { signal });
     },
     dispose() {},
   };
 }
 
-/** Both built-in engines support every implemented variant. */
+/** Every built-in engine supports every implemented variant. */
 const supportedVariants: readonly string[] = VARIANT_IDS;
 
 const alphaBetaProvider: AIProvider<"alphabeta", AlphaBetaStrategyOptions> =
@@ -102,4 +127,17 @@ const randomProvider: AIProvider<"random", { seed?: number }> = Object.freeze({
   create: (options: { seed?: number }) => adapt(new RandomStrategy(options)),
 });
 
-export const BUILTIN_PROVIDERS: readonly AIProvider[] = Object.freeze([alphaBetaProvider, randomProvider]);
+const mctsProvider: AIProvider<"mcts", MCTSStrategyOptions> = Object.freeze({
+  id: "mcts",
+  version: MCTS_VERSION,
+  supportedVariants,
+  difficulties: AI_DIFFICULTIES,
+  defaultDifficulty: DEFAULT_DIFFICULTY,
+  acceptsSeed: true,
+  customParameters: Object.freeze(Object.fromEntries(VARIANT_IDS.map((variant) => [variant, mctsCustomParameters(variant)]))),
+  validateOptions: validateMCTS,
+  create: (options: MCTSStrategyOptions) => adapt(new MCTSStrategy(options)),
+});
+
+/** Built-in engines in the order capabilities list them: the searches first, the random baseline last. */
+export const BUILTIN_PROVIDERS: readonly AIProvider[] = Object.freeze([alphaBetaProvider, mctsProvider, randomProvider]);
