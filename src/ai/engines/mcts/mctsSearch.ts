@@ -174,8 +174,30 @@ function iterate(search: Search, root: Node): void {
   }
 }
 
+/**
+ * Runs `callback` in a later macrotask, so timers, rendering and abort
+ * listeners run first. Node.js has setImmediate, which costs nothing and
+ * lets every loop phase run between slices. Browsers use a message port: a
+ * chain of nested `setTimeout(0)` calls is clamped to 4 ms, and background
+ * tabs throttle timers to once a second, which would slow a calculation of
+ * many slices far more than its own work. A timer remains the fallback.
+ */
+const scheduleMacrotask: (callback: () => void) => void =
+  typeof setImmediate === "function"
+    ? (callback) => { setImmediate(callback); }
+    : typeof MessageChannel === "function"
+      ? (callback) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+          port1.close();
+          callback();
+        };
+        port2.postMessage(null);
+      }
+      : (callback) => { setTimeout(callback, 0); };
+
 function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return new Promise(scheduleMacrotask);
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {

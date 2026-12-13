@@ -46,7 +46,9 @@ for exports, declarations, dependencies, or packaging changes use
 `yarn package:check`, which also builds, and `yarn size:check` for the
 package size limits. For changes to sessions, game state, rules, the facade,
 dependencies or AI engines, run the benchmarks the
-[`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) skill lists.
+[`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) skill lists, and review
+new awaits, callbacks, timers, listeners and caches with the
+[`t3core-leaks-and-races`](.agents/skills/t3core-leaks-and-races/SKILL.md) skill.
 `yarn release:check` runs the full
 quality gate without creating a release.
 

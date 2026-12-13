@@ -5,8 +5,10 @@ import from `t3core`; source paths are not supported imports.
 
 ## Requirements
 
-- Node.js 18 or newer. Importing the package needs no DOM, React or Worker
-  globals, so browser bundles work as well.
+- Node.js 18 or newer, or a browser with ES2020 support, which every
+  evergreen browser has; the bundles are not downleveled further. Importing
+  the package needs no DOM, React or Worker globals, so browser bundles work
+  as well.
 - ESM or CommonJS; both entry points ship TypeScript declarations.
 - TypeScript 5.4 or newer for TypeScript projects: the declarations use
   `NoInfer` and const generics.

@@ -3,7 +3,8 @@
  *
  * Empty slots are expected to be numeric labels (`number`), and occupied slots
  * are string symbols (`TSymbol`). A combination wins only when all its fields
- * contain the same non-empty symbol.
+ * contain the same non-empty symbol. Plain loops keep this allocation-free:
+ * the larger boards check hundreds of windows several times per move.
  *
  * @param fields - Board slice matching {@link BoardSnapshot}.
  * @param winningCombinations - List of index combinations that define a win.
@@ -16,17 +17,9 @@ export function getWinnerFromFields<TSymbol extends string>(
   winningCombinations: readonly (readonly number[])[],
 ): TSymbol | null {
   for (const combination of winningCombinations) {
-    const firstIdx = combination[0];
-    if (firstIdx === undefined) continue;
-
-    const field = fields[firstIdx];
-    const isWinningCombination = combination.every((i) => fields[i] === field);
-
-    if (typeof field === "string" && isWinningCombination) {
-      return field;
-    }
+    const symbol = completedBy(fields, combination);
+    if (symbol !== null) return symbol;
   }
-
   return null;
 }
 
@@ -45,8 +38,22 @@ export function getWinningLines<TSymbol extends string>(
 ): { winner: TSymbol; lines: readonly (readonly number[])[] } | null {
   const winner = getWinnerFromFields(fields, winningCombinations);
   if (winner === null) return null;
-  const lines = winningCombinations.filter(
-    (combination) => combination.length > 0 && combination.every((i) => fields[i] === winner),
-  );
+  const lines = winningCombinations.filter((combination) => completedBy(fields, combination) === winner);
   return { winner, lines };
+}
+
+/** The symbol that fills every cell of `combination`, or null for an empty or mixed combination. */
+function completedBy<TSymbol extends string>(
+  fields: readonly (number | TSymbol)[],
+  combination: readonly number[],
+): TSymbol | null {
+  const first = combination[0];
+  if (first === undefined) return null;
+  const symbol = fields[first];
+  if (typeof symbol !== "string") return null;
+  for (let step = 1; step < combination.length; step++) {
+    const index = combination[step];
+    if (index === undefined || fields[index] !== symbol) return null;
+  }
+  return symbol;
 }

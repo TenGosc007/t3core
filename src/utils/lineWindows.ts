@@ -40,25 +40,43 @@ export function hasWinnableWindow(
   fields: readonly (number | string)[],
   windows: readonly (readonly number[])[],
 ): boolean {
-  const total = countSymbols(fields);
-  const empty = fields.length - total.O - total.X;
-  const oToMove = total.O === total.X;
+  const [totalO, totalX] = countSymbols(fields);
+  const empty = fields.length - totalO - totalX;
+  const oToMove = totalO === totalX;
   const remainingO = oToMove ? Math.ceil(empty / 2) : Math.floor(empty / 2);
   const remainingX = empty - remainingO;
-  return windows.some((window) => {
-    const own = countSymbols(window.map((index) => fields[index]));
-    const open = window.length - own.O - own.X;
-    return (own.X === 0 && open <= remainingO) || (own.O === 0 && open <= remainingX);
-  });
+  return windows.some((window) => isWinnable(fields, window, remainingO, remainingX));
 }
 
-/** Number of O and X symbols among `fields`. */
-function countSymbols(fields: readonly unknown[]): { O: number; X: number } {
+/**
+ * Whether a window holds no opposing symbol and its empty cells fit its
+ * owner's remaining moves. Counted in place: this runs for every status check
+ * on the larger boards, where allocating a slice per window dominated a move.
+ */
+function isWinnable(
+  fields: readonly (number | string)[],
+  window: readonly number[],
+  remainingO: number,
+  remainingX: number,
+): boolean {
+  let own = 0;
+  let other = 0;
+  for (const index of window) {
+    const field = fields[index];
+    if (field === "O") own++;
+    else if (field === "X") other++;
+  }
+  const open = window.length - own - other;
+  return (other === 0 && open <= remainingO) || (own === 0 && open <= remainingX);
+}
+
+/** Numbers of O and X symbols among `fields`. */
+function countSymbols(fields: readonly unknown[]): readonly [number, number] {
   let O = 0;
   let X = 0;
   for (const field of fields) {
     if (field === "O") O++;
     else if (field === "X") X++;
   }
-  return { O, X };
+  return [O, X];
 }
