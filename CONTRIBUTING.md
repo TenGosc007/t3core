@@ -145,6 +145,7 @@ yarn test --run
 yarn build
 yarn package:check
 yarn size:check
+yarn bench:lib
 ```
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
@@ -213,6 +214,39 @@ and that `llms.txt` can be rendered from the documentation index. CI and
 behavior, types, or configuration. The
 [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
 each kind of change touches.
+
+### Performance benchmarks
+
+Benchmarks measure what t3core costs an application, so a release with new
+features does not slow down the games built on it. They run against the
+packed package, like `package:check`, and use only the public API.
+
+```bash
+yarn bench:lib                         # Runtime cost, checked against budgets
+yarn bench:lib --filter gomoku-15x15   # Only scenarios whose ID contains the text
+yarn bench:lib --rounds 3 --json out.json
+```
+
+`yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
+loading the module, creating games, `getCapabilities()` and `getVariants()`,
+`getSnapshot()`, `playMove()` in PvP on every board with and without
+subscribers, and the longest event-loop block while each built-in engine
+answers a move, which is how long a UI would freeze. Each round runs in a
+fresh Node.js process; the table lists the median, p75, p99 and the margin of
+error of every scenario. It fails when a scenario exceeds its budget in
+[`benchmarks/budgets.json`](benchmarks/budgets.json): the median of fast
+synchronous operations, or the p99 of moves and AI replies. Alpha-beta
+calculates synchronously by design, so its blocks are reported without a
+budget.
+
+Timing depends on the machine. CI runs `yarn bench:lib` in a separate job
+that reports to the job summary without failing the build; budgets leave room
+for slower machines. When a change makes a scenario slower on purpose, raise
+its budget in the same pull request and explain why.
+
+When you add a scenario, read the variants and engines it needs from the
+measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite
+also runs against older versions that lack them.
 
 ### What to test and where
 
