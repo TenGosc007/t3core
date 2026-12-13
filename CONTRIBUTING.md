@@ -177,10 +177,17 @@ than Vitest, so they are excluded from Fallow's source health analysis.
 `yarn size:check` packs and installs the package the same way and measures
 what consumers download and bundle: the npm archive, the installed files,
 `dist` after gzip and brotli, and the code esbuild adds to an application for
-`import { TicTacToe }` and for a single small helper. It fails when a metric
-exceeds its limit in [`scripts/package-limits.json`](scripts/package-limits.json).
-The limits allow about 5% growth. When a change grows the package on purpose,
-run `yarn size:check --update` and explain the growth in the pull request.
+`import { TicTacToe }` and for a single small helper. It also type-checks a
+typical application, [`scripts/fixtures/type-cost`](scripts/fixtures/type-cost/consumer.ts),
+against the package and counts the type instantiations and types TypeScript
+creates: complex public types slow down consumers' editors and builds. The
+check fails when a metric exceeds its limit in
+[`scripts/package-limits.json`](scripts/package-limits.json). The limits allow
+about 5% growth in size and 10% in type counts; type-check time is reported
+without a limit. Counts also change with the TypeScript version. When a change
+grows the package or its types on purpose, run `yarn size:check --update` and
+explain the growth in the pull request. Keep the type-cost fixture to API that
+the previous major version also has, so benchmark reports can compare them.
 CI and `release:check` run this check.
 
 TypeScript enables `noUncheckedIndexedAccess`, `noImplicitReturns`,

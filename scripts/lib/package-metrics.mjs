@@ -1,11 +1,15 @@
-// Size metrics of an installed t3core package, as its consumers experience
-// them: the npm archive, the files in node_modules and the code a bundler
-// adds to an application.
+// Metrics of an installed t3core package, as its consumers experience them:
+// the npm archive, the files in node_modules, the code a bundler adds to an
+// application and the work TypeScript does to check code that uses it.
 import { build } from "esbuild";
 import { Buffer } from "node:buffer";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import ts from "typescript";
+
+import { projectRoot } from "./package.mjs";
 
 /** Bytes after gzip and brotli at their highest compression levels. */
 function compressed(buffer) {
@@ -94,4 +98,41 @@ export async function measurePackageSize({ archive, consumerDirectory }) {
     );
   }
   return metrics;
+}
+
+/**
+ * Type-checks the typical consumer in scripts/fixtures/type-cost against the
+ * package installed in `consumerDirectory`, with the settings of a bundled
+ * application. Instantiation and type counts depend only on the code and the
+ * TypeScript version, so they can have limits; check time is informative.
+ */
+export function measureTypeCost(consumerDirectory) {
+  const source = path.join(consumerDirectory, "type-cost.ts");
+  copyFileSync(path.join(projectRoot, "scripts/fixtures/type-cost/consumer.ts"), source);
+  const options = {
+    target: ts.ScriptTarget.ES2020,
+    lib: ["lib.es2020.d.ts", "lib.dom.d.ts"],
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    strict: true,
+    skipLibCheck: true,
+    types: [],
+    noEmit: true,
+  };
+  const started = performance.now();
+  const program = ts.createProgram([source], options);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  const checkTime = performance.now() - started;
+  if (diagnostics.length > 0) {
+    throw new Error(ts.formatDiagnostics(diagnostics, {
+      getCurrentDirectory: () => consumerDirectory,
+      getCanonicalFileName: (filename) => filename,
+      getNewLine: () => "\n",
+    }));
+  }
+  return [
+    { id: "types:instantiations", label: "Type instantiations", value: program.getInstantiationCount(), unit: "count" },
+    { id: "types:types", label: "Types created", value: program.getTypeCount(), unit: "count" },
+    { id: "types:check-time", label: "Type-check time", value: checkTime, unit: "ms" },
+  ];
 }
