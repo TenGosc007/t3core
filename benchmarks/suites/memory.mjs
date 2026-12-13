@@ -2,6 +2,7 @@
 // removed subscriptions and event handlers must become garbage. Runs with
 // --expose-gc. Leak scenarios report how many of their objects are still
 // reachable; their budget is zero.
+import { aiConfig, builtInEngines } from "../lib/engines.mjs";
 import { playRandomPvp } from "../lib/games.mjs";
 import { createRandom } from "../lib/harness.mjs";
 import { countRetained, retainedBytes } from "../lib/memory.mjs";
@@ -11,13 +12,6 @@ async function repeat(count, measure) {
   const samples = [];
   for (let i = 0; i < count; i++) samples.push(await measure());
   return samples;
-}
-
-/** Built-in engines of a variant, at their default difficulty. */
-function builtInEngines(TicTacToe, variant) {
-  return TicTacToe.getCapabilities({ variant }).aiEngines
-    .map((engine) => engine.id)
-    .filter((id) => ["alphabeta", "mcts", "random"].includes(id));
 }
 
 /** Scenarios for the t3core module `t3core`. */
@@ -70,11 +64,11 @@ export function createMemoryScenarios(t3core) {
   for (const engine of builtInEngines(TicTacToe, classic)) {
     scenarios.push(
       {
-        id: `leak:disposed-singleplayer:${engine}`,
-        label: `Disposed singleplayer games still reachable, ${engine}, ${classic}`,
+        id: `leak:disposed-singleplayer:${engine.id}`,
+        label: `Disposed singleplayer games still reachable, ${engine.id}, ${classic}`,
         unit: "count",
         run: async () => [await countRetained(gc, async (i) => {
-          const game = new TicTacToe({ mode: "singleplayer", ai: { engine, seed: i + 1 } });
+          const game = new TicTacToe({ mode: "singleplayer", ai: aiConfig(engine, null, i + 1) });
           await game.start();
           await game.playMove(4);
           game.dispose();
@@ -82,11 +76,11 @@ export function createMemoryScenarios(t3core) {
         })],
       },
       {
-        id: `leak:disposed-while-thinking:${engine}`,
-        label: `Games disposed during an AI calculation still reachable, ${engine}, ${classic}`,
+        id: `leak:disposed-while-thinking:${engine.id}`,
+        label: `Games disposed during an AI calculation still reachable, ${engine.id}, ${classic}`,
         unit: "count",
         run: async () => [await countRetained(gc, async (i) => {
-          const game = new TicTacToe({ mode: "singleplayer", ai: { engine, seed: i + 1 } });
+          const game = new TicTacToe({ mode: "singleplayer", ai: aiConfig(engine, null, i + 1) });
           await game.start();
           const pending = game.playMove(4);
           game.dispose();

@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 
+import { aiConfig, builtInEngines } from "../lib/engines.mjs";
 import { playRandomPvp } from "../lib/games.mjs";
 import { createRandom, measureBlocking, sampleSync, time } from "../lib/harness.mjs";
 
@@ -35,31 +36,32 @@ async function samplePvpMoves(TicTacToe, variant, { subscribers = 0, minMoves = 
 }
 
 /** Longest event-loop block while the AI answers the human's first move. */
-async function sampleAIBlocking(TicTacToe, variant, ai, count = 5) {
+async function sampleAIBlocking(TicTacToe, variant, engine, difficulty, count = 5) {
   const samples = [];
   for (let i = 0; i < count; i++) {
-    const game = new TicTacToe({ mode: "singleplayer", variant, ai: { ...ai, seed: i + 1 } });
+    const game = new TicTacToe({ mode: "singleplayer", variant, ai: aiConfig(engine, difficulty, i + 1) });
     await game.start();
     const center = Math.floor(game.getSnapshot().board.length / 2);
     const { longest } = await measureBlocking(() => game.playMove(center));
-    if (game.getSnapshot().phase !== "human-turn") throw new Error(`AI ${ai.engine} did not answer`);
+    if (game.getSnapshot().phase !== "human-turn") throw new Error(`AI ${engine.id} did not answer`);
     samples.push(longest);
     game.dispose();
   }
   return samples;
 }
 
-/** Built-in engines of a variant with the difficulties to measure. */
-function builtInEngines(TicTacToe, variant) {
-  const engines = [];
-  for (const engine of TicTacToe.getCapabilities({ variant }).aiEngines) {
-    if (!["alphabeta", "mcts", "random"].includes(engine.id)) continue;
-    const levels = engine.difficulties.length === 0
-      ? [null]
-      : ["normal", "expert"].filter((level) => engine.difficulties.includes(level));
-    for (const difficulty of levels) engines.push({ engine: engine.id, difficulty });
+/**
+ * Engines of a variant with the difficulties to measure: normal and expert,
+ * or the default difficulty of an engine without those levels.
+ */
+function engineLevels(TicTacToe, variant) {
+  const levels = [];
+  for (const engine of builtInEngines(TicTacToe, variant)) {
+    let difficulties = ["normal", "expert"].filter((level) => engine.difficulties.includes(level));
+    if (difficulties.length === 0) difficulties = [engine.defaultDifficulty];
+    for (const difficulty of difficulties) levels.push({ engine, difficulty });
   }
-  return engines;
+  return levels;
 }
 
 /** Scenarios for the t3core module `t3core` loaded from `entryUrl`. */
@@ -126,12 +128,12 @@ export function createLibraryScenarios(t3core, { entryUrl }) {
         run: () => samplePvpMoves(TicTacToe, variant, { subscribers: SUBSCRIBERS }),
       },
     );
-    for (const { engine, difficulty } of builtInEngines(TicTacToe, variant)) {
+    for (const { engine, difficulty } of engineLevels(TicTacToe, variant)) {
       const level = difficulty ? `:${difficulty}` : "";
       scenarios.push({
-        id: `ai-block:${engine}${level}:${variant}`,
-        label: `Longest event-loop block during an AI reply, ${engine}${difficulty ? ` ${difficulty}` : ""}, ${variant}`,
-        run: () => sampleAIBlocking(TicTacToe, variant, difficulty ? { engine, difficulty } : { engine }),
+        id: `ai-block:${engine.id}${level}:${variant}`,
+        label: `Longest event-loop block during an AI reply, ${engine.id}${difficulty ? ` ${difficulty}` : ""}, ${variant}`,
+        run: () => sampleAIBlocking(TicTacToe, variant, engine, difficulty),
       });
     }
   }
