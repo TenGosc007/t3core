@@ -74,6 +74,7 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`fallow`](.agents/skills/fallow/SKILL.md) | Investigate code health, unused code, duplication, and import cycles with the pinned Fallow version. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
 | [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) | Write or update documentation for a change, or audit the guides, JSDoc and migration notes against the code. |
+| [`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) | Choose and run the benchmarks and package checks for a change, read their results, and prepare the benchmark report of a release. |
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude

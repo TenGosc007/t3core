@@ -40,7 +40,10 @@ including tooling). Follow [What to test and where](CONTRIBUTING.md#what-to-test
 when adding or changing tests. Check the build with `yarn build`;
 for exports, declarations, dependencies, or packaging changes use
 `yarn package:check`, which also builds, and `yarn size:check` for the
-package size limits. `yarn release:check` runs the full
+package size limits. For changes to sessions, game state, rules, the facade,
+dependencies or AI engines, run the benchmarks the
+[`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) skill lists.
+`yarn release:check` runs the full
 quality gate without creating a release.
 
 For documentation-only changes, check accuracy against the implementation,
