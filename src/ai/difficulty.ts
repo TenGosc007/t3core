@@ -1,5 +1,6 @@
 /**
- * Built-in alpha-beta difficulty levels, ordered from easiest to strongest.
+ * Difficulty levels of the built-in alpha-beta and MCTS engines, ordered from
+ * easiest to strongest.
  * Frozen; the single source of truth for the provider metadata, option
  * validation and the `AIDifficulty` type.
  */
@@ -11,7 +12,7 @@ export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "expert"
  */
 export const CUSTOM_DIFFICULTY = "custom";
 
-/** Built-in alpha-beta difficulty level; see {@link AI_DIFFICULTIES} for the order. */
+/** Built-in alpha-beta or MCTS difficulty level; see {@link AI_DIFFICULTIES} for the order. */
 export type AIDifficulty = (typeof AI_DIFFICULTIES)[number];
 
 /** Named difficulty levels for internal callers and tests. */

@@ -12,7 +12,7 @@ Gomoku on 15×15; Worker/WASM engines and framework adapters are planned.
 
 ## Playing against the computer
 
-- [Configure the AI](configure-the-ai.md): engines, difficulty presets, custom search parameters and seeds.
+- [Configure the AI](configure-the-ai.md): alpha-beta, MCTS and random engines, difficulty presets, custom parameters and seeds.
 - [Build a setup screen](build-a-setup-screen.md): list modes, variants and AI options, and validate saved settings.
 
 ## Building an application

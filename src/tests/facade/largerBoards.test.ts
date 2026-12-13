@@ -16,7 +16,7 @@ test("the larger boards are listed for every mode with alpha-beta as the default
     const capabilities = TicTacToe.getCapabilities({ variant });
     expect(capabilities.modes).toEqual(["pvp", "singleplayer", "aivsai"]);
     expect(capabilities.defaultAIEngine).toBe("alphabeta");
-    expect(capabilities.aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "random"]);
+    expect(capabilities.aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
     expect(capabilities.aiEngines[0]?.customParameters).toEqual({
       maxDepth: { type: "integer", min: 1, max: maxDepth, default: 2 },
       mistakeRate: { type: "number", min: 0, max: 1, default: 0.15 },

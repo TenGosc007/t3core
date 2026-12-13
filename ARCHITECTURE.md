@@ -27,7 +27,7 @@ engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-mi
 | --- | --- | --- |
 | [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types are public. |
 | [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards. |
-| [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
+| [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
 | [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
 | [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection, [line windows and the winnable-line check](src/utils/lineWindows.ts), and default symbols. | Implementations and constants remain internal. |
@@ -345,8 +345,11 @@ A human move is still refused with `busy` while the snapshot reports
 `ai-thinking`, so a listener cannot play the AI's turn before stop publishes
 `paused`. Providers stop their own calculations; sessions discard stale answers even when
 the signal is ignored. Stop/restart/undo preserve engine resources; disposal
-releases them. Neither signals nor promises preempt synchronous JavaScript.
-Actual Worker/WASM execution is deferred.
+releases them. Neither signals nor promises preempt synchronous JavaScript:
+alpha-beta and random calculate in one synchronous step, while MCTS splits its
+work into slices of about 12 ms, yields to the event loop between them with
+`setTimeout(0)` and checks its signal after each yield. Actual Worker/WASM
+execution is deferred.
 
 ## AI strategy contract
 
@@ -414,7 +417,9 @@ recreate them (or the facade) to replay the original sequence.
 Built-in provider behavior versions are independent of the package version.
 Alpha-beta is at `2.1.0`: `2.0.0` added `easy` and `expert` and changed
 `normal`, and `2.1.0` added the larger boards without changing 3×3 play;
-random stays at `1.0.0`. Both built-in engines support every ID in `VARIANT_IDS`.
+random and MCTS are at `1.0.0`. Every built-in engine supports every ID in
+`VARIANT_IDS`; `BUILTIN_PROVIDERS` lists alpha-beta, MCTS and random in the
+order capabilities report them.
 On the larger boards alpha-beta searches to a depth limit with an incremental
 line heuristic, considers only cells within a field of view of occupied ones,
 and on stronger levels scores one-short lines and unblockable double threats
@@ -422,8 +427,21 @@ as wins. Its presets per variant live in `HEURISTIC_CONFIG`, and the custom dept
 limits, chosen to keep the slowest move near a quarter of a second, in
 `HEURISTIC_MAX_DEPTH`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
-option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
-must define every level.
+option validation and the public `AIDifficulty` type; `ALPHA_BETA_CONFIG`,
+`HEURISTIC_CONFIG` and `MCTS_CONFIG` must define every level.
+
+[MCTS](src/ai/engines/mcts/mctsSearch.ts) shares the incremental
+[`LinePosition`](src/ai/engines/linePosition.ts) with the heuristic alpha-beta
+search: window counts, threats, candidate moves and the early-draw check. Its
+tree expands the candidates near the symbols in priority order, selects by UCT
+and returns the most visited root move. Easy and normal run plain MCTS with
+random playouts; hard, expert and custom run hybrid MCTS. Its tree keeps only a
+winning move, or else the block of the opponent's win, when one exists, and its
+playouts take a win, block a loss and otherwise pick the most promising of a
+few nearby cells.
+The budget is a number of simulations, never time, so a seed reproduces the
+moves on any machine. Each calculation builds a fresh tree; a tree is never
+reused across moves, because strategies survive restart and undo.
 Provider catalogs are local; they never mutate a global registration list.
 A catalog copies each provider's option metadata (`acceptsSeed`, and the
 `customParameters` entry for its own variant) when it is built, so capabilities
@@ -432,6 +450,7 @@ report `acceptsSeed: false` and `customParameters: null` for providers without t
 engine with parameters for its variant and normalizes the `custom` object
 against them before `validateOptions`. Alpha-beta turns the normalized values
 into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CONFIG`.
+MCTS reads `iterations` and `exploration` and always uses hybrid playouts.
 
 ## Build and verification boundaries
 
