@@ -25,6 +25,7 @@ import { EventEmitter } from "eventemitter3";
 
 import { MoveStrategyError } from "@/ai";
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
+import { EXTERNAL_PLAYER } from "@/ai/providers/players";
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
 import { toEngineError } from "./engineError";
@@ -50,15 +51,14 @@ export type SessionOptions = {
 export type SelectedMove = ActionSuccess<number> & { readonly calculationMs: number };
 
 const DEFAULT_SETTINGS: GameSettings = Object.freeze({ undo: true, pause: true, timing: false });
-const EXTERNAL_AI = Object.freeze({ engine: "external", difficulty: null, custom: null, seed: null } as const);
 
 /** AI seats of a mode when the caller does not describe them. */
 function defaultPlayers(identity: SessionIdentity): GamePlayers {
   switch (identity.mode) {
     case "pvp": return Object.freeze({ O: null, X: null });
-    case "aivsai": return Object.freeze({ O: EXTERNAL_AI, X: EXTERNAL_AI });
+    case "aivsai": return Object.freeze({ O: EXTERNAL_PLAYER, X: EXTERNAL_PLAYER });
     case "singleplayer":
-      return Object.freeze(identity.humanSymbol === "O" ? { O: null, X: EXTERNAL_AI } : { O: EXTERNAL_AI, X: null });
+      return Object.freeze(identity.humanSymbol === "O" ? { O: null, X: EXTERNAL_PLAYER } : { O: EXTERNAL_PLAYER, X: null });
   }
 }
 

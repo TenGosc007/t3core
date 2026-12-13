@@ -3,6 +3,8 @@ import type { AIDifficulty } from "@/ai/difficulty";
 import type { AICustomParameters } from "@/ai/providers/types";
 import type { VariantId } from "@/game/contracts";
 
+import { VARIANT } from "@/game/constants";
+
 /**
  * Parameters of the custom MCTS difficulty, selected with `engine: "mcts"` and
  * `difficulty: "custom"`. Omitted values use the variant's normal preset.
@@ -35,10 +37,10 @@ type BoardSettings = Pick<MCTSSettings, "radius" | "playoutLimit"> & {
  * cells next to the symbols. Playouts on 15x15 stop after 30 plies.
  */
 const BOARDS: Readonly<Record<VariantId, BoardSettings>> = Object.freeze({
-  "classic-3x3": { radius: 2, playoutLimit: 9, iterations: [30, 150, 1500, 6000], maxIterations: 20_000 },
-  "four-in-row-5x5": { radius: 1, playoutLimit: 25, iterations: [100, 400, 500, 6000], maxIterations: 20_000 },
-  "five-in-row-7x7": { radius: 1, playoutLimit: 49, iterations: [100, 400, 800, 6000], maxIterations: 20_000 },
-  "gomoku-15x15": { radius: 1, playoutLimit: 30, iterations: [100, 800, 1500, 5000], maxIterations: 20_000 },
+  [VARIANT.CLASSIC_3X3]: { radius: 2, playoutLimit: 9, iterations: [30, 150, 1500, 6000], maxIterations: 20_000 },
+  [VARIANT.FOUR_IN_ROW_5X5]: { radius: 1, playoutLimit: 25, iterations: [100, 400, 500, 6000], maxIterations: 20_000 },
+  [VARIANT.FIVE_IN_ROW_7X7]: { radius: 1, playoutLimit: 49, iterations: [100, 400, 800, 6000], maxIterations: 20_000 },
+  [VARIANT.GOMOKU_15X15]: { radius: 1, playoutLimit: 30, iterations: [100, 800, 1500, 5000], maxIterations: 20_000 },
 });
 
 function levels(board: BoardSettings): Readonly<Record<AIDifficulty, MCTSSettings>> {
@@ -58,10 +60,10 @@ function levels(board: BoardSettings): Readonly<Record<AIDifficulty, MCTSSetting
  * also differ in the number of simulations.
  */
 export const MCTS_CONFIG: Readonly<Record<VariantId, Readonly<Record<AIDifficulty, MCTSSettings>>>> = Object.freeze({
-  "classic-3x3": levels(BOARDS["classic-3x3"]),
-  "four-in-row-5x5": levels(BOARDS["four-in-row-5x5"]),
-  "five-in-row-7x7": levels(BOARDS["five-in-row-7x7"]),
-  "gomoku-15x15": levels(BOARDS["gomoku-15x15"]),
+  [VARIANT.CLASSIC_3X3]: levels(BOARDS[VARIANT.CLASSIC_3X3]),
+  [VARIANT.FOUR_IN_ROW_5X5]: levels(BOARDS[VARIANT.FOUR_IN_ROW_5X5]),
+  [VARIANT.FIVE_IN_ROW_7X7]: levels(BOARDS[VARIANT.FIVE_IN_ROW_7X7]),
+  [VARIANT.GOMOKU_15X15]: levels(BOARDS[VARIANT.GOMOKU_15X15]),
 });
 
 /** Custom difficulty ranges of a variant, with defaults from its normal preset. */

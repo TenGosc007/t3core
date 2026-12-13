@@ -3,6 +3,7 @@ import type { AIProvider, AIStrategy } from "@/ai/providers/types";
 
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { ProviderMoveStrategy } from "@/ai/providers/ProviderMoveStrategy";
+import { otherSymbol } from "@/game/constants";
 import { Game } from "@/game/Game";
 import { AIGame } from "@/sessions/AIGame";
 import { PvPGame } from "@/sessions/PvPGame";
@@ -44,7 +45,7 @@ export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): 
       const humanSymbol = options.humanSymbol ?? "O";
       const players = Object.freeze(humanSymbol === "O" ? { O: null, X: summary } : { O: summary, X: null });
       return new SinglePlayerGame({
-        game, strategy: first, humanSymbol, aiSymbol: humanSymbol === "O" ? "X" : "O", settings, players,
+        game, strategy: first, humanSymbol, aiSymbol: otherSymbol(humanSymbol), settings, players,
       });
     }
     if (!secondSummary) throw new Error("Missing AI player summary.");

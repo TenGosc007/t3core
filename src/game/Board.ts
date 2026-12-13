@@ -52,8 +52,9 @@ export class Board implements IBoard {
    * @returns A cached, frozen shallow copy of the board fields.
    */
   get fields(): BoardSnapshot {
-    this._snapshot ??= Object.freeze([...this._currentFields]);
-    return this._snapshot!;
+    const snapshot = this._snapshot ?? Object.freeze([...this._currentFields]);
+    this._snapshot = snapshot;
+    return snapshot;
   }
 
   /**

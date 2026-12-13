@@ -3,6 +3,7 @@ import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
 
 import { AI, getLineGeometry, LinePosition, OPPONENT, type Side } from "@/ai/engines/linePosition";
+import { pickRandom } from "@/ai/rng";
 
 /** Search settings of one level on a board too large for a full search. */
 export type HeuristicSettings = {
@@ -85,13 +86,12 @@ export function chooseHeuristicMove(
 ): number {
   const position = new LinePosition(getLineGeometry(variant), board, aiSymbol);
   const candidates = position.candidates(settings.radius);
-  if (rng() < settings.mistakeRate) {
-    const nearby = position.candidates(1);
-    return nearby[Math.floor(rng() * nearby.length)] ?? candidates[0] ?? -1;
-  }
+  // A board with a symbol always has an empty cell next to one, so the nearby list is never empty.
+  if (rng() < settings.mistakeRate) return pickRandom(position.candidates(1), rng);
 
   let bestScore = -Infinity;
-  let bestCells: number[] = [];
+  let best = -1;
+  let ties: number[] = [];
   for (const cell of candidates) {
     const won = position.place(cell, AI);
     // Scores are integers, so a window just below the best keeps ties exact
@@ -101,13 +101,11 @@ export function chooseHeuristicMove(
     position.remove(cell, AI);
     if (score > bestScore) {
       bestScore = score;
-      bestCells = [cell];
+      best = cell;
+      ties = [cell];
     } else if (score === bestScore) {
-      bestCells.push(cell);
+      ties.push(cell);
     }
   }
-  const index = bestCells.length === 1 || settings.deterministicTieBreak
-    ? 0
-    : Math.floor(rng() * bestCells.length);
-  return bestCells[index] ?? -1;
+  return ties.length === 1 || settings.deterministicTieBreak ? best : pickRandom(ties, rng);
 }

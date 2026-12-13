@@ -76,6 +76,7 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) | Write or update documentation for a change, or audit the guides, JSDoc and migration notes against the code. |
 | [`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) | Choose and run the benchmarks and package checks for a change, read their results, prepare the benchmark report of a release, and extend the benchmarks for a new AI engine. |
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
+| [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) | Add or use a member of an enumeration (variants, engines, phases, reasons, difficulties) and keep string literals out of runtime code. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
@@ -199,7 +200,12 @@ in addition to `strict`. Check that an indexed value exists before using it;
 fix the underlying issue instead of adding a type assertion or `!`.
 The unused-code checks also run during compilation. ESLint retains its
 existing unused-variable rules for editor feedback and naming conventions;
-prefix intentionally unused callback parameters with `_`.
+prefix intentionally unused callback parameters with `_`. ESLint also
+reports variant and built-in engine ID literals in runtime code under `src/`:
+use `VARIANT.<NAME>` and `BUILTIN_ENGINE.<NAME>`, so an ID is renamed in one
+place. Literals in type positions and in tests are fine; the
+[`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill
+explains the pattern.
 
 Release and hook integration tests use temporary Git repositories and require
 Git to be available. Hook tests install Lefthook and create commits there to

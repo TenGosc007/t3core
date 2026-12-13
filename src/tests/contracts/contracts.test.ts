@@ -1,3 +1,4 @@
+import type { BuiltinEngineId } from "@/ai/providers/players";
 import type { AIConfig, HumanOptions, TicTacToeOptions } from "@/facade/options";
 import type {
   AivsAiInstance,
@@ -19,10 +20,13 @@ import type {
   UndoResult,
   UndoToResult,
 } from "@/sessions/results";
-import type { SessionSnapshot, SnapshotFor } from "@/sessions/state/types";
+import type { AIPlayerSummary, SessionSnapshot, SnapshotFor } from "@/sessions/state/types";
 
 import { expect, expectTypeOf, test } from "vitest";
 
+import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
+import { BUILTIN_ENGINE, EXTERNAL_PLAYER } from "@/ai/providers/players";
+import { VARIANT, VARIANT_IDS } from "@/game/constants";
 import { TicTacToe } from "@/index";
 
 import { aiVsAiExample, pvpExample, singlePlayerExample } from "./examples";
@@ -41,6 +45,16 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
+});
+
+test("internal enumeration objects name exactly the public variant and built-in engine IDs", () => {
+  expectTypeOf<(typeof VARIANT)[keyof typeof VARIANT]>().toEqualTypeOf<VariantId>();
+  expect(Object.values(VARIANT)).toEqual(VARIANT_IDS);
+  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<Exclude<AIPlayerSummary["engine"], "external">>();
+  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
+  expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(Object.values(BUILTIN_ENGINE));
+  expect(EXTERNAL_PLAYER).toEqual({ engine: "external", difficulty: null, custom: null, seed: null });
+  for (const value of [VARIANT, BUILTIN_ENGINE, EXTERNAL_PLAYER]) expect(Object.isFrozen(value)).toBe(true);
 });
 
 test("snapshot narrowing connects phase, result, error and input availability", () => {

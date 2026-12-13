@@ -92,4 +92,29 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Runtime code refers to enumeration members through their constant
+    // objects, so a member is renamed or added in one place. Type positions,
+    // tests and the defining modules keep the literals; see the
+    // t3core-enumerations skill.
+    files: ["src/**/*.ts"],
+    ignores: ["src/tests/**", "src/game/constants.ts", "src/ai/providers/players.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: ":not(TSLiteralType) > Literal[value=/^(classic-3x3|four-in-row-5x5|five-in-row-7x7|gomoku-15x15)$/]",
+          message: "Use VARIANT.<NAME> from @/game/constants instead of a variant ID literal.",
+        },
+        {
+          selector: ":not(TSLiteralType) > Literal[value=/^(alphabeta|mcts|random)$/]",
+          message: "Use BUILTIN_ENGINE.<NAME> from @/ai/providers/players instead of an engine ID literal.",
+        },
+        {
+          selector: ":not(TSLiteralType) > Literal[value='external']",
+          message: "Use EXTERNAL_PLAYER from @/ai/providers/players instead of the external engine literal.",
+        },
+      ],
+    },
+  },
 ]);
