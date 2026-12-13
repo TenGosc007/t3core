@@ -19,12 +19,22 @@ async function settleAndCollect(gc) {
  * Creates `count` objects with `create`, keeps only weak references and
  * returns how many are still reachable after garbage collection. Zero means
  * nothing else holds them; anything more is a leak.
+ *
+ * Work that ends asynchronously, such as an AI calculation that notices its
+ * cancellation at its next yield, can hold an object briefly. Collection is
+ * repeated until every object is gone or `deadlineMs` passes, so a slow
+ * machine does not report a leak, and a passing check still ends quickly.
  */
-export async function countRetained(gc, create, count = 20) {
+export async function countRetained(gc, create, { count = 20, deadlineMs = 2000 } = {}) {
   const references = [];
   for (let i = 0; i < count; i++) references.push(new WeakRef(await create(i)));
-  await settleAndCollect(gc);
-  return references.filter((reference) => reference.deref() !== undefined).length;
+  const deadline = Date.now() + deadlineMs;
+  let retained;
+  do {
+    await settleAndCollect(gc);
+    retained = references.filter((reference) => reference.deref() !== undefined).length;
+  } while (retained > 0 && Date.now() < deadline);
+  return retained;
 }
 
 /**

@@ -9,8 +9,21 @@ setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc");
 
 describe("countRetained", () => {
+  it("waits for references that asynchronous work releases later", async () => {
+    const pending = [];
+    // Released after the first collection, as a cancelled calculation would.
+    const release = setTimeout(() => pending.splice(0), 100);
+    const retained = await countRetained(gc, () => {
+      const object = {};
+      pending.push(object);
+      return object;
+    }, { count: 5 });
+    clearTimeout(release);
+    expect(retained).toBe(0);
+  });
+
   it("returns zero when nothing else references the objects", async () => {
-    expect(await countRetained(gc, () => ({ payload: new Array(100).fill(0) }), 5)).toBe(0);
+    expect(await countRetained(gc, () => ({ payload: new Array(100).fill(0) }), { count: 5 })).toBe(0);
   });
 
   it("counts objects that something still references", async () => {
@@ -19,7 +32,7 @@ describe("countRetained", () => {
       const object = {};
       leaked.push(object);
       return object;
-    }, 5);
+    }, { count: 5, deadlineMs: 50 });
     expect(retained).toBe(5);
     expect(leaked).toHaveLength(5);
   });
@@ -34,7 +47,7 @@ describe("countRetained", () => {
       const callback = () => {};
       subscribe(callback)();
       return callback;
-    }, 5);
+    }, { count: 5, deadlineMs: 50 });
     expect(retained).toBe(5);
     expect(listeners.size).toBe(5);
   });
