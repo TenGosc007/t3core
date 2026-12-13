@@ -12,6 +12,48 @@ at runtime and in TypeScript: human-driven games have `start()` and
 
 Symbols are always `O` and `X`, and `O` always opens the game.
 
+## Board variants
+
+`variant` selects the board. Every variant works in every mode, with both
+built-in AI engines.
+
+| Variant | Board | Wins | Draw |
+| --- | --- | --- | --- |
+| `classic-3x3` (default) | 3×3 | 3 in a row | When the board is full |
+| `four-in-row-5x5` | 5×5 | 4 in a row | As soon as no line can be completed |
+| `five-in-row-7x7` | 7×7 | 5 in a row | As soon as no line can be completed |
+
+A row, a column or either diagonal counts, and a longer run also wins.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'singleplayer', variant: 'five-in-row-7x7' });
+await game.start();
+await game.playMove(24); // The center cell; indices run from 0 to 48.
+```
+
+### Early draws on the larger boards
+
+On 5×5 and 7×7, players would often fill the last cells although nobody can
+win any more. These variants end in a draw as soon as neither player can still
+complete a line:
+
+- A line is still possible for a player while it holds none of the
+  opponent's symbols and its empty cells do not exceed that player's remaining
+  moves. With `n` empty cells, the player to move has `ceil(n / 2)` moves left
+  and the other player `floor(n / 2)`.
+- The draw finishes the game like any other: the move emits `finished` with
+  `{ result: { status: 'draw' } }`, the phase becomes `finished` and
+  `legalMoves` is empty, while some cells of `board` stay empty.
+- The rule never ends a game that some order of the remaining moves could
+  still win. Undo returns to a running position as usual.
+
+`snapshot.variant.drawRule` reports the rule of a variant: `'full-board'` or
+`'no-winnable-line'`. To pick a board on a setup screen, see
+[Build a setup screen](build-a-setup-screen.md); for the AI on the larger
+boards, see [Configure the AI](configure-the-ai.md#on-the-larger-boards).
+
 ## Player vs player
 
 ```js

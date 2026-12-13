@@ -50,7 +50,10 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
   | ProviderConfig<Providers[number]>;
 
 type BaseOptions<Providers extends readonly AIProvider[]> = {
-  /** Variant identifier; defaults to classic-3x3, currently the only supported variant. */
+  /**
+   * Board variant: classic-3x3 (default), four-in-row-5x5 or five-in-row-7x7.
+   * The larger boards end in a draw as soon as no line can be completed.
+   */
   readonly variant?: VariantId;
   /** Additional providers local to this game; IDs must be unique, including built-ins. */
   readonly aiProviders?: Providers;

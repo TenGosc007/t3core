@@ -15,7 +15,7 @@ To plug in your own engine, see [AI providers](ai-providers.md).
 
 ## Difficulty presets
 
-Alpha-beta has four presets, easiest first:
+Alpha-beta has four presets, easiest first. On `classic-3x3`:
 
 | Difficulty | Search | Random moves | Plays like |
 | --- | --- | --- | --- |
@@ -29,6 +29,32 @@ import { TicTacToe } from 't3core';
 
 const game = new TicTacToe({ mode: 'singleplayer', ai: { difficulty: 'expert' } });
 ```
+
+### On the larger boards
+
+A full search is impossible on 25 or 49 cells. On `four-in-row-5x5` and
+`five-in-row-7x7`, alpha-beta searches a limited number of plies and scores the
+position by its open lines: runs of the win length that hold only one player's
+symbols, each worth ten times more per symbol. It considers only empty cells
+next to an occupied one, and opens in the center.
+
+| Difficulty | Search on 5×5 | Search on 7×7 | Random moves | Reads threats |
+| --- | --- | --- | --- | --- |
+| `easy` | 1 ply | 1 ply | 30% | No |
+| `normal` (default) | 2 plies | 2 plies | 15% | No |
+| `hard` | 3 plies | 3 plies | 10% | Yes |
+| `expert` | 6 plies | 5 plies | none | Yes |
+
+- Reading threats means that a line one symbol short counts as a win for the
+  player to move. Two such lines of the other player count as a loss when
+  their empty cells differ, because one move cannot block both. So `hard` and `expert` block an open
+  line before it becomes unstoppable: an open three on 7×7, an open two on
+  5×5. `hard` still plays some random moves.
+- A random move is a cell next to the existing symbols, so a mistake still
+  looks plausible.
+- `expert` is the strongest level but, unlike on 3×3, not proven unbeatable.
+- One calculation takes a few milliseconds, and a few tens at most for `expert`
+  on 7×7.
 
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
@@ -48,16 +74,23 @@ const game = new TicTacToe({
 });
 ```
 
-| Parameter | Range on `classic-3x3` | Default | Meaning |
-| --- | --- | --- | --- |
-| `maxDepth` | integer 1–9 | 2 | Plies searched; 9 is a full search |
-| `mistakeRate` | 0–1 | 0.15 | Probability of a random move |
+| Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | Default | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | 2 | Plies searched; 9 is a full search on 3×3 |
+| `mistakeRate` | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
 
-- Omitted parameters use the `normal` preset, so `custom: {}` plays like `normal`.
+- Omitted parameters take the values of the `normal` preset. On `classic-3x3`,
+  `custom: {}` therefore plays like `normal`. On the larger boards the other
+  settings differ: custom search also reads threats, which `normal` does not,
+  and breaks ties at random.
+- On the larger boards a deep custom search takes longer than any preset:
+  at the maximum depth a move usually takes a few tens of milliseconds, and the
+  slowest up to about a quarter of a second. The calculation blocks the thread
+  and cannot be interrupted, so `stop()` takes effect only after it ends.
 - `custom` is required with `difficulty: 'custom'` and rejected with any other
   difficulty. Values outside the range throw `RangeError`; unknown parameters
   and non-numeric values throw `TypeError`.
-- `TicTacToe.getCapabilities().aiEngines` reports the ranges as
+- `TicTacToe.getCapabilities({ variant }).aiEngines` reports the ranges of a variant as
   `customParameters`, so a form can show them without hard-coding.
 - `custom` is not part of `AI_DIFFICULTIES`, which stays ordered by strength.
 

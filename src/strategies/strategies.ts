@@ -1,10 +1,13 @@
 import type { GameStrategy } from "./strategies.types";
 
 import { classic3x3Strategy } from "./variants/classic3x3";
+import { fiveInRow7x7Strategy, fourInRow5x5Strategy } from "./variants/nInRow";
 
 /** Internal immutable catalog; tests may supply an isolated catalog. */
 const GAME_STRATEGIES: ReadonlyMap<string, GameStrategy> = new Map([
   ["classic-3x3", classic3x3Strategy],
+  ["four-in-row-5x5", fourInRow5x5Strategy],
+  ["five-in-row-7x7", fiveInRow7x7Strategy],
 ]);
 
 /** Rules of every implemented variant in catalog order; tests may supply an isolated catalog. */

@@ -44,7 +44,7 @@ array index, not the label, to `playMove()`.
 
 ## The "AI is thinking" indicator flickers
 
-Built-in 3×3 moves usually finish within a frame. Show the indicator only after
+Built-in moves usually finish within a frame, or a few frames on the larger boards. Show the indicator only after
 a short delay; see [Render a game](render-a-game.md#showing-that-the-ai-is-thinking).
 
 ## Undo does nothing after the AI's opening move

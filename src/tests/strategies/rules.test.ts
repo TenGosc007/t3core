@@ -47,7 +47,7 @@ test("human and AI moves share the rule-validation gate, including variant restr
 test("metadata and legal moves come from rules, while history restoration recomputes the result", () => {
   const game = new Game();
   expect(game.variant).toEqual({
-    id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least",
+    id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least", drawRule: "full-board",
   });
   expect(Object.isFrozen(game.rules)).toBe(true);
   expect(Object.isFrozen(game.variant)).toBe(true);

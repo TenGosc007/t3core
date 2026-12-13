@@ -138,7 +138,7 @@ export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents {
   start(): Promise<StartResult>;
   /**
    * Applies one move for the current player. Call start() before the first move.
-   * @param index - Zero-based row-major cell index (0 through 8 on classic-3x3).
+   * @param index - Zero-based row-major cell index, below rows × columns of the variant (0 through 8 on classic-3x3).
    * @returns An action result; invalid input is rejected without changing the board.
    */
   playMove(index: number): Promise<PlayMoveResult>;
@@ -159,7 +159,7 @@ export interface SinglePlayerInstance
   /**
    * Applies a human move and awaits the AI reply unless the human ends the game.
    * Snapshots expose ai-thinking while waiting, then human-turn or finished.
-   * @param index - Zero-based row-major cell index (0 through 8 on classic-3x3).
+   * @param index - Zero-based row-major cell index, below rows × columns of the variant (0 through 8 on classic-3x3).
    * @returns Success, refusal, cancellation or a serializable AI failure.
    */
   playMove(index: number): Promise<PlayMoveResult>;

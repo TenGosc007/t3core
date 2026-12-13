@@ -5,13 +5,16 @@
 A framework-independent TypeScript engine for Tic Tac Toe. One facade creates
 a game, publishes its state and runs human and AI turns.
 
-> Upgrading from 1.x? Follow the [migration guide](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md).
+> Upgrading from 2.x? Follow [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md);
+> from 1.x, start with [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md).
 > Looking for a terminal game? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
 
 ## Key features
 
 - **Three modes**: local PvP, human vs AI, and AI vs AI move by move or as
   paced autoplay.
+- **Three boards**: classic 3×3, four in a row on 5×5 and five in a row on 7×7.
+  The larger boards end in a draw as soon as nobody can complete a line.
 - **AI engines**: alpha-beta with `easy`, `normal`, `hard` and `expert` presets
   or custom search parameters, a random engine, and your own providers.
 - **Setup discovery**: frozen lists, type guards and capability queries for
@@ -30,7 +33,7 @@ a game, publishes its state and runs human and AI turns.
 - [Configure the AI](https://github.com/TenGosc007/t3core/blob/main/docs/configure-the-ai.md): difficulty presets, custom search and seeds.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
 - [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.
-- [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
+- [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
 - `llms.txt` in the npm package: an index of these guides for AI coding tools,
   with links to the documentation of the installed version.
 

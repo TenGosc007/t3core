@@ -1,3 +1,4 @@
+import type { VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -10,6 +11,8 @@ export type MoveContext = {
   opponentSymbol: PlayerSymbol;
   /** Current game status from `Game.gameStatus`. */
   gameStatus: GameStatus;
+  /** Resolved variant; provider inputs always carry it. Without it a nine-cell board is classic-3x3. */
+  variant?: VariantDescriptor;
 };
 
 /**

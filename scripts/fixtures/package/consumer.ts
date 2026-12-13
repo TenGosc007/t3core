@@ -21,6 +21,7 @@ import type {
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  VariantDescriptor,
   VariantId,
 } from "t3core";
 
@@ -100,6 +101,13 @@ async function verifyConsumer() {
     throw new Error("A paced AI-vs-AI run must reach a terminal result");
   }
   demo.dispose();
+  const large: AivsAiInstance = new TicTacToe({ mode: "aivsai", variant: "five-in-row-7x7" });
+  const drawRule: VariantDescriptor["drawRule"] = large.snapshot.variant.drawRule;
+  const largeResult = await large.run();
+  if (drawRule !== "no-winnable-line" || large.snapshot.board.length !== 49 || largeResult.status !== "success") {
+    throw new Error("The 7x7 variant must play to a terminal result with early draws");
+  }
+  large.dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||

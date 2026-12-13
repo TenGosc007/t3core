@@ -29,14 +29,14 @@ export const AIDifficulty = Object.freeze({
   NORMAL: "normal",
 
   /**
-   * Strong level. Searches four plies and plays ~10% random moves, so it
-   * stays beatable.
+   * Strong level. Searches four plies on 3x3, or three plies that also read
+   * threats on the larger boards, and plays ~10% random moves, so it stays beatable.
    */
   HARD: "hard",
 
   /**
-   * Strongest level. Searches without a depth limit or random moves, so it is
-   * unbeatable on 3x3.
+   * Strongest level, without random moves. Searches without a depth limit on
+   * 3x3, where it is unbeatable, and six plies on 5x5 or five on 7x7.
    */
   EXPERT: "expert",
 } as const satisfies Record<string, AIDifficulty>);
