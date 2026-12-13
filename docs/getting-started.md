@@ -81,7 +81,7 @@ listeners. The last snapshot stays readable; later actions are refused.
 | Snapshot | Frozen, cached state for rendering: board, phase, result, legal moves, history. | [Render a game](render-a-game.md) |
 | Phase | Lifecycle state such as `human-turn`, `ai-thinking` or `finished`. | [Render a game](render-a-game.md#phases) |
 | Action result | Actions resolve to `success`, `rejected`, `aborted` or `error` instead of throwing. | [Handle results and errors](handle-results-and-errors.md) |
-| AI engine | Alpha-beta with difficulty presets or custom parameters, random, or your own provider. | [Configure the AI](configure-the-ai.md) |
+| AI engine | Alpha-beta or Monte Carlo tree search with difficulty presets or custom parameters, random, or your own provider. | [Configure the AI](configure-the-ai.md) |
 
 ## Next steps
 

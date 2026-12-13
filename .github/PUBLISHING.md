@@ -135,31 +135,33 @@ the commit and tag to the release branch. It then creates a draft GitHub
 Release using the generated notes, or opens its prefilled form when no
 GitHub token is available.
 
-The first stable release after prereleases needs two extra steps:
+A major release, and the first stable release after prereleases, need these extra steps:
 
 - release-it compares against the latest release tag in the history of the
-  current branch. The release pull requests for `v1.6.0` and the 2.0.0
-  prereleases were squashed, so their tags are not in the history of `main`
-  and a plain `yarn release 2.0.0` would compare against `v1.5.0`. For the
-  2.0.0 release and its release candidates, select the latest stable tag
-  from all tags instead:
+  current branch. The release pull requests for `v1.6.0`, the 2.0.0
+  prereleases, `v2.0.0` and `v2.0.1` were squashed, so their tags are not in
+  the history of `main` and a plain `yarn release 3.0.0` would compare against
+  `v1.5.0` and repeat the 2.x entries. While the latest stable tag is not in
+  the branch history, select it from all tags instead:
 
   ```bash
-  yarn release:preview 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
-  yarn release 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
+  yarn release:preview 3.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
+  yarn release 3.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
   ```
 
-  The notes then link `v1.6.0...v2.0.0` and list every breaking change since
-  1.6.0. The pattern matches only single-digit stable tags; drop both options
+  The notes then link `v2.0.1...v3.0.0` and list only the changes since
+  2.0.1. The pattern matches only single-digit stable tags; drop both options
   once release tags are merged into `main` with a merge commit.
 - Before publishing the draft, add a summary of the whole major version and
-  link the [migration guide](../docs/v2-migration.md). Check that the
+  link its migration guide ([3.0](../docs/v3-migration.md), [2.0](../docs/v2-migration.md)). Check that the
   generated entries are descriptive, for example the `difficulty levels`
   entry from #46.
-- npm leaves the `next` dist-tag on the last prerelease, which is now older
-  than `latest`. After publication, a maintainer with npm access points it at
-  the stable version (`npm dist-tag add t3core@2.0.0 next`) or removes it
-  (`npm dist-tag rm t3core next`).
+- After a prerelease cycle, npm leaves the `next` dist-tag on the last
+  prerelease, which is then older than `latest`. After publication, a
+  maintainer with npm access points it at the stable version
+  (`npm dist-tag add t3core@3.0.0 next`) or removes it (`npm dist-tag rm t3core next`).
+  3.0.0 has no prereleases; `npm dist-tag ls t3core` shows whether a stale
+  `next` tag is left from 2.0.0.
 
 Then finish the release on GitHub:
 

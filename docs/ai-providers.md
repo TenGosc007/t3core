@@ -31,7 +31,7 @@ Invalid metadata throws `TypeError` that names the provider's position in
 example `Invalid AI provider metadata in aiProviders[1] (deep): version must be
 a nonempty string.` A reused ID throws
 `Duplicate AI provider ID deep in aiProviders[1].`, including the IDs of the
-built-in engines, `alphabeta` and `random`.
+built-in engines, `alphabeta`, `mcts` and `random`.
 
 ## Implement a provider
 

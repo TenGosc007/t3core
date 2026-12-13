@@ -4,10 +4,11 @@
 
 | Version | Status |
 | --- | --- |
-| 2.x | Supported: fixes go into the latest 2.x release |
-| 1.x and 2.0.0 prereleases | Not supported; upgrade with the [migration guide](docs/v2-migration.md) |
+| 3.x | Supported: fixes go into the latest 3.x release |
+| 2.x | Not supported; upgrade with the [3.0 migration guide](docs/v3-migration.md) |
+| 1.x and 2.0.0 prereleases | Not supported; upgrade with the [2.0 migration guide](docs/v2-migration.md) first |
 
-Upgrade to the latest 2.x release before reporting an issue.
+Upgrade to the latest 3.x release before reporting an issue.
 
 ## Reporting a vulnerability
 
