@@ -1,6 +1,6 @@
 ---
 name: t3core-perf
-description: Measure what t3core costs applications and how fast its AI engines are, check budgets and package limits, and compare with a published release. Use when a change touches sessions, game state, rules, the facade, public types, dependencies, the build or the AI engines; when asked about performance, bundle or package size, memory or leaks; or when preparing the benchmark report of a release.
+description: Measure what t3core costs applications and how fast its AI engines are, check budgets and package limits, and compare with a published release. Use when a change touches sessions, game state, rules, the facade, public types, dependencies, the build or the AI engines; when adding a built-in AI engine, including one compiled to WebAssembly; when asked about performance, bundle or package size, memory or leaks; or when preparing the benchmark report of a release.
 ---
 
 # Measure performance
@@ -62,3 +62,46 @@ and is stable across machines.
 
 Run `yarn lint`, `yarn fallow:dead-code` and the changed suite, and report the
 measured values with the machine.
+
+## 5. Add a built-in AI engine
+
+The suites measure every engine that `getCapabilities()` lists without
+`aiProviders`, through [`benchmarks/lib/engines.mjs`](../../../benchmarks/lib/engines.mjs):
+a new built-in engine gets reply, blocking and leak scenarios without changes.
+They pass a seed only when the engine's `acceptsSeed` is true, and measure an
+engine without `normal` and `expert` levels at its default difficulty. The
+rest needs work, above all for an engine written in another language and
+loaded as WebAssembly:
+
+- **Comparisons in one game.** Add pairs with the new engine to `pairs` in
+  [`benchmarks/suites/ai.mjs`](../../../benchmarks/suites/ai.mjs); only
+  engines with a `normal` level take part.
+- **Package size.** `yarn size:check` counts a separate `.wasm` file in the
+  archive and the installed files, but the bundle metrics cover only the
+  JavaScript esbuild bundles. Add a metric with a limit for the `.wasm` file
+  and its compressed size in
+  [`scripts/lib/package-metrics.mjs`](../../../scripts/lib/package-metrics.mjs).
+  WebAssembly inlined as base64 already shows in the bundle metrics.
+- **First reply.** Reply scenarios repeat a reply in one game, so the median
+  hides one-time work such as compiling and instantiating a WebAssembly
+  module. Add a scenario that times the first reply of a new game, including
+  that initialization, and check the module import time.
+- **Memory outside the JavaScript heap.** `retainedBytes` in
+  [`benchmarks/lib/memory.mjs`](../../../benchmarks/lib/memory.mjs) reads the
+  V8 heap, which excludes WebAssembly memory. Also report
+  `process.memoryUsage().arrayBuffers` and `external`. A `WeakRef` leak check
+  finds JavaScript objects only: add a scenario that creates and disposes many
+  games with the engine and checks that WebAssembly memory stops growing,
+  which catches memory the engine never frees.
+- **Loading in Node.js.** The benchmarks run in Node.js, so the engine must
+  load its module there too, for example from a file, not only with `fetch`.
+  Library consumers in Node.js need the same.
+- **Repeatable positions.** Pass the seed to the engine's own random number
+  generator and set `acceptsSeed`, so versions answer the same positions.
+- **Budgets.** Decide whether the engine yields to the event loop or runs in
+  a worker, and add its `ai-block` scenarios to
+  [`benchmarks/budgets.json`](../../../benchmarks/budgets.json) with a limit
+  that matches; a synchronous engine, like alpha-beta, gets no budget.
+- **Baseline.** The previous release lacks the engine, so its rows show
+  "new" in comparisons; compare it with the existing engines in the same run
+  instead.
