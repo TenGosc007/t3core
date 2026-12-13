@@ -15,7 +15,7 @@ async function verifyRequire() {
     throw new Error("CommonJS difficulty enumeration is broken");
   }
   if (!core.isVariantId(core.VARIANT_IDS[0]) || !core.isSessionMode("aivsai") || !core.isPlayerSymbol("X") ||
-      core.isVariantId("gomoku") || !core.isVariantId("four-in-row-5x5")) {
+      core.isVariantId("gomoku") || !core.isVariantId("four-in-row-5x5") || !core.isVariantId("gomoku-15x15")) {
     throw new Error("CommonJS setup enumerations are broken");
   }
   const variants: readonly core.SelectableVariant[] = core.TicTacToe.getVariants({ mode: "singleplayer" });

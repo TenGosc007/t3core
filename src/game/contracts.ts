@@ -11,9 +11,10 @@ export type GameMove = { readonly player: PlayerSymbol; readonly position: numbe
 
 /**
  * Implemented variant identifier: classic-3x3 (three in a row on 3×3),
- * four-in-row-5x5 (four in a row on 5×5) or five-in-row-7x7 (five in a row on 7×7).
+ * four-in-row-5x5 (four in a row on 5×5), five-in-row-7x7 (five in a row on 7×7)
+ * or gomoku-15x15 (five in a row on 15×15).
  */
-export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7";
+export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15";
 
 /** Resolved metadata, not a configuration object accepted by the constructor. */
 export type VariantDescriptor = {

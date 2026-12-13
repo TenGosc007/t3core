@@ -51,7 +51,7 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
 
 type BaseOptions<Providers extends readonly AIProvider[]> = {
   /**
-   * Board variant: classic-3x3 (default), four-in-row-5x5 or five-in-row-7x7.
+   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7 or gomoku-15x15.
    * The larger boards end in a draw as soon as no line can be completed.
    */
   readonly variant?: VariantId;
