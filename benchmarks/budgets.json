@@ -1,5 +1,5 @@
 {
-  "$comment": "Budgets checked by `yarn bench:lib --check-budgets`, in milliseconds, on the median of fast synchronous operations and on the p99 of moves and AI replies. They leave room for slower machines; alpha-beta calculates synchronously by design, so its event-loop blocks have no budget.",
+  "$comment": "Budgets checked with --check-budgets, in the unit of each scenario: milliseconds on the median of fast synchronous operations and on the p99 of moves and AI replies, with room for slower machines; zero reachable objects for leaks. Alpha-beta calculates synchronously by design, so its event-loop blocks have no budget.",
   "budgets": {
     "import": { "p99": 25 },
     "get-variants": { "median": 0.25 },
@@ -32,6 +32,15 @@
     "ai-block:random:classic-3x3": { "p99": 5 },
     "ai-block:random:four-in-row-5x5": { "p99": 5 },
     "ai-block:random:five-in-row-7x7": { "p99": 5 },
-    "ai-block:random:gomoku-15x15": { "p99": 5 }
+    "ai-block:random:gomoku-15x15": { "p99": 5 },
+    "leak:disposed-pvp:gomoku-15x15": { "max": 0 },
+    "leak:disposed-singleplayer:alphabeta": { "max": 0 },
+    "leak:disposed-singleplayer:mcts": { "max": 0 },
+    "leak:disposed-singleplayer:random": { "max": 0 },
+    "leak:disposed-while-thinking:alphabeta": { "max": 0 },
+    "leak:disposed-while-thinking:mcts": { "max": 0 },
+    "leak:disposed-while-thinking:random": { "max": 0 },
+    "leak:unsubscribed": { "max": 0 },
+    "leak:removed-handlers": { "max": 0 }
   }
 }

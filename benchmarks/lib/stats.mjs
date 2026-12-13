@@ -7,9 +7,9 @@ function percentile(sorted, p) {
 }
 
 /**
- * Median, p75, p99, mean and the relative margin of error of the mean at 95%
- * confidence, in percent. A large margin means the samples disagree and the
- * comparison is less reliable.
+ * Median, p75, p99, maximum, mean and the relative margin of error of the
+ * mean at 95% confidence, in percent. A large margin means the samples
+ * disagree and the comparison is less reliable.
  */
 export function summarize(samples) {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -24,6 +24,7 @@ export function summarize(samples) {
     median: percentile(sorted, 50),
     p75: percentile(sorted, 75),
     p99: percentile(sorted, 99),
+    max: sorted[count - 1],
     mean,
     marginOfError,
   };

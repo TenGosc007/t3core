@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 
+import { playRandomPvp } from "../lib/games.mjs";
 import { createRandom, measureBlocking, sampleSync, time } from "../lib/harness.mjs";
 
 const SUBSCRIBERS = 10;
@@ -15,13 +16,9 @@ async function playPvpGame(TicTacToe, variant, random, subscribers) {
   const game = new TicTacToe({ mode: "pvp", variant });
   for (let i = 0; i < subscribers; i++) game.subscribe(() => game.getSnapshot());
   await game.start();
-  let snapshot = game.getSnapshot();
-  while (snapshot.phase === "human-turn") {
-    const moves = snapshot.legalMoves;
-    const move = moves[Math.floor(random() * moves.length)];
+  await playRandomPvp(game, random, async (move) => {
     durations.push(await time(() => game.playMove(move)));
-    snapshot = game.getSnapshot();
-  }
+  });
   game.dispose();
   return durations;
 }
@@ -66,7 +63,7 @@ function builtInEngines(TicTacToe, variant) {
 }
 
 /** Scenarios for the t3core module `t3core` loaded from `entryUrl`. */
-export function createScenarios(t3core, { entryUrl }) {
+export function createLibraryScenarios(t3core, { entryUrl }) {
   const { TicTacToe, VARIANT_IDS } = t3core;
   const largest = VARIANT_IDS[VARIANT_IDS.length - 1];
   const scenarios = [

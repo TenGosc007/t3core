@@ -151,7 +151,8 @@ yarn bench:lib
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
 coverage report. Both run two Vitest projects: `lib`, the library tests in
 `src/tests`, which take about a second, and `tooling`, the Git hook and release
-tests in `scripts`, which take most of the run. Use `yarn test:lib --run` while
+tests in `scripts` and the benchmark helper tests in `benchmarks`, which take
+most of the run. Use `yarn test:lib --run` while
 working on the library; run the full suite before opening a pull request.
 `yarn fallow:dead-code` reports code that only tests use. `yarn release:check` runs lint, the documentation check, TypeScript checks,
 tests with coverage, Fallow health, the dead-code check, the package check and the size check in order, stopping on the first failure.
@@ -225,6 +226,7 @@ packed package, like `package:check`, and use only the public API.
 yarn bench:lib                         # Runtime cost, checked against budgets
 yarn bench:lib --filter gomoku-15x15   # Only scenarios whose ID contains the text
 yarn bench:lib --rounds 3 --json out.json
+yarn bench:memory                      # Heap use and leak checks
 ```
 
 `yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
@@ -243,6 +245,16 @@ Timing depends on the machine. CI runs `yarn bench:lib` in a separate job
 that reports to the job summary without failing the build; budgets leave room
 for slower machines. When a change makes a scenario slower on purpose, raise
 its budget in the same pull request and explain why.
+
+`yarn bench:memory` runs the [`memory` suite](benchmarks/suites/memory.mjs)
+with `--expose-gc`. It reports the heap a started and a finished PvP game keep
+on every board, and checks for leaks: disposed games, including games disposed
+during an AI calculation, unsubscribed callbacks and handlers removed with
+`off()` must all be collected. A leak check counts the objects still reachable
+through a `WeakRef` after garbage collection; its budget is zero, so the
+result does not depend on the machine and CI fails on a leak.
+[`memory.test.mjs`](benchmarks/lib/memory.test.mjs) shows that the check
+catches objects that are deliberately kept.
 
 When you add a scenario, read the variants and engines it needs from the
 measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite

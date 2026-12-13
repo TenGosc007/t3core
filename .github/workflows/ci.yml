@@ -80,6 +80,11 @@ jobs:
 
       - run: yarn install --frozen-lockfile
 
+      # Leak checks count objects that survive garbage collection, so they
+      # do not depend on the machine and fail the build.
+      - name: Memory and leaks
+        run: yarn bench:memory
+
       # Shared runners vary by 10–20%: the timing budgets only report in the
       # job summary until their results prove stable on CI.
       - name: Library benchmarks (report only)

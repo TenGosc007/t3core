@@ -3,7 +3,8 @@
 //          [--check-budgets] [--json file]
 // Every round starts a fresh process; samples of all rounds are combined.
 // --check-budgets fails when a scenario exceeds its budget in
-// benchmarks/budgets.json: a limit on its median or its p99, in milliseconds.
+// benchmarks/budgets.json: a limit on its median, p99 or maximum, in the
+// scenario's unit.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { parseArgs } from "node:util";
@@ -40,8 +41,8 @@ function budgetOf(id) {
 function combine(roundResults) {
   const combined = new Map();
   for (const results of roundResults) {
-    for (const { id, label, samples } of results) {
-      const entry = combined.get(id) ?? { id, label, samples: [] };
+    for (const { id, label, unit, samples } of results) {
+      const entry = combined.get(id) ?? { id, label, unit, samples: [] };
       entry.samples.push(...samples);
       combined.set(id, entry);
     }
@@ -61,21 +62,21 @@ try {
   const results = combine(roundResults);
 
   const failures = [];
-  const rows = results.map(({ id, label, stats }) => {
+  const rows = results.map(({ id, label, unit, stats }) => {
     const budget = budgetOf(id);
     const over = budget !== undefined && stats[budget.statistic] > budget.limit;
     if (over) {
-      failures.push(`${label}: ${budget.statistic} ${formatValue(stats[budget.statistic], "ms")} ` +
-        `exceeds ${formatValue(budget.limit, "ms")}`);
+      failures.push(`${label}: ${budget.statistic} ${formatValue(stats[budget.statistic], unit)} ` +
+        `exceeds ${formatValue(budget.limit, unit)}`);
     }
     return [
       label,
-      formatValue(stats.median, "ms"),
-      formatValue(stats.p75, "ms"),
-      formatValue(stats.p99, "ms"),
+      formatValue(stats.median, unit),
+      formatValue(stats.p75, unit),
+      formatValue(stats.p99, unit),
       `±${stats.marginOfError.toFixed(1)}%`,
       stats.samples,
-      budget === undefined ? "—" : `${budget.statistic} ≤ ${formatValue(budget.limit, "ms")}`,
+      budget === undefined ? "—" : `${budget.statistic} ≤ ${formatValue(budget.limit, unit)}`,
       budget === undefined ? "" : over ? "over budget" : "ok",
     ];
   });

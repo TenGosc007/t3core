@@ -9,6 +9,7 @@
     "package:check": "node scripts/check-package.mjs",
     "size:check": "node scripts/check-size.mjs",
     "bench:lib": "node benchmarks/run.mjs library --check-budgets",
+    "bench:memory": "node benchmarks/run.mjs memory --check-budgets",
     "docs:check": "node scripts/check-docs.mjs",
     "test": "vitest",
     "test:lib": "vitest --project lib",

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { installPackage, packProject, projectRoot } from "../../scripts/lib/package.mjs";
 
 const workerFile = fileURLToPath(new URL("./worker.mjs", import.meta.url));
+// Node.js options a suite needs in its worker process.
+const SUITE_NODE_OPTIONS = { memory: ["--expose-gc"] };
 
 /** Short commit of the working tree, marked when it has uncommitted changes. */
 function describeWorkingTree() {
@@ -32,7 +34,8 @@ export function prepareWorkingTree(directory) {
  * Runs a suite against a target in a fresh Node.js process and returns the
  * raw results. Progress goes to the terminal through standard error.
  */
-export function runWorker(suite, target, { filter = "", nodeOptions = [] } = {}) {
+export function runWorker(suite, target, { filter = "" } = {}) {
+  const nodeOptions = SUITE_NODE_OPTIONS[suite] ?? [];
   const result = spawnSync(process.execPath, [...nodeOptions, workerFile, suite, target.entryFile, filter], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],

@@ -4,9 +4,9 @@ import process from "node:process";
 
 /** Formats a metric value for people: bytes as kB (1000 bytes), counts with separators. */
 export function formatValue(value, unit) {
-  if (unit === "bytes") return value < 1000 ? `${value} B` : `${(value / 1000).toFixed(1)} kB`;
+  if (unit === "bytes") return Math.abs(value) < 1000 ? `${Math.round(value)} B` : `${(value / 1000).toFixed(1)} kB`;
   if (unit === "ms") return formatDuration(value);
-  return value.toLocaleString("en-US");
+  return value.toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 
 /** Formats milliseconds with a unit suited to the magnitude, from ns to s. */
