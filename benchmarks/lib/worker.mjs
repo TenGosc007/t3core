@@ -6,10 +6,11 @@
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
+import { createAIScenarios } from "../suites/ai.mjs";
 import { createLibraryScenarios } from "../suites/library.mjs";
 import { createMemoryScenarios } from "../suites/memory.mjs";
 
-const suites = { library: createLibraryScenarios, memory: createMemoryScenarios };
+const suites = { ai: createAIScenarios, library: createLibraryScenarios, memory: createMemoryScenarios };
 const [suiteName, entryFile, filter = ""] = process.argv.slice(2);
 const createScenarios = suites[suiteName];
 if (!createScenarios || !entryFile) {
@@ -23,6 +24,9 @@ for (const scenario of createScenarios(t3core, { entryUrl })) {
   if (!scenario.id.includes(filter)) continue;
   process.stderr.write(`  ${scenario.id}\n`);
   const samples = await scenario.run();
+  // A scenario without samples does not apply to this version, e.g. a
+  // position the game never reaches.
+  if (samples.length === 0) continue;
   results.push({ id: scenario.id, label: scenario.label, unit: scenario.unit ?? "ms", samples });
 }
 process.stdout.write(JSON.stringify(results));

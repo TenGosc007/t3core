@@ -104,12 +104,15 @@ Before `yarn release`, measure the release against the previous one on the
 ```bash
 # Package size, type cost, runtime and memory against the previous release
 yarn bench:compare --baseline <PREVIOUS> --out benchmarks/reports/v<VERSION>.md --json benchmarks/reports/v<VERSION>.json
+
+# Major releases only: speed of the AI engines
+yarn bench:ai --baseline <PREVIOUS> --rounds 2 --out benchmarks/reports/v<VERSION>-ai.md --json benchmarks/reports/v<VERSION>-ai.json
 ```
 
 Run it on a quiet machine, plugged in, with other applications closed; the
 report names the machine. Use the previous stable version as `<PREVIOUS>`;
 for a major release, the last release of the previous major version. Commit
-the report before `yarn release`, which requires a clean working tree. In the
+the reports before `yarn release`, which requires a clean working tree. In the
 draft GitHub Release, add a short table of the notable changes, especially
 growth in size or time, and link the full report. The comparison needs network
 access and takes a few minutes, so `release:check` does not run it.

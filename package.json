@@ -11,6 +11,7 @@
     "bench:lib": "node benchmarks/run.mjs library --check-budgets",
     "bench:memory": "node benchmarks/run.mjs memory --check-budgets",
     "bench:compare": "node benchmarks/compare.mjs",
+    "bench:ai": "node benchmarks/run.mjs ai",
     "docs:check": "node scripts/check-docs.mjs",
     "test": "vitest",
     "test:lib": "vitest --project lib",

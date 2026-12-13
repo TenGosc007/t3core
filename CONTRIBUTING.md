@@ -229,6 +229,7 @@ yarn bench:lib --rounds 3 --json out.json
 yarn bench:memory                      # Heap use and leak checks
 yarn bench:lib --baseline 2.0.1        # Also compare with a published version
 yarn bench:compare --baseline 2.0.1 --out report.md  # Release report
+yarn bench:ai                          # Speed of the built-in AI engines
 ```
 
 `yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
@@ -267,6 +268,16 @@ three rounds and the memory suite, each next to the published version. Changes
 under 10% are marked as noise; scenarios the older version does not support
 show "—". See [Publishing to npm](.github/PUBLISHING.md#create-a-stable-release)
 for when to run it.
+
+`yarn bench:ai` runs the [`ai` suite](benchmarks/suites/ai.mjs): how long
+each built-in engine takes to answer on every board and difficulty, in an
+opening and a middle-game position, how long whole AI-vs-AI games take, and
+how MCTS time grows with its number of simulations. It measures engine speed
+rather than the cost of the library, so it has no budgets and CI does not run
+it; run it when you change `src/ai/`, with `--baseline` to compare engines with
+a release. Positions come from seeded engines and a fixed rule for human
+moves, and `undo()` repeats the same reply, so every version with the same
+engine answers the same positions.
 
 When you add a scenario, read the variants and engines it needs from the
 measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite
