@@ -21,7 +21,7 @@ public to npm consumers.
 
 The [README](README.md) and the [guides](docs/README.md) describe public usage
 and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
-engines, and the [migration guide](docs/v2-migration.md) covers breaking changes.
+engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |

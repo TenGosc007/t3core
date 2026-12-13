@@ -17,7 +17,7 @@ change, update all of these that apply in the same change:
 | --- | --- |
 | Public function, method, type or option | JSDoc on the declaration (summary, defaults, `@param`, `@returns`, `@throws`, `@example`); the guide that covers the task; `docs/README.md` when a guide is added |
 | Behavior, default, result, refusal reason, event or phase | The guide that describes it, [troubleshooting](../../../docs/troubleshooting.md) when users can hit it as a problem, and tables that list it (phases, refusals, error classes) |
-| Incompatible change | The [migration guide](../../../docs/v2-migration.md): the 1.x-to-2.0 mapping for the next major, or a dated subsection for prerelease users |
+| Incompatible change | The migration guide of the next major: [Migrating to 3.0](../../../docs/v3-migration.md) for 2.x users; [Migrating to 2.0](../../../docs/v2-migration.md) keeps the 1.x mapping and its prerelease subsections |
 | Behavior change in a minor release | The affected guides; the Conventional Commit message carries it into the changelog |
 | Module responsibility, dependency or contract | [ARCHITECTURE.md](../../../ARCHITECTURE.md) |
 | AI provider contract or metadata | [AI providers](../../../docs/ai-providers.md) |
@@ -35,8 +35,8 @@ Never edit `CHANGELOG.md`; release tooling generates it from commits.
   do. Each starts with a one-paragraph summary and ends with `## Next steps`.
   `getting-started.md` and `troubleshooting.md` always exist.
 - **docs/README.md**: the index, grouped by reader task. Every guide is listed.
-- **docs/v2-migration.md**: upgrade steps; never moved, because published
-  READMEs and release notes link to it.
+- **docs/v3-migration.md**, **docs/v2-migration.md**: upgrade steps per major;
+  never moved, because published READMEs and release notes link to them.
 - **JSDoc** in `src/`: the reference shipped in the type declarations.
 
 The npm package ships `README.md`, `LICENSE` and a generated `llms.txt`, but

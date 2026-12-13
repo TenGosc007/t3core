@@ -28,6 +28,7 @@ Worker/WASM engines and framework adapters are planned.
 
 ## Upgrading
 
+- [Migrating to 3.0](v3-migration.md): from 2.x, for the new variant IDs, the `drawRule` field and boards larger than 3×3.
 - [Migrating to 2.0](v2-migration.md): from the 1.x `Game` class, and from 2.0.0 prereleases.
 - [Changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md): release notes generated from commit messages.
 
