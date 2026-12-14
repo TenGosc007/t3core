@@ -14,6 +14,13 @@ The public API is the set of values and types re-exported by
 [game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
+Every closed set of names follows one pattern instead of a TypeScript `enum`:
+a union type for consumers, a frozen list with a guard, and, where runtime
+code dispatches on `string`-typed values, a constant object such as
+[`VARIANT`](src/game/constants.ts) or [`BUILTIN_ENGINE`](src/ai/providers/players.ts).
+ESLint reports variant and engine ID literals in runtime code; the
+[`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill
+describes the pattern and how to add a member.
 [`package.json`](package.json) exposes the package root and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
@@ -37,7 +44,8 @@ engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-mi
 | File | Responsibility |
 | --- | --- |
 | [game/contracts.ts](src/game/contracts.ts) | Fixed O/X symbols, immutable position types, implemented variant metadata, and running/terminal results. |
-| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations; game settings, AI player descriptions and timing. |
+| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations; game settings, the AI players of a game and timing. |
+| [ai/providers/players.ts](src/ai/providers/players.ts) | Built-in engine IDs, the external engine marker and the description of one AI player. |
 | [sessions/summary.ts](src/sessions/summary.ts) | The serializable game summary computed from a finished snapshot. |
 | [sessions/results.ts](src/sessions/results.ts) | Action results, method-specific refusals, and serializable AI errors. |
 | [facade/options.ts](src/facade/options.ts) | Mode-specific configuration with options tied to registered AI engine IDs. |
@@ -100,7 +108,7 @@ because it lives in `getStatus`, Game, snapshots, undo and AI simulations all
 see the same draw.
 
 Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
-game variant registry and its tests. Alpha-beta dispatches on the variant ID:
+`VARIANT` object, the game variant registry and its tests. Alpha-beta dispatches on the variant ID:
 the full search handles only classic 3×3, and
 [the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
 presets in `HEURISTIC_CONFIG` and a custom depth limit in
@@ -377,11 +385,12 @@ duplicates, complete variant compatibility and difficulty before calling
 before factories run. `create(options)` synchronously returns a fresh private
 `AIStrategy`; expensive initialization belongs in its first calculation.
 Construction failures clean up any previously created players. The catalog
-also describes each prepared player from its normalized options, with the
-resolved difficulty, custom parameters and seed of built-in engines; a
-provider from `aiProviders` is described as `external` without its options.
-Whether an entry is built in comes from where the catalog registered it, not
-from its ID.
+also describes each prepared player for snapshots and summaries: a built-in
+provider carries a `describe` function that reads the resolved difficulty,
+custom parameters and seed from its own normalized options, so adding an
+engine does not touch the catalog; a provider from `aiProviders` has none and
+is described as `external` without its options. Whether an entry is built in
+comes from where the catalog registered it, not from its ID.
 
 ```mermaid
 flowchart TD
@@ -441,7 +450,8 @@ Alpha-beta is at `2.1.0`: `2.0.0` added `easy` and `expert` and changed
 `normal`, and `2.1.0` added the larger boards without changing 3×3 play;
 random and MCTS are at `1.0.0`. Every built-in engine supports every ID in
 `VARIANT_IDS`; `BUILTIN_PROVIDERS` lists alpha-beta, MCTS and random in the
-order capabilities report them.
+order capabilities report them, and `BUILTIN_ENGINE` names their IDs for
+internal code.
 On the larger boards alpha-beta searches to a depth limit with an incremental
 line heuristic, considers only cells within a field of view of occupied ones,
 and on stronger levels scores one-short lines and unblockable double threats

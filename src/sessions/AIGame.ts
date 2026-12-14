@@ -4,6 +4,8 @@ import type { RunOptions } from "./types";
 import type { MoveStrategy } from "@/ai";
 import type { Game } from "@/game/Game";
 
+import { otherSymbol } from "@/game/constants";
+
 import { BaseSession } from "./BaseSession";
 import { parsePlayerSymbol } from "./state/createSnapshot";
 
@@ -106,7 +108,7 @@ export class AIGame extends BaseSession {
   ): Promise<OperationResult> {
     const player = parsePlayerSymbol(this._game.currentPlayer);
     const strategy = this._strategies[player === "O" ? 0 : 1];
-    const opponent = player === "O" ? "X" : "O";
+    const opponent = otherSymbol(player);
 
     if (!this._publish(operation, "ai-thinking")) return { status: "aborted" };
     this._emit("ai-thinking", { player });

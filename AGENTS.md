@@ -24,6 +24,10 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
   awaited work and callbacks; stale results must not mutate a reset game.
 - Fix TypeScript errors with validation and narrowing instead of adding
   unchecked casts or non-null assertions.
+- Model closed sets of names as a union type, a frozen list with a guard and
+  a constant object, never a TypeScript `enum`. Runtime code refers to
+  variant and engine IDs through `VARIANT` and `BUILTIN_ENGINE`; follow the
+  [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill.
 - Document consumer-visible changes in the same change: JSDoc, the task guide
   in `docs/`, troubleshooting and a migration row where they apply. Follow the
   [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill; verify claims

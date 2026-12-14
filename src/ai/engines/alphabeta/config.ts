@@ -3,6 +3,8 @@ import type { AIDifficulty } from "@/ai/difficulty";
 import type { AICustomParameters } from "@/ai/providers/types";
 import type { VariantId } from "@/game/contracts";
 
+import { VARIANT } from "@/game/constants";
+
 /** Search settings of one alpha-beta level. */
 export type AlphaBetaSettings = {
   readonly maxDepth: number;
@@ -64,7 +66,7 @@ export function customAlphaBetaSettings({ maxDepth, mistakeRate }: AlphaBetaCust
 }
 
 /** Variants searched with a depth limit and a line heuristic instead of a full search. */
-export type HeuristicVariantId = Exclude<VariantId, "classic-3x3">;
+export type HeuristicVariantId = Exclude<VariantId, typeof VARIANT.CLASSIC_3X3>;
 
 /**
  * Per-difficulty knobs on the larger boards, where a full search is impossible.
@@ -75,19 +77,19 @@ export type HeuristicVariantId = Exclude<VariantId, "classic-3x3">;
  */
 export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Record<AIDifficulty, HeuristicSettings>>>> =
   Object.freeze({
-    "four-in-row-5x5": Object.freeze({
+    [VARIANT.FOUR_IN_ROW_5X5]: Object.freeze({
       easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
       normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
       hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
       expert: { maxDepth: 6, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true },
     }),
-    "five-in-row-7x7": Object.freeze({
+    [VARIANT.FIVE_IN_ROW_7X7]: Object.freeze({
       easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
       normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
       hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
       expert: { maxDepth: 5, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true },
     }),
-    "gomoku-15x15": Object.freeze({
+    [VARIANT.GOMOKU_15X15]: Object.freeze({
       easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
       normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
       hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
@@ -102,9 +104,9 @@ export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Reco
  * about 0.4 s on 5x5, up to 1.6 s on 7x7 and up to 1.1 s on 15x15.
  */
 const HEURISTIC_MAX_DEPTH: Readonly<Record<HeuristicVariantId, number>> = Object.freeze({
-  "four-in-row-5x5": 9,
-  "five-in-row-7x7": 6,
-  "gomoku-15x15": 4,
+  [VARIANT.FOUR_IN_ROW_5X5]: 9,
+  [VARIANT.FIVE_IN_ROW_7X7]: 6,
+  [VARIANT.GOMOKU_15X15]: 4,
 });
 
 /** Custom difficulty ranges on a larger board, with defaults from the normal preset. */

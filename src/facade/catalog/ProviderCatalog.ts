@@ -1,15 +1,16 @@
 import type { GameCapabilities } from "./types";
+import type { BuiltinProvider } from "@/ai/providers/builtins";
+import type { AIPlayerSummary } from "@/ai/providers/players";
 import type { AICustomParameters, AIProvider, AIStrategy } from "@/ai/providers/types";
-import type { AIPlayerSummary } from "@/sessions/state/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
+import { BUILTIN_ENGINE, EXTERNAL_PLAYER } from "@/ai/providers/players";
 import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 import { normalizeCustomOptions, resolveCustomParameters } from "./customParameters";
-import { describeAIPlayer } from "./describeAIPlayer";
 import { validateProviderMetadata } from "./providerMetadata";
 
 function isOptionsObject(value: unknown): value is object {
@@ -52,8 +53,11 @@ const PVP_ONLY = Object.freeze(["pvp"] as const);
 type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters"> & {
   readonly acceptsSeed: boolean;
   readonly customParameters: AICustomParameters | null;
-  /** Whether the provider ships with t3core rather than coming from aiProviders. */
-  readonly builtIn: boolean;
+  /**
+   * Describes a player from its validated options. Only an engine that ships
+   * with t3core has one; an engine from aiProviders is described as external.
+   */
+  readonly describe: ((options: object) => AIPlayerSummary) | null;
 };
 
 /** A validated AI player: its strategy factory and its description for snapshots. */
@@ -71,17 +75,19 @@ export class ProviderCatalog {
     variant?: string,
     providers: readonly AIProvider[] = [],
     ruleCatalog?: ReadonlyMap<string, GameStrategy>,
-    builtins: readonly AIProvider[] = BUILTIN_PROVIDERS,
+    builtins: readonly BuiltinProvider[] = BUILTIN_PROVIDERS,
   ) {
     this.rules = resolveGameStrategy({ variant }, ruleCatalog);
     // Array.from visits holes, so a sparse aiProviders entry is reported instead of skipped.
     const entries = [
-      ...builtins.map((provider) => ({ provider, position: "built-in providers", builtIn: true })),
+      ...builtins.map((provider) => ({
+        provider, position: "built-in providers", describe: provider.describe.bind(provider),
+      })),
       ...Array.from(providers, (provider, index) => ({
-        provider, position: "aiProviders[" + index + "]", builtIn: false,
+        provider, position: "aiProviders[" + index + "]", describe: null,
       })),
     ];
-    for (const { provider, position, builtIn } of entries) {
+    for (const { provider, position, describe } of entries) {
       const name = validateProviderMetadata(provider, position);
       if (this._providers.has(provider.id)) {
         throw new TypeError("Duplicate AI provider ID " + provider.id + " in " + position + ".");
@@ -96,7 +102,7 @@ export class ProviderCatalog {
         customParameters: resolveCustomParameters(provider, this.rules.descriptor.id, name),
         validateOptions: provider.validateOptions.bind(provider),
         create: provider.create.bind(provider),
-        builtIn,
+        describe,
       }));
     }
   }
@@ -104,10 +110,11 @@ export class ProviderCatalog {
   capabilities(): GameCapabilities {
     const compatible = [...this._providers.values()].filter((provider) =>
       provider.supportedVariants.includes(this.rules.descriptor.id));
+    const hasAlphaBeta = compatible.some((provider) => provider.id === BUILTIN_ENGINE.ALPHA_BETA);
     return Object.freeze({
       variant: this.rules.descriptor,
       modes: compatible.length > 0 ? SESSION_MODES : PVP_ONLY,
-      defaultAIEngine: compatible.some((provider) => provider.id === "alphabeta") ? "alphabeta" : null,
+      defaultAIEngine: hasAlphaBeta ? BUILTIN_ENGINE.ALPHA_BETA : null,
       aiEngines: Object.freeze(compatible.map(({
         id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters,
       }) => Object.freeze({ id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters }))),
@@ -132,7 +139,7 @@ export class ProviderCatalog {
     }
     return {
       create: () => provider.create(normalized),
-      summary: describeAIPlayer(provider.id, provider.builtIn, normalized),
+      summary: provider.describe === null ? EXTERNAL_PLAYER : provider.describe(normalized),
     };
   }
 

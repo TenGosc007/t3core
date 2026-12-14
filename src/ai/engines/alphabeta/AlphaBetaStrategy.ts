@@ -5,8 +5,9 @@ import type { BoardField, BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
 
 import { AIDifficulty, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
-import { mulberry32 } from "@/ai/rng";
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
+import { VARIANT } from "@/game/constants";
 
 import { alphaBeta, MOVE_ORDER_3X3 } from "./alphaBeta";
 import { ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG } from "./config";
@@ -58,7 +59,7 @@ export class AlphaBetaStrategy implements MoveStrategy {
         board.length === variant.rows * variant.columns) {
       return this._calculateHeuristic(board, variant, variant.id, context.aiSymbol);
     }
-    if (board.length !== 9 || (variant !== undefined && variant.id !== "classic-3x3")) {
+    if (board.length !== 9 || (variant !== undefined && variant.id !== VARIANT.CLASSIC_3X3)) {
       throw new RangeError(
         `AlphaBetaStrategy does not support this board: ${variant?.id ?? "unknown variant"} with ${board.length} cells.`,
       );
@@ -99,17 +100,13 @@ export class AlphaBetaStrategy implements MoveStrategy {
 
     // Mistake: with probability `mistakeRate`, ignore Alfa-Beta and play a
     // random legal move.
-    if (this._rng() < config.mistakeRate) {
-      const index = legalIndices[
-        Math.floor(this._rng() * legalIndices.length)
-      ] as number;
-      return index;
-    }
+    if (this._rng() < config.mistakeRate) return pickRandom(legalIndices, this._rng);
 
     const { aiSymbol, opponentSymbol } = context;
     const fields = [...board] as BoardField[];
     let bestScore = -Infinity;
-    let bestIndices: number[] = [];
+    let best = -1;
+    let ties: number[] = [];
 
     for (const index of legalIndices) {
       const original = fields[index] as BoardField;
@@ -128,17 +125,14 @@ export class AlphaBetaStrategy implements MoveStrategy {
 
       if (score > bestScore) {
         bestScore = score;
-        bestIndices = [index];
+        best = index;
+        ties = [index];
       } else if (score === bestScore) {
-        bestIndices.push(index);
+        ties.push(index);
       }
     }
 
     // Tie-break: deterministic = first by move order; otherwise random among ties.
-    const index =
-      bestIndices.length === 1 || config.deterministicTieBreak
-        ? (bestIndices[0] as number)
-        : (bestIndices[Math.floor(this._rng() * bestIndices.length)] as number);
-    return index;
+    return ties.length === 1 || config.deterministicTieBreak ? best : pickRandom(ties, this._rng);
   }
 }

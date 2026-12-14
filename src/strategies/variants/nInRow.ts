@@ -3,6 +3,7 @@ import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
+import { VARIANT } from "@/game/constants";
 import { getWinningLines } from "@/utils/getWinnerFromFields";
 import { createLineWindows, hasWinnableWindow } from "@/utils/lineWindows";
 
@@ -45,12 +46,12 @@ function createNInRowStrategy(descriptor: VariantDescriptor): GameStrategy {
 
 /** Five-by-five board, four in a row wins; ends in a draw once no line can be completed. */
 export const fourInRow5x5Strategy = createNInRowStrategy(Object.freeze({
-  id: "four-in-row-5x5", rows: 5, columns: 5, winLength: 4, lineRule: "at-least", drawRule: "no-winnable-line",
+  id: VARIANT.FOUR_IN_ROW_5X5, rows: 5, columns: 5, winLength: 4, lineRule: "at-least", drawRule: "no-winnable-line",
 }));
 
 /** Seven-by-seven board, five in a row wins; ends in a draw once no line can be completed. */
 export const fiveInRow7x7Strategy = createNInRowStrategy(Object.freeze({
-  id: "five-in-row-7x7", rows: 7, columns: 7, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
+  id: VARIANT.FIVE_IN_ROW_7X7, rows: 7, columns: 7, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
 }));
 
 /**
@@ -58,5 +59,5 @@ export const fiveInRow7x7Strategy = createNInRowStrategy(Object.freeze({
  * longer run (freestyle). Ends in a draw once no line can be completed.
  */
 export const gomoku15x15Strategy = createNInRowStrategy(Object.freeze({
-  id: "gomoku-15x15", rows: 15, columns: 15, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
+  id: VARIANT.GOMOKU_15X15, rows: 15, columns: 15, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
 }));
