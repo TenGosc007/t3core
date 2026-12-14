@@ -88,7 +88,7 @@ without a cast:
 | `SESSION_MODES` | `isSessionMode` | Play modes |
 | `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
 | `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
-| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
+| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta and MCTS presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
 | `ENGINE_ERROR_CODES` | `isEngineErrorCode` | AI failure codes in `error.code` |

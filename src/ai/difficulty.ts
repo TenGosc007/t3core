@@ -46,7 +46,7 @@ const difficulties: ReadonlySet<string> = new Set(AI_DIFFICULTIES);
 
 /**
  * Checks untrusted data, such as a menu selection, saved settings or a CLI
- * flag, for a built-in alpha-beta difficulty.
+ * flag, for a built-in alpha-beta or MCTS difficulty.
  * @param value - Any value.
  * @returns Whether `value` is one of {@link AI_DIFFICULTIES}.
  */

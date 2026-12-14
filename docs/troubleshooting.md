@@ -10,7 +10,7 @@ follow [Migrating to 2.0](v2-migration.md). Check the installed version with
 
 ## Installation fails with `The engine "node" is incompatible`
 
-t3core 2.0 declares Node.js 18 or newer in `engines.node`. Yarn Classic refuses
+t3core 2.0 and newer declare Node.js 18 or newer in `engines.node`. Yarn Classic refuses
 to install a package whose engine does not match, and npm warns with
 `EBADENGINE`. Check `node --version` and upgrade Node.js; 1.x supported
 Node.js 16.

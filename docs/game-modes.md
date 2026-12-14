@@ -14,8 +14,8 @@ Symbols are always `O` and `X`, and `O` always opens the game.
 
 ## Board variants
 
-`variant` selects the board. Every variant works in every mode, with both
-built-in AI engines.
+`variant` selects the board. Every variant works in every mode, with every
+built-in AI engine.
 
 | Variant | Board | Wins | Draw |
 | --- | --- | --- | --- |
