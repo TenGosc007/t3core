@@ -20,6 +20,7 @@ lists. Upgrading from 1.x? Follow [Migrating to 2.0](v2-migration.md) first.
 | `RejectionReason` and `REJECTION_REASONS` have a new member, `disabled`, which `StopResult`, `UndoResult` and `UndoToResult` include | An exhaustive `switch` over refusal reasons or over these results | [Handle the disabled refusal](#handle-the-disabled-refusal) |
 | `SessionSnapshot` has three new required fields: `settings`, `players` and `timing` | Code that builds snapshot objects by hand, for example in tests or mocks | [Add the new snapshot fields](#add-the-new-snapshot-fields) |
 | `PvpOptions`, `SinglePlayerOptions`, `AivsAiOptions` and `HumanOptions` are unions, so that `timing: true` requires `undo: false` and `pause: false` | An `interface` that extends one of them | [Extend option types with a type alias](#extend-option-types-with-a-type-alias) |
+| The package ships ES2020 syntax | A browser build that does not transpile `node_modules` and targets browsers without ES2020 support | [Transpile for older browsers](#transpile-for-older-browsers) |
 
 Applications that never pass `variant` and use no types mentioned above need
 no changes.
@@ -165,6 +166,18 @@ import type { PvpOptions } from 't3core';
 // 3.0
 type LabeledOptions = PvpOptions & { readonly label: string };
 ```
+
+## Transpile for older browsers
+
+The bundles in `dist/` are ES2020 instead of ES2016: `async`/`await`, object
+spread, optional chaining and `??` are no longer downleveled, which makes the
+package smaller and faster. Node.js 18, the minimum supported version, and
+every evergreen browser run ES2020 natively. An application that still
+supports browsers without it, and that does not transpile its dependencies,
+adds `t3core` to the packages its build transpiles, for example through
+Babel's `include` or Vite's `build.target`. `package.json` also declares
+`"sideEffects": false`, so a bundler can drop the module when nothing from
+it is used.
 
 ## AI providers and versions
 

@@ -77,6 +77,7 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) | Choose and run the benchmarks and package checks for a change, read their results, prepare the benchmark report of a release, and extend the benchmarks for a new AI engine. |
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 | [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) | Add or use a member of an enumeration (variants, engines, phases, reasons, difficulties) and keep string literals out of runtime code. |
+| [`t3core-leaks-and-races`](.agents/skills/t3core-leaks-and-races/SKILL.md) | Review a change for memory leaks, race conditions and render churn: what releases each resource, which generation checks guard a continuation, and how many snapshots an action publishes. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
@@ -361,6 +362,18 @@ The build produces `dist/index.mjs` with `dist/index.d.mts` for ESM and
 conditions in `exports` select the corresponding declarations first, then
 the runtime entry. The top-level `types` field remains a fallback for older
 TypeScript resolution.
+
+Both bundles are minified ES2020: Node.js 18 and every evergreen browser run
+`async`/`await`, spread, optional chaining and `??` natively, and downleveling
+them made the bundles larger and slower. Applications that must support older
+browsers transpile `node_modules` in their own build. Function names are not
+preserved (`keepNames` is off): the helper calls it adds are side effects that
+stop bundlers from dropping unused code, and the error classes set `name`
+themselves. `package.json` declares `"sideEffects": false`, so a bundler can
+drop the whole module when an application imports nothing from it; within
+the module, the minified output keeps no `@__PURE__` annotations, so a single
+helper still pulls in the code that module-level constants reference. The
+size check reports both bundles.
 
 After tsup, [`scripts/postbuild.mjs`](scripts/postbuild.mjs) replaces
 `dist/index.d.mts` with a re-export of `dist/index.d.ts`, so the declarations

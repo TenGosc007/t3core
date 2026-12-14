@@ -372,9 +372,11 @@ A human move is still refused with `busy` while the snapshot reports
 the signal is ignored. Stop/restart/undo preserve engine resources; disposal
 releases them. Neither signals nor promises preempt synchronous JavaScript:
 alpha-beta and random calculate in one synchronous step, while MCTS splits its
-work into slices of about 12 ms, yields to the event loop between them with
-`setTimeout(0)` and checks its signal after each yield. Actual Worker/WASM
-execution is deferred.
+work into slices of about 12 ms, yields to the event loop between them and
+checks its signal after each yield. The yield is `setImmediate` in Node.js
+and a message port in browsers, because browsers clamp nested `setTimeout(0)`
+calls to 4 ms and throttle timers in background tabs; a timer is the
+fallback. Actual Worker/WASM execution is deferred.
 
 ## AI strategy contract
 
@@ -478,6 +480,9 @@ Provider catalogs are local; they never mutate a global registration list.
 A catalog copies each provider's option metadata (`acceptsSeed`, and the
 `customParameters` entry for its own variant) when it is built, so capabilities
 report `acceptsSeed: false` and `customParameters: null` for providers without them.
+The entries of the shipped engines are built once per variant and shared,
+because their metadata is frozen; providers from `aiProviders` are validated
+and copied for every catalog.
 `ProviderCatalog.prepare` accepts the reserved `custom` difficulty only for an
 engine with parameters for its variant and normalizes the `custom` object
 against them before `validateOptions`. Alpha-beta turns the normalized values
@@ -487,7 +492,9 @@ MCTS reads `iterations` and `exploration` and always uses hybrid playouts.
 ## Build and verification boundaries
 
 [`tsup.config.ts`](tsup.config.ts) bundles the public entry into CommonJS
-and ESM with matching declarations. Package `exports` selects the right
+and ESM with matching declarations, as minified ES2020 without preserved
+function names, so bundlers can drop unused exports; `package.json` declares
+the package free of side effects. Package `exports` selects the right
 format. [`scripts/postbuild.mjs`](scripts/postbuild.mjs) then makes the ESM
 declarations re-export the CommonJS ones and renders `llms.txt` from the
 documentation index. Generated `dist` files and `llms.txt` are build output;
