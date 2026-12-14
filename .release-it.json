@@ -8,6 +8,7 @@
     "requireCleanWorkingDir": true,
     "requireUpstream": false,
     "requireCommits": true,
+    "getLatestTagFromAllRefs": true,
     "addUntrackedFiles": false,
     "commitMessage": "chore: release v${version}",
     "tagName": "v${version}",

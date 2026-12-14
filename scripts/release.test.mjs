@@ -109,6 +109,32 @@ test.each([
   expect(fixture.git("status", "--porcelain")).toBe("");
 }, 15_000);
 
+test("compares with the latest release tag even when a squash merge left it outside the branch history", () => {
+  const fixture = createFixture();
+  // Release 1.0.1 on its own branch, then squash its pull request into main:
+  // the tag stays on the release branch, outside the history of main.
+  fixture.git("switch", "-c", "release/v1.0.1");
+  const released = JSON.parse(fixture.read("package.json"));
+  writeFileSync(path.join(fixture.directory, "package.json"), JSON.stringify({ ...released, version: "1.0.1" }));
+  fixture.git("commit", "-am", "chore: release v1.0.1");
+  fixture.git("tag", "v1.0.1");
+  fixture.git("switch", "main");
+  fixture.git("merge", "--squash", "release/v1.0.1");
+  fixture.git("commit", "-m", "chore: release v1.0.1 (#1)");
+  fixture.git("commit", "--allow-empty", "-m", "feat: add a new game variant");
+  fixture.git("switch", "-C", "release/next");
+  expect(spawnSync("git", ["merge-base", "--is-ancestor", "v1.0.1", "HEAD"], { cwd: fixture.directory }).status).toBe(1);
+
+  const result = fixture.run();
+
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(JSON.parse(fixture.read("package.json")).version).toBe("1.1.0");
+  const changelog = fixture.read("CHANGELOG.md");
+  expect(changelog).toContain("add a new game variant");
+  // Released in 1.0.1; comparing with v1.0.0 from the branch history would repeat it.
+  expect(changelog).not.toContain("reject invalid moves");
+}, 15_000);
+
 test("pushes the release branch and tag without an existing upstream", () => {
   const fixture = createFixture();
   const result = fixture.run(["--git.push"]);
