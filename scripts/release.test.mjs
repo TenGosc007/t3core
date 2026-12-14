@@ -135,6 +135,22 @@ test("compares with the latest release tag even when a squash merge left it outs
   expect(changelog).not.toContain("reject invalid moves");
 }, 15_000);
 
+test("puts every change since the previous stable release into one section after a release candidate", () => {
+  const fixture = createFixture("feat: add a new game variant");
+  expect(fixture.run(["2.0.0-rc.1"]).status).toBe(0);
+  fixture.git("commit", "--allow-empty", "-m", "fix: reject invalid moves after the candidate");
+
+  // The candidate's tag is in the branch history; it must not split the notes.
+  const result = fixture.run(["2.0.0", "--git.tagMatch=v1.0.0"]);
+
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const changelog = fixture.read("CHANGELOG.md");
+  const section = changelog.slice(changelog.indexOf("## [2.0.0]"), changelog.indexOf("## [2.0.0-rc.1]"));
+  expect(section).toContain("add a new game variant");
+  expect(section).toContain("reject invalid moves after the candidate");
+  expect(changelog.match(/## \[2\.0\.0-rc\.1\]/g)).toHaveLength(1);
+}, 20_000);
+
 test("pushes the release branch and tag without an existing upstream", () => {
   const fixture = createFixture();
   const result = fixture.run(["--git.push"]);
