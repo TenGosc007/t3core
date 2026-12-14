@@ -151,6 +151,12 @@ yarn release:preview 3.1.0 --git.tagMatch=v3.0.0
 yarn release 3.1.0 --git.tagMatch=v3.0.0
 ```
 
+The release candidate's tag stays in the branch history. By default the
+changelog would start a new section at that tag, listing the earlier changes
+under a repeated `3.1.0-rc.1` heading. The changelog plugin's
+`gitRawCommitsOpts.format` in `.release-it.json` therefore leaves tag names
+out of the commits it reads, so each release writes a single section.
+
 A major release, and the first stable release after prereleases, also need:
 
 - Before publishing the draft, add a summary of the whole major version and

@@ -28,6 +28,9 @@
       "infile": "CHANGELOG.md",
       "preset": {
         "name": "conventionalcommits"
+      },
+      "gitRawCommitsOpts": {
+        "format": "%B%n-hash-%n%H%n-gitTags-%n-committerDate-%n%ci"
       }
     }
   }
