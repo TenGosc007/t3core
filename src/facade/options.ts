@@ -1,12 +1,13 @@
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
+import type { MCTSCustomOptions } from "@/ai/engines/mcts/config";
 import type { AIProvider, ProviderConfig } from "@/ai/providers/types";
 import type { PlayerSymbol, VariantId } from "@/game/contracts";
 
 /**
  * Selects a built-in or registered AI engine and its engine-specific options.
  * Omitted engine selects alpha-beta at normal difficulty. Random has no difficulty.
- * Alpha-beta also accepts difficulty "custom" with its own search parameters.
+ * Alpha-beta and MCTS also accept difficulty "custom" with their own parameters.
  * Finite seeds reproduce move sequences; restart does not rewind them.
  */
 export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
@@ -38,6 +39,30 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     readonly seed?: number
   }
   | {
+    /** Built-in Monte Carlo tree search: plain MCTS on easy and normal, hybrid MCTS on hard and expert. */
+    readonly engine: "mcts";
+    /** Simulation preset, easiest to strongest: easy, normal (default), hard, expert. */
+    readonly difficulty?: AIDifficulty;
+    /** Parameters are accepted only with difficulty: "custom". */
+    readonly custom?: never;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number
+  }
+  | {
+    /** Built-in Monte Carlo tree search with hybrid playouts and your simulation settings. */
+    readonly engine: "mcts";
+    /** Uses the parameters in custom instead of a preset. */
+    readonly difficulty: "custom";
+    /**
+     * Simulations per move and the exploration constant. Omitted values use the
+     * normal preset; getCapabilities() lists the ranges as customParameters.
+     * @example { iterations: 3000, exploration: 1 }
+     */
+    readonly custom: MCTSCustomOptions;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number
+  }
+  | {
     /** Chooses uniformly among legal cells without search. */
     readonly engine: "random";
     /** Random selection does not accept a difficulty. */
@@ -49,8 +74,39 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
   }
   | ProviderConfig<Providers[number]>;
 
-type BaseOptions<Providers extends readonly AIProvider[]> = {
-  /** Variant identifier; defaults to classic-3x3, currently the only supported variant. */
+/**
+ * Undo, pause and timing, shared by every mode. Omitted options keep the 2.x
+ * behavior. Timing needs a game that can be neither undone nor paused, so
+ * `timing: true` requires `undo: false` and `pause: false`.
+ * @example { undo: false, pause: false, timing: true } // a timed, ranked game
+ */
+export type GameSettingsOptions =
+  | {
+    /** Allow undo() and undoTo(); default true. False refuses them with disabled. */
+    readonly undo?: boolean;
+    /** Allow stop() to pause the game; default true. False refuses it with disabled. */
+    readonly pause?: boolean;
+    /** Measure the game and each player's move time; default false. */
+    readonly timing?: false;
+  }
+  | {
+    /** Timing requires undo to be disabled. */
+    readonly undo: false;
+    /** Timing requires pause to be disabled. */
+    readonly pause: false;
+    /**
+     * Measure the game and each player's move time in snapshot.timing and the
+     * game summary: wall-clock time for the game, turn time for humans and the
+     * time from request to answer for AI players.
+     */
+    readonly timing: true;
+  };
+
+type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {
+  /**
+   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7 or gomoku-15x15.
+   * The larger boards end in a draw as soon as no line can be completed.
+   */
   readonly variant?: VariantId;
   /** Additional providers local to this game; IDs must be unique, including built-ins. */
   readonly aiProviders?: Providers;

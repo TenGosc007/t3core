@@ -1,7 +1,7 @@
 import type { MoveContext, MoveStrategy } from "@/ai/types";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 
-import { mulberry32 } from "@/ai/rng";
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
 
 /**
@@ -40,7 +40,6 @@ export class RandomStrategy implements MoveStrategy {
       );
     }
 
-    const index = legalIndices[Math.floor(this._rng() * legalIndices.length)];
-    return index as number;
+    return pickRandom(legalIndices, this._rng);
   }
 }

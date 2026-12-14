@@ -8,8 +8,12 @@ import type {
   BoardSnapshot,
   GameCapabilities,
   GameMove,
+  GameSettingsOptions,
+  GameSummary,
+  GameTiming,
   HumanInstance,
   HumanOptions,
+  MCTSCustomOptions,
   PlayerSymbol,
   PvPInstance,
   RestartResult,
@@ -21,6 +25,7 @@ import type {
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  VariantDescriptor,
   VariantId,
 } from "t3core";
 
@@ -28,6 +33,7 @@ import * as core from "t3core";
 import {
   AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
   isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
+  replayBoard, summarizeGame,
 } from "t3core";
 
 let providerFactories = 0;
@@ -64,9 +70,26 @@ async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
       "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
       "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId") {
+      "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
+  const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
+  const timed = new TicTacToe({ mode: "pvp", ...ranked });
+  await timed.start();
+  for (const move of [0, 3, 1, 4, 2]) await timed.playMove(move);
+  const timing: GameTiming | null = timed.snapshot.timing;
+  const summary: GameSummary | null = summarizeGame(timed.getSnapshot());
+  if (timed.undo().status !== "rejected" || timed.stop().status !== "rejected" || timing === null ||
+      summary?.winner !== "O" || summary.gameTimeMs !== timing.gameTimeMs || summary.players.O.cells.join() !== "0,1,2") {
+    throw new Error("Game settings, timing or the game summary do not work");
+  }
+  const finalState = timed.getSnapshot();
+  const replayed: BoardSnapshot = replayBoard(finalState.variant, finalState.moves.slice(0, 3));
+  if (!Object.isFrozen(replayed) || replayed.join() !== "O,O,3,X,5,6,7,8,9" ||
+      replayBoard("classic-3x3", finalState.moves).join() !== timed.board.join()) {
+    throw new Error("Board replay does not work");
+  }
+  timed.dispose();
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||
       !isRejectionReason("invalid_undo_target") || !Object.isFrozen(ENGINE_ERROR_CODES) ||
       !isEngineErrorCode("ai_timeout") || isEngineErrorCode("timeout")) {
@@ -87,6 +110,8 @@ async function verifyConsumer() {
   const knobs: AlphaBetaCustomOptions = { maxDepth: 3 };
   const tuned: AIConfig = { difficulty: "custom", custom: knobs, seed: 1 };
   new TicTacToe({ mode, variant, humanSymbol, ai: tuned }).dispose();
+  const simulations: MCTSCustomOptions = { iterations: 50, exploration: 1 };
+  new TicTacToe({ mode, variant, ai: { engine: "mcts", difficulty: "custom", custom: simulations, seed: 1 } }).dispose();
   const variants: readonly SelectableVariant[] = TicTacToe.getVariants({ mode, aiProviders: [choiceProvider] });
   const [listed] = variants;
   if (listed === undefined || !Object.isFrozen(variants) || providerFactories !== 0) {
@@ -100,6 +125,13 @@ async function verifyConsumer() {
     throw new Error("A paced AI-vs-AI run must reach a terminal result");
   }
   demo.dispose();
+  const large: AivsAiInstance = new TicTacToe({ mode: "aivsai", variant: "five-in-row-7x7" });
+  const drawRule: VariantDescriptor["drawRule"] = large.snapshot.variant.drawRule;
+  const largeResult = await large.run();
+  if (drawRule !== "no-winnable-line" || large.snapshot.board.length !== 49 || largeResult.status !== "success") {
+    throw new Error("The 7x7 variant must play to a terminal result with early draws");
+  }
+  large.dispose();
   const capabilities: GameCapabilities = TicTacToe.getCapabilities({ aiProviders: [choiceProvider] });
   if (providerFactories !== 0 || !Object.isFrozen(capabilities.aiEngines) ||
       !capabilities.aiEngines.some((engine) => engine.id === "choice" && !engine.acceptsSeed) ||
@@ -249,6 +281,10 @@ export function checkInvalidCalls() {
   state.moves.push({ player: "O", position: 0 });
   // @ts-expect-error Board indices must be numeric.
   pvp.playMove("4");
+  // @ts-expect-error Timing requires undo and pause to be disabled.
+  new TicTacToe({ mode: "pvp", timing: true });
+  // @ts-expect-error The game summary is immutable.
+  void summarizeGame(state)?.players.O.cells.push(4);
   // @ts-expect-error AI-vs-AI players, when given, need both configurations.
   new TicTacToe({ mode: "aivsai", aiPlayers: [{}] });
   const ai = new TicTacToe({ mode: "aivsai", aiPlayers: [{}, {}] });

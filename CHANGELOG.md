@@ -1,5 +1,46 @@
 # Changelog
 
+## [3.0.0](https://github.com/TenGosc007/t3core/compare/v2.0.1...v3.0.0) (2026-12-14)
+
+### ⚠ BREAKING CHANGES
+
+* add 5x5 and 7x7 n-in-a-row variants with early draws ([#56](https://github.com/TenGosc007/t3core/issues/56))
+* **ai:** add a Monte Carlo tree search engine ([#59](https://github.com/TenGosc007/t3core/issues/59))
+* add game summaries with undo, pause and timing options ([#62](https://github.com/TenGosc007/t3core/issues/62))
+* add the gomoku-15x15 variant ([#58](https://github.com/TenGosc007/t3core/issues/58))
+
+### Features
+
+* add 5x5 and 7x7 n-in-a-row variants with early draws ([#56](https://github.com/TenGosc007/t3core/issues/56)) ([fb0a5ee](https://github.com/TenGosc007/t3core/commit/fb0a5ee20cafd50ee6635b6308784048242cb9b1))
+* add game summaries with undo, pause and timing options ([#62](https://github.com/TenGosc007/t3core/issues/62)) ([135c20a](https://github.com/TenGosc007/t3core/commit/135c20a48dbf7085c98e8dea476bd77e9a140bbf))
+* add replayBoard for history previews and document continuous AI vs AI play ([#68](https://github.com/TenGosc007/t3core/issues/68)) ([2798d7a](https://github.com/TenGosc007/t3core/commit/2798d7a0c0c2ab35b69c0f069662b7ed9e822afe))
+* add the gomoku-15x15 variant ([#58](https://github.com/TenGosc007/t3core/issues/58)) ([376e41b](https://github.com/TenGosc007/t3core/commit/376e41b0e657aace0ef1bff710d9eba744ce16bc))
+* **ai:** add a Monte Carlo tree search engine ([#59](https://github.com/TenGosc007/t3core/issues/59)) ([6521ab1](https://github.com/TenGosc007/t3core/commit/6521ab161912754d38f3c9bcadf05e90318a9edb))
+
+### Performance Improvements
+
+* ship ES2020 bundles, speed up status checks and catalogs, and guard render churn ([#65](https://github.com/TenGosc007/t3core/issues/65)) ([42fcb23](https://github.com/TenGosc007/t3core/commit/42fcb23d7ae90d1a033f0628239228d0815f41df))
+
+## [3.0.0-rc.1](https://github.com/TenGosc007/t3core/compare/v2.0.1...v3.0.0-rc.1) (2026-12-14)
+
+### ⚠ BREAKING CHANGES
+
+* add 5x5 and 7x7 n-in-a-row variants with early draws ([#56](https://github.com/TenGosc007/t3core/issues/56))
+* **ai:** add a Monte Carlo tree search engine ([#59](https://github.com/TenGosc007/t3core/issues/59))
+* add game summaries with undo, pause and timing options ([#62](https://github.com/TenGosc007/t3core/issues/62))
+* add the gomoku-15x15 variant ([#58](https://github.com/TenGosc007/t3core/issues/58))
+
+### Features
+
+* add 5x5 and 7x7 n-in-a-row variants with early draws ([#56](https://github.com/TenGosc007/t3core/issues/56)) ([fb0a5ee](https://github.com/TenGosc007/t3core/commit/fb0a5ee20cafd50ee6635b6308784048242cb9b1))
+* add game summaries with undo, pause and timing options ([#62](https://github.com/TenGosc007/t3core/issues/62)) ([135c20a](https://github.com/TenGosc007/t3core/commit/135c20a48dbf7085c98e8dea476bd77e9a140bbf))
+* add the gomoku-15x15 variant ([#58](https://github.com/TenGosc007/t3core/issues/58)) ([376e41b](https://github.com/TenGosc007/t3core/commit/376e41b0e657aace0ef1bff710d9eba744ce16bc))
+* **ai:** add a Monte Carlo tree search engine ([#59](https://github.com/TenGosc007/t3core/issues/59)) ([6521ab1](https://github.com/TenGosc007/t3core/commit/6521ab161912754d38f3c9bcadf05e90318a9edb))
+
+### Performance Improvements
+
+* ship ES2020 bundles, speed up status checks and catalogs, and guard render churn ([#65](https://github.com/TenGosc007/t3core/issues/65)) ([42fcb23](https://github.com/TenGosc007/t3core/commit/42fcb23d7ae90d1a033f0628239228d0815f41df))
+
 ## [2.0.1](https://github.com/TenGosc007/t3core/compare/v1.5.0...v2.0.1) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES

@@ -36,15 +36,16 @@ test("initial state is complete, deeply frozen and stable across reads", async (
   const initial = getSnapshot();
   expect(initial).toEqual({
     board: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    variant: { id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least" },
+    variant: { id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least", drawRule: "full-board" },
     mode: "pvp", humanSymbol: null, currentPlayer: "O",
     gameStatus: { status: "running" }, phase: "idle", canPlay: false,
     legalMoves: [0, 1, 2, 3, 4, 5, 6, 7, 8], movesCount: 0, canUndo: false, error: null,
     moves: [], undoTargets: [],
+    settings: { undo: true, pause: true, timing: false }, players: { O: null, X: null }, timing: null,
   });
   for (const value of [
     initial, initial.board, initial.variant, initial.gameStatus, initial.legalMoves,
-    initial.moves, initial.undoTargets,
+    initial.moves, initial.undoTargets, initial.settings, initial.players,
   ]) {
     expect(Object.isFrozen(value)).toBe(true);
   }
@@ -61,6 +62,8 @@ test("initial state is complete, deeply frozen and stable across reads", async (
   expect(started.legalMoves).toBe(initial.legalMoves);
   expect(started.moves).toBe(initial.moves);
   expect(started.undoTargets).toBe(initial.undoTargets);
+  expect(started.settings).toBe(initial.settings);
+  expect(started.players).toBe(initial.players);
   expect(getSnapshot()).toBe(started);
 });
 

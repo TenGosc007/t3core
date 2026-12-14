@@ -1,5 +1,9 @@
+import type { HeuristicSettings } from "./heuristicSearch";
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AICustomParameters } from "@/ai/providers/types";
+import type { VariantId } from "@/game/contracts";
+
+import { VARIANT } from "@/game/constants";
 
 /** Search settings of one alpha-beta level. */
 export type AlphaBetaSettings = {
@@ -10,12 +14,14 @@ export type AlphaBetaSettings = {
 
 /**
  * Parameters of the custom alpha-beta difficulty, selected with
- * `difficulty: "custom"`. Omitted values use the normal preset. On classic-3x3,
- * maxDepth is an integer from 1 to 9 (9 is a full search) and mistakeRate is
- * the probability of a random move, from 0 to 1.
+ * `difficulty: "custom"`. Omitted values use the variant's normal preset.
+ * maxDepth is an integer from 1 to 9 on classic-3x3 (9 is a full search), 1 to 9
+ * on four-in-row-5x5, 1 to 6 on five-in-row-7x7 and 1 to 4 on gomoku-15x15.
+ * mistakeRate is the
+ * probability of a random move, from 0 to 1.
  */
 export type AlphaBetaCustomOptions = {
-  /** Search depth in plies; an integer from 1 to 9 on classic-3x3. Defaults to 2. */
+  /** Search depth in plies; its range depends on the variant. Defaults to 2. */
   readonly maxDepth?: number;
   /** Probability of a random move instead of a searched one, from 0 to 1. Defaults to 0.15. */
   readonly mistakeRate?: number;
@@ -57,4 +63,62 @@ export const ALPHA_BETA_CUSTOM_PARAMETERS: AICustomParameters = Object.freeze({
 /** Settings of the custom difficulty; ties are broken randomly, as in the normal preset. */
 export function customAlphaBetaSettings({ maxDepth, mistakeRate }: AlphaBetaCustomSettings): AlphaBetaSettings {
   return Object.freeze({ maxDepth, mistakeRate, deterministicTieBreak: false });
+}
+
+/** Variants searched with a depth limit and a line heuristic instead of a full search. */
+export type HeuristicVariantId = Exclude<VariantId, typeof VARIANT.CLASSIC_3X3>;
+
+/**
+ * Per-difficulty knobs on the larger boards, where a full search is impossible.
+ * Lower levels also score positions more simply: easy and normal count only
+ * line weights, hard and expert also read threats. Depth and the one-cell field
+ * of view bound the work of a calculation to a few tens of milliseconds, and
+ * to about 0.2 s for expert on 15x15.
+ */
+export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Record<AIDifficulty, HeuristicSettings>>>> =
+  Object.freeze({
+    [VARIANT.FOUR_IN_ROW_5X5]: Object.freeze({
+      easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
+      normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
+      hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
+      expert: { maxDepth: 6, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true },
+    }),
+    [VARIANT.FIVE_IN_ROW_7X7]: Object.freeze({
+      easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
+      normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
+      hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
+      expert: { maxDepth: 5, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true },
+    }),
+    [VARIANT.GOMOKU_15X15]: Object.freeze({
+      easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false, radius: 1, threats: false },
+      normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false, radius: 1, threats: false },
+      hard: { maxDepth: 3, mistakeRate: 0.1, deterministicTieBreak: true, radius: 1, threats: true },
+      expert: { maxDepth: 4, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true },
+    }),
+  });
+
+/**
+ * Deepest custom search per larger board. The search is synchronous and cannot
+ * be interrupted, so each limit is the deepest level whose slowest measured
+ * move stayed within about a quarter of a second; one level deeper took
+ * about 0.4 s on 5x5, up to 1.6 s on 7x7 and up to 1.1 s on 15x15.
+ */
+const HEURISTIC_MAX_DEPTH: Readonly<Record<HeuristicVariantId, number>> = Object.freeze({
+  [VARIANT.FOUR_IN_ROW_5X5]: 9,
+  [VARIANT.FIVE_IN_ROW_7X7]: 6,
+  [VARIANT.GOMOKU_15X15]: 4,
+});
+
+/** Custom difficulty ranges on a larger board, with defaults from the normal preset. */
+export function heuristicCustomParameters(variant: HeuristicVariantId): AICustomParameters {
+  const { normal } = HEURISTIC_CONFIG[variant];
+  return Object.freeze({
+    maxDepth: Object.freeze({ type: "integer", min: 1, max: HEURISTIC_MAX_DEPTH[variant], default: normal.maxDepth }),
+    mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: normal.mistakeRate }),
+  });
+}
+
+/** Custom settings on a larger board: random tie-breaks, a one-cell field of view and threat reading. */
+export function customHeuristicSettings({ maxDepth, mistakeRate }: AlphaBetaCustomSettings): HeuristicSettings {
+  return Object.freeze({ maxDepth, mistakeRate, deterministicTieBreak: false, radius: 1, threats: true });
 }

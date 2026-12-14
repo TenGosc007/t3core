@@ -69,7 +69,7 @@ test("variant discovery validates query options and provider metadata, even for 
 
 test("variant discovery never validates player options or creates engines", () => {
   const custom = createProvider("choice");
-  expect(TicTacToe.getVariants({ mode: "aivsai", aiProviders: [custom.provider] })).toHaveLength(1);
+  expect(TicTacToe.getVariants({ mode: "aivsai", aiProviders: [custom.provider] })).toHaveLength(VARIANT_IDS.length);
   expect(custom.validateOptions).not.toHaveBeenCalled();
   expect(custom.create).not.toHaveBeenCalled();
 });

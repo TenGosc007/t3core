@@ -8,3 +8,13 @@ export function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/**
+ * One element chosen uniformly with `rng`, which returns floats in `[0, 1)`.
+ * @throws {RangeError} When `items` is empty.
+ */
+export function pickRandom<T>(items: readonly T[], rng: () => number): T {
+  const item = items[Math.floor(rng() * items.length)];
+  if (item === undefined) throw new RangeError("Cannot pick from an empty list.");
+  return item;
+}

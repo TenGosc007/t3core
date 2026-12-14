@@ -9,13 +9,14 @@ alpha-beta at `normal` difficulty.
 | Engine | Configuration | Difficulty |
 | --- | --- | --- |
 | `alphabeta` (default) | `{ engine?: 'alphabeta', difficulty?, custom?, seed? }` | Presets or `custom` |
+| `mcts` | `{ engine: 'mcts', difficulty?, custom?, seed? }` | Presets or `custom`; see [Monte Carlo tree search](#monte-carlo-tree-search) |
 | `random` | `{ engine: 'random', seed? }` | None: picks uniformly among legal moves |
 
 To plug in your own engine, see [AI providers](ai-providers.md).
 
 ## Difficulty presets
 
-Alpha-beta has four presets, easiest first:
+Alpha-beta has four presets, easiest first. On `classic-3x3`:
 
 | Difficulty | Search | Random moves | Plays like |
 | --- | --- | --- | --- |
@@ -29,6 +30,32 @@ import { TicTacToe } from 't3core';
 
 const game = new TicTacToe({ mode: 'singleplayer', ai: { difficulty: 'expert' } });
 ```
+
+### On the larger boards
+
+A full search is impossible on 25, 49 or 225 cells. On `four-in-row-5x5`,
+`five-in-row-7x7` and `gomoku-15x15`, alpha-beta searches a limited number of
+plies and scores the position by its open lines: runs of the win length that
+hold only one player's symbols, each worth ten times more per symbol. It
+considers only empty cells next to an occupied one, and opens in the center.
+
+| Difficulty | Search on 5×5 | Search on 7×7 | Search on 15×15 | Random moves | Reads threats |
+| --- | --- | --- | --- | --- | --- |
+| `easy` | 1 ply | 1 ply | 1 ply | 30% | No |
+| `normal` (default) | 2 plies | 2 plies | 2 plies | 15% | No |
+| `hard` | 3 plies | 3 plies | 3 plies | 10% | Yes |
+| `expert` | 6 plies | 5 plies | 4 plies | none | Yes |
+
+- Reading threats means that a line one symbol short counts as a win for the
+  player to move. Two such lines of the other player count as a loss when
+  their empty cells differ, because one move cannot block both. So `hard` and `expert` block an open
+  line before it becomes unstoppable: an open three on 7×7 and 15×15, an open
+  two on 5×5. `hard` still plays some random moves.
+- A random move is a cell next to the existing symbols, so a mistake still
+  looks plausible.
+- `expert` is the strongest level but, unlike on 3×3, not proven unbeatable.
+- One calculation usually takes a few milliseconds. `expert` takes up to a few
+  tens of milliseconds on 5×5 and 7×7, and up to about 0.2 s on 15×15.
 
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
@@ -48,30 +75,104 @@ const game = new TicTacToe({
 });
 ```
 
-| Parameter | Range on `classic-3x3` | Default | Meaning |
-| --- | --- | --- | --- |
-| `maxDepth` | integer 1–9 | 2 | Plies searched; 9 is a full search |
-| `mistakeRate` | 0–1 | 0.15 | Probability of a random move |
+| Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | `gomoku-15x15` | Default | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | integer 1–4 | 2 | Plies searched; 9 is a full search on 3×3 |
+| `mistakeRate` | 0–1 | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
 
-- Omitted parameters use the `normal` preset, so `custom: {}` plays like `normal`.
+- Omitted parameters take the values of the `normal` preset. On `classic-3x3`,
+  `custom: {}` therefore plays like `normal`. On the larger boards the other
+  settings differ: custom search also reads threats, which `normal` does not,
+  and breaks ties at random.
+- On the larger boards a deep custom search takes longer than any preset:
+  at the maximum depth a move usually takes a few tens of milliseconds, and the
+  slowest up to about a quarter of a second. The calculation blocks the thread
+  and cannot be interrupted, so `stop()` takes effect only after it ends.
 - `custom` is required with `difficulty: 'custom'` and rejected with any other
   difficulty. Values outside the range throw `RangeError`; unknown parameters
   and non-numeric values throw `TypeError`.
-- `TicTacToe.getCapabilities().aiEngines` reports the ranges as
+- `TicTacToe.getCapabilities({ variant }).aiEngines` reports the ranges of a variant as
   `customParameters`, so a form can show them without hard-coding.
 - `custom` is not part of `AI_DIFFICULTIES`, which stays ordered by strength.
 
+## Monte Carlo tree search
+
+`engine: 'mcts'` chooses moves with Monte Carlo tree search instead of
+alpha-beta. It plays out many simulated games from the current position and
+picks the move that the search visited most. It plays every variant, uses the
+same difficulty names and accepts a `seed`.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  variant: 'gomoku-15x15',
+  ai: { engine: 'mcts', difficulty: 'hard' },
+});
+```
+
+| Difficulty | Algorithm | Simulations on 3×3 / 5×5 / 7×7 / 15×15 |
+| --- | --- | --- |
+| `easy` | Plain MCTS: random playouts | 30 / 100 / 100 / 100 |
+| `normal` (default) | Plain MCTS: random playouts | 150 / 400 / 400 / 800 |
+| `hard` | Hybrid MCTS: smart playouts | 1,500 / 500 / 800 / 1,500 |
+| `expert` | Hybrid MCTS: smart playouts | 6,000 / 6,000 / 6,000 / 5,000 |
+
+- Plain MCTS finishes each simulated game with random moves, so with few
+  simulations it can miss an immediate threat. Hybrid MCTS plays smarter
+  simulations: it takes a win, blocks a loss and otherwise picks the most
+  promising of a few cells near the symbols. Its search also plays a winning
+  move, or the only block of an immediate loss, whenever there is one.
+- The search considers only cells next to the symbols on the larger boards, as
+  alpha-beta does. Simulations on 15×15 stop after 30 moves and are scored by
+  the open lines.
+- Each level beats the one below it in most games, but the two engines play
+  differently at the same level name. Plain MCTS on `easy` and `normal` is
+  stronger than alpha-beta on 3×3 and weaker on 5×5 and 7×7; MCTS `expert`
+  mostly draws with alpha-beta `expert` on those boards. No MCTS level is proven
+  unbeatable, also not on 3×3.
+- MCTS calculates in slices of about 12 ms and yields to the event loop between
+  them. The page stays responsive and can show a thinking indicator, and
+  `stop()`, `restart()`, undo and `dispose()` end the calculation at the next
+  slice. One move takes up to about 0.2 s at `expert` on 15×15, and up to about
+  a second with the maximum custom `iterations` on 15×15.
+- The budget is a number of simulations, not time, so a seed reproduces the
+  moves on any device.
+
+### Custom MCTS
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  ai: { engine: 'mcts', difficulty: 'custom', custom: { iterations: 3000, exploration: 1 } },
+});
+```
+
+| Parameter | Range | Default | Meaning |
+| --- | --- | --- | --- |
+| `iterations` | integer 10–20,000 | The variant's `normal` preset | Simulations per move |
+| `exploration` | 0–4 | 1.4 | How often the search tries less visited moves |
+
+Custom MCTS always uses hybrid playouts. The same rules as for alpha-beta apply:
+omitted parameters take the `normal` values, values outside the range throw
+`RangeError`, and `getCapabilities({ variant })` reports the ranges as
+`customParameters`. The type of the options is `MCTSCustomOptions`.
+
 ## Seeds and reproducible games
 
-Both built-in engines accept a finite numeric `seed`. A new game with the same
+All built-in engines accept a finite numeric `seed`. A new game with the same
 seeds, given the same human moves, plays the same AI moves, which is useful for
 tests, replays and demos. Without a seed, an engine uses `Math.random`.
 
 - Each AI player keeps its own random sequence. `restart()` continues that
   sequence instead of rewinding it; create a new game with the same seed to
   replay a game from the beginning.
-- `hard` breaks ties between equally good moves deterministically, so its
-  openings usually repeat. The other presets choose randomly among them.
+- Alpha-beta `hard` breaks ties between equally good moves deterministically,
+  so its openings usually repeat. The other alpha-beta presets choose randomly
+  among them.
 
 ## Next steps
 

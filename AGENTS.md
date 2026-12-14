@@ -24,6 +24,10 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
   awaited work and callbacks; stale results must not mutate a reset game.
 - Fix TypeScript errors with validation and narrowing instead of adding
   unchecked casts or non-null assertions.
+- Model closed sets of names as a union type, a frozen list with a guard and
+  a constant object, never a TypeScript `enum`. Runtime code refers to
+  variant and engine IDs through `VARIANT` and `BUILTIN_ENGINE`; follow the
+  [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill.
 - Document consumer-visible changes in the same change: JSDoc, the task guide
   in `docs/`, troubleshooting and a migration row where they apply. Follow the
   [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill; verify claims
@@ -39,7 +43,13 @@ For code changes, run `yarn lint`, `yarn ts:check`, and the relevant tests
 including tooling). Follow [What to test and where](CONTRIBUTING.md#what-to-test-and-where)
 when adding or changing tests. Check the build with `yarn build`;
 for exports, declarations, dependencies, or packaging changes use
-`yarn package:check`, which also builds. `yarn release:check` runs the full
+`yarn package:check`, which also builds, and `yarn size:check` for the
+package size limits. For changes to sessions, game state, rules, the facade,
+dependencies or AI engines, run the benchmarks the
+[`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) skill lists, and review
+new awaits, callbacks, timers, listeners and caches with the
+[`t3core-leaks-and-races`](.agents/skills/t3core-leaks-and-races/SKILL.md) skill.
+`yarn release:check` runs the full
 quality gate without creating a release.
 
 For documentation-only changes, check accuracy against the implementation,

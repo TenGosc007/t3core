@@ -1,0 +1,18 @@
+{
+  "$comment": "Limits checked by `yarn size:check`: bytes for sizes, counts for type checking. Update them with `yarn size:check --update` and explain the growth in the pull request.",
+  "limits": {
+    "archive": 55340,
+    "unpacked": 202630,
+    "dist/index.mjs:gzip": 16550,
+    "dist/index.mjs:brotli": 14710,
+    "dist/index.js:gzip": 16970,
+    "dist/index.js:brotli": 15030,
+    "dist/index.d.ts": 66600,
+    "bundle:TicTacToe:gzip": 16960,
+    "bundle:TicTacToe:brotli": 15120,
+    "bundle:isVariantId:gzip": 8130,
+    "bundle:isVariantId:brotli": 7260,
+    "types:instantiations": 2330,
+    "types:types": 1640
+  }
+}

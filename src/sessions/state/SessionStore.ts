@@ -1,5 +1,6 @@
 import type { EngineError } from "../results";
-import type { SessionIdentity, SessionSnapshot } from "./types";
+import type { SnapshotContext } from "./createSnapshot";
+import type { SessionSnapshot } from "./types";
 import type { Game } from "@/game/Game";
 import type { GameEventPayload } from "@/game/types/Game.types";
 
@@ -14,10 +15,10 @@ export class SessionStore {
 
   constructor(
     private readonly _game: Game,
-    private readonly _identity: SessionIdentity,
+    private readonly _context: SnapshotContext,
   ) {
     this._source = _game.snapshot;
-    this._snapshot = createSnapshot(_game, _identity, "idle", null);
+    this._snapshot = createSnapshot(_game, _context, "idle", null);
   }
 
   readonly getSnapshot = (): SessionSnapshot => this._snapshot;
@@ -42,7 +43,7 @@ export class SessionStore {
       this._snapshot.error?.message === error?.message
     ) return;
     const next = createSnapshot(
-      this._game, this._identity, phase, error, this._snapshot,
+      this._game, this._context, phase, error, this._snapshot,
     );
     this._source = this._game.snapshot;
     this._snapshot = next;

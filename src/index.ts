@@ -1,5 +1,8 @@
-/** Framework-independent game facade, provider failure contract and runtime enumerations. */
+/** Framework-independent game facade, provider failure contract, game summary, board replay and runtime enumerations. */
 export { TicTacToe } from "./facade/TicTacToe";
+export { summarizeGame } from "./sessions/summary";
+export { replayBoard } from "./game/replayBoard";
+export type { GameSummary, PlayerSummary } from "./sessions/summary";
 export { AIProviderError } from "./ai/providers/AIProviderError";
 export {
   SESSION_MODES, SESSION_PHASES, REJECTION_REASONS, ENGINE_ERROR_CODES,
@@ -10,9 +13,10 @@ export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";
 export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
+export type { MCTSCustomOptions } from "./ai/engines/mcts/config";
 
 export type {
-  AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions,
+  AIConfig, TicTacToeOptions, PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, GameSettingsOptions,
 } from "./facade/options";
 export type {
   TicTacToeConstructor, PvPInstance, SinglePlayerInstance, AivsAiInstance, HumanInstance,
@@ -21,7 +25,9 @@ export type {
   BoardField, BoardSnapshot, GameMove, PlayerSymbol, VariantId, VariantDescriptor,
   GameStatus, RunningGameStatus, FinishedGameStatus,
 } from "./game/contracts";
-export type { SessionSnapshot, SnapshotFor, SessionMode } from "./sessions/state/types";
+export type {
+  SessionSnapshot, SnapshotFor, SessionMode, GameSettings, AIPlayerSummary, GamePlayers, GameTiming,
+} from "./sessions/state/types";
 export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,
   RestartResult, StopResult, UndoResult, UndoToResult, EngineError, EngineErrorCode, RejectionReason,

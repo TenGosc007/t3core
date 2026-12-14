@@ -1,8 +1,10 @@
-import type { SessionOperation } from "./BaseSession";
+import type { SessionOperation, SessionOptions } from "./BaseSession";
 import type { OperationResult, RunResult, StepResult } from "./results";
 import type { RunOptions } from "./types";
 import type { MoveStrategy } from "@/ai";
 import type { Game } from "@/game/Game";
+
+import { otherSymbol } from "@/game/constants";
 
 import { BaseSession } from "./BaseSession";
 import { parsePlayerSymbol } from "./state/createSnapshot";
@@ -32,8 +34,8 @@ function readMoveDelay(options: unknown): number {
 export class AIGame extends BaseSession {
   private readonly _strategies: readonly [MoveStrategy, MoveStrategy];
 
-  constructor(options: { game: Game; strategies: [MoveStrategy, MoveStrategy] }) {
-    super(options.game, { mode: "aivsai", humanSymbol: null }, options.strategies);
+  constructor(options: { game: Game; strategies: [MoveStrategy, MoveStrategy] } & SessionOptions) {
+    super(options.game, { mode: "aivsai", humanSymbol: null }, options.strategies, options);
     this._strategies = options.strategies;
   }
 
@@ -44,6 +46,7 @@ export class AIGame extends BaseSession {
     const refusal = this._availability();
     if (refusal) return { status: "rejected", reason: refusal };
     if (this._game.gameStatus.status !== "running") return { status: "rejected", reason: "game_finished" };
+    this._clock.startGame();
     const operation = this._beginOperation();
     try {
       const result = await this._performStep(operation, "ai-ready", true);
@@ -62,6 +65,7 @@ export class AIGame extends BaseSession {
     if (this.snapshot.gameStatus.status !== "running") {
       return { status: "success", value: this.snapshot.gameStatus };
     }
+    this._clock.startGame();
     const operation = this._beginOperation();
     try {
       const played = await this._playToEnd(operation, moveDelayMs);
@@ -104,7 +108,7 @@ export class AIGame extends BaseSession {
   ): Promise<OperationResult> {
     const player = parsePlayerSymbol(this._game.currentPlayer);
     const strategy = this._strategies[player === "O" ? 0 : 1];
-    const opponent = player === "O" ? "X" : "O";
+    const opponent = otherSymbol(player);
 
     if (!this._publish(operation, "ai-thinking")) return { status: "aborted" };
     this._emit("ai-thinking", { player });
@@ -115,6 +119,7 @@ export class AIGame extends BaseSession {
 
     this._game.savePlayerMove(selected.value);
     if (!this._isCurrent(operation)) return { status: "aborted" };
+    this._clock.recordAIMove(player, selected.calculationMs);
     const finished = this._game.gameStatus.status !== "running";
     if (!this._publish(operation, finished ? "finished" : next, finished || release)) return { status: "aborted" };
     this._emit("move", { player, position: selected.value });

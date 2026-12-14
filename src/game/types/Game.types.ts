@@ -7,7 +7,7 @@ export type { GameStatus } from "../contracts";
 
 /** Options for creating a new `Game` instance. */
 export type GameOptions = {
-  /** Predefined game variant. Currently only the classic 3x3 board is supported. */
+  /** Predefined game variant; defaults to classic-3x3. */
   variant?: VariantId;
 };
 

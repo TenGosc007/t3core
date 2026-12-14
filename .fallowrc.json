@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["scripts/*.test.mjs"],
+  "entry": ["scripts/*.test.mjs", "benchmarks/**/*.test.mjs"],
   "ignoreDependencies": ["eslint-import-resolver-typescript"],
   "ignorePatterns": [
     "scripts/fixtures/**",
@@ -25,6 +25,6 @@
   ],
   "health": {
     "coverage": "./coverage/coverage-final.json",
-    "ignore": ["scripts/**"]
+    "ignore": ["scripts/**", "benchmarks/**"]
   }
 }

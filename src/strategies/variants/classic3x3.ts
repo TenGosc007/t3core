@@ -2,6 +2,7 @@ import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
+import { VARIANT } from "@/game/constants";
 import { getWinningLines } from "@/utils/getWinnerFromFields";
 
 /** Shared with the classic alpha-beta search; frozen because win results expose these lines. */
@@ -12,7 +13,7 @@ export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.f
 ].map((line) => Object.freeze(line)));
 
 const descriptor = Object.freeze({
-  id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const,
+  id: VARIANT.CLASSIC_3X3, rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const, drawRule: "full-board" as const,
 });
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {

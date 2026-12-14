@@ -10,7 +10,7 @@ import type {
   UndoResult,
   UndoToResult,
 } from "./results";
-import type { SessionIdentity, SessionSnapshot } from "./state/types";
+import type { GamePlayers, GameSettings, SessionIdentity, SessionSnapshot } from "./state/types";
 import type {
   GameSessionEventPayload,
   GameSessionEventType,
@@ -25,15 +25,42 @@ import { EventEmitter } from "eventemitter3";
 
 import { MoveStrategyError } from "@/ai";
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
+import { EXTERNAL_PLAYER } from "@/ai/providers/players";
 import { PlayerMoveStatus } from "@/game/types/Game.types";
 
 import { toEngineError } from "./engineError";
 import { SessionOperation } from "./operations/SessionOperation";
 import { reportUncaught } from "./reportUncaught";
 import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
+import { SessionClock } from "./state/SessionClock";
 import { SessionStore } from "./state/SessionStore";
 
 export type { SessionOperation } from "./operations/SessionOperation";
+
+/** Construction options shared by every session mode; the facade supplies all of them. */
+export type SessionOptions = {
+  /** Resolved game options; defaults allow undo and pause without timing. */
+  readonly settings?: GameSettings;
+  /** AI configuration of each symbol; defaults describe AI seats as external engines. */
+  readonly players?: GamePlayers;
+  /** Monotonic time source in milliseconds for the timing option; tests replace it. */
+  readonly now?: () => number;
+};
+
+/** An AI move selected by an engine and how long the engine calculated. */
+export type SelectedMove = ActionSuccess<number> & { readonly calculationMs: number };
+
+const DEFAULT_SETTINGS: GameSettings = Object.freeze({ undo: true, pause: true, timing: false });
+
+/** AI seats of a mode when the caller does not describe them. */
+function defaultPlayers(identity: SessionIdentity): GamePlayers {
+  switch (identity.mode) {
+    case "pvp": return Object.freeze({ O: null, X: null });
+    case "aivsai": return Object.freeze({ O: EXTERNAL_PLAYER, X: EXTERNAL_PLAYER });
+    case "singleplayer":
+      return Object.freeze(identity.humanSymbol === "O" ? { O: null, X: EXTERNAL_PLAYER } : { O: EXTERNAL_PLAYER, X: null });
+  }
+}
 
 /** Shared lifecycle, operation ownership, state publication and session events. */
 export abstract class BaseSession {
@@ -46,14 +73,29 @@ export abstract class BaseSession {
   /** An operation that released its lock and is still delivering its events. */
   private _delivery: { operation: SessionOperation; done: Promise<void>; finish: () => void } | null = null;
   private readonly _store: SessionStore;
+  protected readonly _settings: GameSettings;
+  protected readonly _clock: SessionClock;
 
   constructor(
     game: Game,
     private readonly _identity: SessionIdentity,
     private readonly _ownedStrategies: readonly MoveStrategy[] = [],
+    options: SessionOptions = {},
   ) {
+    const settings = options.settings ?? DEFAULT_SETTINGS;
+    if (settings.timing && (settings.undo || settings.pause)) {
+      throw new RangeError("Timing requires undo and pause to be disabled.");
+    }
     this._game = game;
-    this._store = new SessionStore(game, _identity);
+    this._settings = Object.isFrozen(settings) ? settings : Object.freeze({ ...settings });
+    this._clock = new SessionClock(settings.timing, options.now);
+    const clock = this._clock;
+    this._store = new SessionStore(game, {
+      identity: _identity,
+      settings: this._settings,
+      players: options.players ?? defaultPlayers(_identity),
+      timing: () => clock.current,
+    });
   }
 
   get board() {
@@ -83,6 +125,9 @@ export abstract class BaseSession {
     const operation = this._beginOperation();
     try {
       this._game.reset();
+      // A new game: human-driven modes start at once, AI-vs-AI at its next step or run.
+      this._clock.reset();
+      if (this._identity.mode !== "aivsai") this._clock.startGame();
       if (!this._isCurrent(operation)) return { status: "aborted" };
       if (this._identity.mode !== "aivsai" && !this._publish(operation, "idle")) {
         return { status: "aborted" };
@@ -96,6 +141,7 @@ export abstract class BaseSession {
 
   stop(): StopResult {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
+    if (!this._settings.pause) return { status: "rejected", reason: "disabled" };
     const phase = this.snapshot.phase;
     const inactive = phase === "idle" || phase === "paused" ||
       phase === "finished" || phase === "error";
@@ -114,6 +160,7 @@ export abstract class BaseSession {
 
   undo(): UndoResult {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
+    if (!this._settings.undo) return { status: "rejected", reason: "disabled" };
     const target = getUndoTarget(this._game, this._identity);
     if (target === null) return { status: "rejected", reason: "no_history" };
     return this._restore(target);
@@ -121,6 +168,7 @@ export abstract class BaseSession {
 
   undoTo(movesCount: number): UndoToResult {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
+    if (!this._settings.undo) return { status: "rejected", reason: "disabled" };
     // History views list the current position too; selecting it changes nothing
     // and must not cancel pending work.
     if (movesCount === this.snapshot.movesCount) return { status: "success", value: undefined };
@@ -185,6 +233,7 @@ export abstract class BaseSession {
         (this.snapshot.phase === "human-turn" || this.snapshot.phase === "finished")) {
       return { status: "success", value: undefined };
     }
+    this._clock.startGame();
     const operation = this._beginOperation();
     try {
       const result = await this._resume(operation);
@@ -336,12 +385,14 @@ export abstract class BaseSession {
     strategy: MoveStrategy,
     aiSymbol: PlayerSymbol,
     opponentSymbol: PlayerSymbol,
-  ): Promise<ActionSuccess<number> | ActionAborted | ActionError> {
+  ): Promise<SelectedMove | ActionAborted | ActionError> {
     const signal = operation.beginRequest();
+    const startedAt = this._clock.now();
     try {
       const selected = await operation.waitFor(strategy.calculateMove(this._game.board, {
         aiSymbol, opponentSymbol, gameStatus: this._game.gameStatus,
       }, { signal }));
+      const calculationMs = this._clock.now() - startedAt;
       operation.finishRequest(signal);
       if (!this._isCurrent(operation) || selected.status === "aborted") {
         return { status: "aborted" };
@@ -349,7 +400,7 @@ export abstract class BaseSession {
       if (!this._game.isLegalMove(selected.value)) {
         throw new MoveStrategyError("illegal_move", "Strategy returned an illegal index: " + selected.value);
       }
-      return selected;
+      return { ...selected, calculationMs };
     } catch (error) {
       operation.finishRequest(signal);
       if (!this._isCurrent(operation)) return { status: "aborted" };

@@ -9,8 +9,12 @@ export type BoardSnapshot = readonly BoardField[];
 /** One applied move: the symbol placed and its zero-based row-major cell index. */
 export type GameMove = { readonly player: PlayerSymbol; readonly position: number };
 
-/** Supported variant identifier. Currently only classic-3x3 is implemented. */
-export type VariantId = "classic-3x3";
+/**
+ * Implemented variant identifier: classic-3x3 (three in a row on 3×3),
+ * four-in-row-5x5 (four in a row on 5×5), five-in-row-7x7 (five in a row on 7×7)
+ * or gomoku-15x15 (five in a row on 15×15).
+ */
+export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15";
 
 /** Resolved metadata, not a configuration object accepted by the constructor. */
 export type VariantDescriptor = {
@@ -24,6 +28,12 @@ export type VariantDescriptor = {
   readonly winLength: number;
   /** Whether longer lines also win (at-least) or only exact-length lines count (exact). */
   readonly lineRule: "at-least" | "exact";
+  /**
+   * When a position without a winner is a draw: full-board only once every cell
+   * is occupied; no-winnable-line as soon as neither player can complete a line,
+   * counting each player's remaining moves, so play ends without filling dead cells.
+   */
+  readonly drawRule: "full-board" | "no-winnable-line";
 };
 
 /** Position without a winner or draw; session phase determines whether play is enabled. */

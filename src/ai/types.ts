@@ -1,3 +1,4 @@
+import type { VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -10,6 +11,8 @@ export type MoveContext = {
   opponentSymbol: PlayerSymbol;
   /** Current game status from `Game.gameStatus`. */
   gameStatus: GameStatus;
+  /** Resolved variant; provider inputs always carry it. Without it a nine-cell board is classic-3x3. */
+  variant?: VariantDescriptor;
 };
 
 /**
@@ -17,9 +20,10 @@ export type MoveContext = {
  * returns a 0-based move index. Does **not** mutate `Game` — that is the
  * session's role.
  *
- * The API is asynchronous (`Promise`) on purpose — even though current
- * implementations are synchronous. This allows future use of Worker Threads /
- * Web Workers / WASM without changing the session API.
+ * The API is asynchronous (`Promise`) on purpose. Alpha-beta and random
+ * calculate in one synchronous step; MCTS yields to the event loop between
+ * slices of work. The contract also allows Worker Threads / Web Workers / WASM
+ * engines without changing the session API.
  *
  * Contract:
  * - If there are legal moves → returns an index of a legal (empty) field.

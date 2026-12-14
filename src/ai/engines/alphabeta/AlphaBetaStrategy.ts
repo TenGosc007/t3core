@@ -1,13 +1,21 @@
-import type { AlphaBetaCustomSettings, AlphaBetaSettings } from "./config";
+import type { AlphaBetaCustomSettings, AlphaBetaSettings, HeuristicVariantId } from "./config";
 import type { MoveContext, MoveStrategy } from "@/ai/types";
+import type { VariantDescriptor } from "@/game/contracts";
 import type { BoardField, BoardSnapshot } from "@/game/types/Board.types";
+import type { PlayerSymbol } from "@/game/types/Symbol.types";
 
 import { AIDifficulty, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
-import { mulberry32 } from "@/ai/rng";
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
+import { VARIANT } from "@/game/constants";
 
 import { alphaBeta, MOVE_ORDER_3X3 } from "./alphaBeta";
-import { ALPHA_BETA_CONFIG, customAlphaBetaSettings } from "./config";
+import { ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG } from "./config";
+import { chooseHeuristicMove } from "./heuristicSearch";
+
+function isHeuristicVariant(id: string | undefined): id is HeuristicVariantId {
+  return id !== undefined && Object.prototype.hasOwnProperty.call(HEURISTIC_CONFIG, id);
+}
 
 /** A preset level (hard when omitted) or normalized custom parameters, with an optional seed. */
 export type AlphaBetaStrategyOptions =
@@ -20,18 +28,21 @@ export type AlphaBetaStrategyOptions =
 
 /**
  * {@link MoveStrategy} backed by Alfa-Beta pruning with per-difficulty knobs.
- * It calls {@link alphaBeta} for each legal move and reads the difficulty
- * knobs from {@link ALPHA_BETA_CONFIG}, their single source of truth.
+ * On classic-3x3 it calls {@link alphaBeta} for each legal move and reads the
+ * difficulty knobs from {@link ALPHA_BETA_CONFIG}. On the larger variants it runs
+ * a depth-limited search with a line heuristic, configured by {@link HEURISTIC_CONFIG}.
  *
  * The RNG is created once per instance (persistent), so a given `seed`
  * produces a reproducible sequence across calculations and session restarts.
  * Create a fresh strategy instance to replay its sequence from the beginning.
  */
 export class AlphaBetaStrategy implements MoveStrategy {
+  private readonly _options: AlphaBetaStrategyOptions;
   private readonly _settings: AlphaBetaSettings;
   private readonly _rng: () => number;
 
   constructor(options: AlphaBetaStrategyOptions = {}) {
+    this._options = options;
     this._settings = options.difficulty === CUSTOM_DIFFICULTY
       ? customAlphaBetaSettings(options.custom)
       : ALPHA_BETA_CONFIG[options.difficulty ?? AIDifficulty.HARD];
@@ -43,12 +54,38 @@ export class AlphaBetaStrategy implements MoveStrategy {
     board: BoardSnapshot,
     context: MoveContext,
   ): Promise<number> {
-    if (board.length !== 9) {
+    const variant = context.variant;
+    if (variant !== undefined && isHeuristicVariant(variant.id) &&
+        board.length === variant.rows * variant.columns) {
+      return this._calculateHeuristic(board, variant, variant.id, context.aiSymbol);
+    }
+    if (board.length !== 9 || (variant !== undefined && variant.id !== VARIANT.CLASSIC_3X3)) {
       throw new RangeError(
-        `AlphaBetaStrategy supports only the 3x3 variant (9-cell board), got: ${board.length} cells.`,
+        `AlphaBetaStrategy does not support this board: ${variant?.id ?? "unknown variant"} with ${board.length} cells.`,
       );
     }
+    return this._calculateClassic(board, context);
+  }
 
+  /** Depth-limited search with a line heuristic on the larger boards. */
+  private _calculateHeuristic(
+    board: BoardSnapshot,
+    variant: VariantDescriptor,
+    id: HeuristicVariantId,
+    aiSymbol: PlayerSymbol,
+  ): number {
+    if (!board.some((field) => typeof field !== "string")) {
+      throw new MoveStrategyError("no_legal_moves", "AlphaBetaStrategy: no legal moves available (board is full).");
+    }
+    const options = this._options;
+    const settings = options.difficulty === CUSTOM_DIFFICULTY
+      ? customHeuristicSettings(options.custom)
+      : HEURISTIC_CONFIG[id][options.difficulty ?? AIDifficulty.HARD];
+    return chooseHeuristicMove(board, variant, aiSymbol, settings, this._rng);
+  }
+
+  /** Full or depth-limited alpha-beta on classic 3x3. */
+  private _calculateClassic(board: BoardSnapshot, context: MoveContext): number {
     const legalIndices = MOVE_ORDER_3X3.filter(
       (i) => typeof board[i] !== "string",
     );
@@ -63,17 +100,13 @@ export class AlphaBetaStrategy implements MoveStrategy {
 
     // Mistake: with probability `mistakeRate`, ignore Alfa-Beta and play a
     // random legal move.
-    if (this._rng() < config.mistakeRate) {
-      const index = legalIndices[
-        Math.floor(this._rng() * legalIndices.length)
-      ] as number;
-      return index;
-    }
+    if (this._rng() < config.mistakeRate) return pickRandom(legalIndices, this._rng);
 
     const { aiSymbol, opponentSymbol } = context;
     const fields = [...board] as BoardField[];
     let bestScore = -Infinity;
-    let bestIndices: number[] = [];
+    let best = -1;
+    let ties: number[] = [];
 
     for (const index of legalIndices) {
       const original = fields[index] as BoardField;
@@ -92,17 +125,14 @@ export class AlphaBetaStrategy implements MoveStrategy {
 
       if (score > bestScore) {
         bestScore = score;
-        bestIndices = [index];
+        best = index;
+        ties = [index];
       } else if (score === bestScore) {
-        bestIndices.push(index);
+        ties.push(index);
       }
     }
 
     // Tie-break: deterministic = first by move order; otherwise random among ties.
-    const index =
-      bestIndices.length === 1 || config.deterministicTieBreak
-        ? (bestIndices[0] as number)
-        : (bestIndices[Math.floor(this._rng() * bestIndices.length)] as number);
-    return index;
+    return ties.length === 1 || config.deterministicTieBreak ? best : pickRandom(ties, this._rng);
   }
 }

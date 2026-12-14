@@ -7,11 +7,17 @@ const external = Object.keys(pkg.dependencies ?? {});
 export default defineConfig({
   entry: ["src/index.ts"],
   minify: true,
-  keepNames: true,
+  // Function names are not preserved: the helper calls that keepNames adds
+  // are side effects that stop bundlers from dropping unused code, and the
+  // error classes set their name explicitly.
+  keepNames: false,
   splitting: false,
   sourcemap: false,
   external,
   format: ["cjs", "esm"],
+  // Node.js 18 and evergreen browsers run ES2020 natively; downleveling
+  // async/await, spread and optional chaining made the bundles larger and slower.
+  target: "es2020",
   dts: true,
   clean: true,
 });

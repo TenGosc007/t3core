@@ -85,6 +85,8 @@ Why the game is not created or disposed by the hook:
 - **`<Activity mode="hidden">`** runs effect cleanups while keeping state. A
   cleanup that disposed the game would leave a hidden board unable to resume.
   Here the cleanup only calls `stop()`, and the next effect resumes with `start()`.
+  A game created with `pause: false`, such as a timed game, refuses `stop()`
+  with `disabled` and keeps running while hidden; its time keeps counting.
 - **Custom providers** keep their types: the hooks accept any instance, so a
   game built with `aiProviders` needs no changes.
 

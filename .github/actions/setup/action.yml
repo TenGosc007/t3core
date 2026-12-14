@@ -10,10 +10,13 @@ runs:
   using: composite
   steps:
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version-file: .nvmrc
         registry-url: ${{ inputs.registry-url }}
+        # Yarn downloads are cached below. setup-node caches only npm projects
+        # automatically; keep it off so publication never restores its cache.
+        package-manager-cache: false
 
     - name: Enable pinned Yarn
       shell: bash
@@ -25,7 +28,7 @@ runs:
       run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
     - name: Cache Yarn downloads
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ steps.yarn-cache.outputs.dir }}
         key: ${{ runner.os }}-${{ runner.arch }}-yarn-${{ hashFiles('yarn.lock', 'package.json', '.nvmrc') }}

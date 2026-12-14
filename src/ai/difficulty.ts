@@ -1,5 +1,6 @@
 /**
- * Built-in alpha-beta difficulty levels, ordered from easiest to strongest.
+ * Difficulty levels of the built-in alpha-beta and MCTS engines, ordered from
+ * easiest to strongest.
  * Frozen; the single source of truth for the provider metadata, option
  * validation and the `AIDifficulty` type.
  */
@@ -11,7 +12,7 @@ export const AI_DIFFICULTIES = Object.freeze(["easy", "normal", "hard", "expert"
  */
 export const CUSTOM_DIFFICULTY = "custom";
 
-/** Built-in alpha-beta difficulty level; see {@link AI_DIFFICULTIES} for the order. */
+/** Built-in alpha-beta or MCTS difficulty level; see {@link AI_DIFFICULTIES} for the order. */
 export type AIDifficulty = (typeof AI_DIFFICULTIES)[number];
 
 /** Named difficulty levels for internal callers and tests. */
@@ -29,14 +30,14 @@ export const AIDifficulty = Object.freeze({
   NORMAL: "normal",
 
   /**
-   * Strong level. Searches four plies and plays ~10% random moves, so it
-   * stays beatable.
+   * Strong level. Searches four plies on 3x3, or three plies that also read
+   * threats on the larger boards, and plays ~10% random moves, so it stays beatable.
    */
   HARD: "hard",
 
   /**
-   * Strongest level. Searches without a depth limit or random moves, so it is
-   * unbeatable on 3x3.
+   * Strongest level, without random moves. Searches without a depth limit on
+   * 3x3, where it is unbeatable, six plies on 5x5, five on 7x7 and four on 15x15.
    */
   EXPERT: "expert",
 } as const satisfies Record<string, AIDifficulty>);
@@ -45,7 +46,7 @@ const difficulties: ReadonlySet<string> = new Set(AI_DIFFICULTIES);
 
 /**
  * Checks untrusted data, such as a menu selection, saved settings or a CLI
- * flag, for a built-in alpha-beta difficulty.
+ * flag, for a built-in alpha-beta or MCTS difficulty.
  * @param value - Any value.
  * @returns Whether `value` is one of {@link AI_DIFFICULTIES}.
  */

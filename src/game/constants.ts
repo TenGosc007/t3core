@@ -5,11 +5,25 @@ import type { PlayerSymbol, VariantId } from "./contracts";
 export const PLAYER_SYMBOLS = Object.freeze(["O", "X"] as const satisfies readonly PlayerSymbol[]);
 
 /**
+ * Variant IDs by name, for internal code that selects, configures or
+ * dispatches on a variant. Consumers use the string IDs; `VARIANT_IDS` lists
+ * them in catalog order.
+ */
+export const VARIANT = Object.freeze({
+  CLASSIC_3X3: "classic-3x3",
+  FOUR_IN_ROW_5X5: "four-in-row-5x5",
+  FIVE_IN_ROW_7X7: "five-in-row-7x7",
+  GOMOKU_15X15: "gomoku-15x15",
+} as const satisfies Record<string, VariantId>);
+
+/**
  * Every implemented variant ID. Frozen; contract tests keep it in sync with
  * VariantId and the rule catalog. Pass an ID to `TicTacToe.getCapabilities()`
  * for its dimensions, modes and AI engines.
  */
-export const VARIANT_IDS = Object.freeze(["classic-3x3"] as const satisfies readonly VariantId[]);
+export const VARIANT_IDS = Object.freeze([
+  VARIANT.CLASSIC_3X3, VARIANT.FOUR_IN_ROW_5X5, VARIANT.FIVE_IN_ROW_7X7, VARIANT.GOMOKU_15X15,
+] as const satisfies readonly VariantId[]);
 
 const symbols: ReadonlySet<string> = new Set(PLAYER_SYMBOLS);
 const variants: ReadonlySet<string> = new Set(VARIANT_IDS);
@@ -31,4 +45,9 @@ export function isPlayerSymbol(value: unknown): value is PlayerSymbol {
  */
 export function isVariantId(value: unknown): value is VariantId {
   return typeof value === "string" && variants.has(value);
+}
+
+/** The symbol of the other player. */
+export function otherSymbol(symbol: PlayerSymbol): PlayerSymbol {
+  return symbol === "O" ? "X" : "O";
 }

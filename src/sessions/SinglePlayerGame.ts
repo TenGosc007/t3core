@@ -1,4 +1,4 @@
-import type { SessionOperation } from "./BaseSession";
+import type { SessionOperation, SessionOptions } from "./BaseSession";
 import type { OperationResult } from "./results";
 import type { GameSession, PlayMoveResult, StartResult } from "./types";
 import type { MoveStrategy } from "@/ai";
@@ -21,11 +21,11 @@ export class SinglePlayerGame extends BaseSession implements GameSession {
     strategy: MoveStrategy;
     humanSymbol: string;
     aiSymbol: string;
-  }) {
+  } & SessionOptions) {
     const humanSymbol = parsePlayerSymbol(options.humanSymbol);
     const aiSymbol = parsePlayerSymbol(options.aiSymbol);
     if (humanSymbol === aiSymbol) throw new RangeError("Players must use different symbols.");
-    super(options.game, { mode: "singleplayer", humanSymbol }, [options.strategy]);
+    super(options.game, { mode: "singleplayer", humanSymbol }, [options.strategy], options);
     this._strategy = options.strategy;
     this._humanSymbol = humanSymbol;
     this._aiSymbol = aiSymbol;
@@ -57,6 +57,7 @@ export class SinglePlayerGame extends BaseSession implements GameSession {
         }
         return { status: "rejected", reason: status };
       }
+      this._clock.recordHumanMove(this._humanSymbol);
       const finished = this._game.gameStatus.status !== "running";
       if (!this._publish(operation, finished ? "finished" : "ai-thinking", finished)) {
         return { status: "aborted" };
@@ -87,6 +88,7 @@ export class SinglePlayerGame extends BaseSession implements GameSession {
 
     this._game.savePlayerMove(selected.value);
     if (!this._isCurrent(operation)) return { status: "aborted" };
+    this._clock.recordAIMove(this._aiSymbol, selected.calculationMs);
     const finished = this._game.gameStatus.status !== "running";
     if (!this._publish(operation, finished ? "finished" : "human-turn", true)) return { status: "aborted" };
     this._emit("move", { player: this._aiSymbol, position: selected.value });

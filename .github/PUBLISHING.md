@@ -90,13 +90,32 @@ yarn release:check
 
 The dry run displays hook commands without executing them. Use
 `release:check` to actually run lint, the documentation check, TypeScript checks, tests with fresh
-coverage, Fallow, and `package:check`. The package check builds via `prepack`,
+coverage, Fallow, `package:check` and `size:check`. The package check builds via `prepack`,
 packs and installs a temporary consumer, then verifies ESM/CommonJS types and
-runtime behavior. A normal release runs the same
+runtime behavior; the size check compares the packed package with its limits. A normal release runs the same
 checks through its `before:init` hook before changing the version or changelog.
 A failed check stops the release.
 
 ## Create a stable release
+
+Before `yarn release`, measure the release against the previous one on the
+`release/v<VERSION>` branch, so its notes can show what it costs applications:
+
+```bash
+# Package size, type cost, runtime and memory against the previous release
+yarn bench:compare --baseline <PREVIOUS> --out benchmarks/reports/v<VERSION>.md --json benchmarks/reports/v<VERSION>.json
+
+# Major releases only: speed of the AI engines
+yarn bench:ai --baseline <PREVIOUS> --rounds 2 --out benchmarks/reports/v<VERSION>-ai.md --json benchmarks/reports/v<VERSION>-ai.json
+```
+
+Run it on a quiet machine, plugged in, with other applications closed; the
+report names the machine. Use the previous stable version as `<PREVIOUS>`;
+for a major release, the last release of the previous major version. Commit
+the reports before `yarn release`, which requires a clean working tree. In the
+draft GitHub Release, add a short table of the notable changes, especially
+growth in size or time, and link the full report. The comparison needs network
+access and takes a few minutes, so `release:check` does not run it.
 
 ```bash
 # Use the recommendation from Conventional Commits and interactive prompts
@@ -116,39 +135,41 @@ the commit and tag to the release branch. It then creates a draft GitHub
 Release using the generated notes, or opens its prefilled form when no
 GitHub token is available.
 
-The first stable release after prereleases needs two extra steps:
+release-it compares with the latest release tag, which the changelog and the
+recommended version start from. Release pull requests are squash merged, so
+release tags stay on their release branches, outside the history of `main`.
+`.release-it.json` therefore sets `git.getLatestTagFromAllRefs`: release-it
+takes the highest version among all local tags instead of the latest tag in
+the branch history. Fetch the tags first (`git fetch --tags`), so a missing
+tag does not make it compare with an older release. The latest tag can be a
+prerelease: after `v3.1.0-rc.1`, the 3.1.0 notes list only the changes since
+that release candidate. To list every change since the previous stable
+release instead, name its tag:
 
-- release-it compares against the latest release tag in the history of the
-  current branch. The release pull requests for `v1.6.0` and the 2.0.0
-  prereleases were squashed, so their tags are not in the history of `main`
-  and a plain `yarn release 2.0.0` would compare against `v1.5.0`. For the
-  2.0.0 release and its release candidates, select the latest stable tag
-  from all tags instead:
+```bash
+yarn release:preview 3.1.0 --git.tagMatch=v3.0.0
+yarn release 3.1.0 --git.tagMatch=v3.0.0
+```
 
-  ```bash
-  yarn release:preview 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
-  yarn release 2.0.0 --git.getLatestTagFromAllRefs --git.tagMatch='v[0-9].[0-9].[0-9]'
-  ```
+A major release, and the first stable release after prereleases, also need:
 
-  The notes then link `v1.6.0...v2.0.0` and list every breaking change since
-  1.6.0. The pattern matches only single-digit stable tags; drop both options
-  once release tags are merged into `main` with a merge commit.
 - Before publishing the draft, add a summary of the whole major version and
-  link the [migration guide](../docs/v2-migration.md). Check that the
+  link its migration guide ([3.0](../docs/v3-migration.md), [2.0](../docs/v2-migration.md)). Check that the
   generated entries are descriptive, for example the `difficulty levels`
   entry from #46.
-- npm leaves the `next` dist-tag on the last prerelease, which is now older
-  than `latest`. After publication, a maintainer with npm access points it at
-  the stable version (`npm dist-tag add t3core@2.0.0 next`) or removes it
-  (`npm dist-tag rm t3core next`).
+- After a prerelease cycle, npm leaves the `next` dist-tag on the last
+  prerelease, which is then older than `latest`. After publication, a
+  maintainer with npm access points it at the stable version
+  (`npm dist-tag add t3core@3.0.0 next`) or removes it (`npm dist-tag rm t3core next`).
+  3.0.0 has no prereleases; `npm dist-tag ls t3core` shows whether a stale
+  `next` tag is left from 2.0.0.
 
 Then finish the release on GitHub:
 
 1. Open a pull request from `release/v<VERSION>` to `main` with the title
    `chore: release v<VERSION>`.
-2. Merge it with **Create a merge commit**. Do not squash or rebase: both
-   create new commits, so the tag would stay outside the history of `main`
-   and the next release would compare against an older tag.
+2. Squash merge it, keeping the title. The tag keeps the release commit, and
+   `git.getLatestTagFromAllRefs` finds it for the next release.
 3. Publish the draft GitHub Release. This triggers the npm workflow.
 
 Pushing the tag alone does not publish the package. The previous Bash
@@ -247,7 +268,8 @@ it does not move npm dist-tags.
   and tag before creating the draft GitHub Release. Resolve the push
   failure, for example a release branch that already exists on GitHub,
   before publishing that release.
-- **Release pull request was squashed or rebased:** the tag is not in the
-  history of `main`, so the next release compares against an older tag and
-  its changelog repeats earlier entries. Do not move a published tag; pass
-  an explicit version and review the generated notes for the next release.
+- **Notes repeat entries of an earlier release:** release-it compared with
+  an older tag, usually because the latest tag was not fetched. Run
+  `git fetch --tags`, check `git tag --sort=-v:refname | head`, and preview
+  the release again; name the previous tag with `--git.tagMatch=<tag>` when
+  needed. Do not move a published tag.

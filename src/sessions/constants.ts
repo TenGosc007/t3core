@@ -37,6 +37,7 @@ export const REJECTION_REASONS = Object.freeze([
   "invalid_undo_target",
   "session_error",
   "disposed",
+  "disabled",
 ] as const satisfies readonly RejectionReason[]);
 
 /** Every AI failure code of EngineError. Frozen; contract tests keep it in sync with EngineErrorCode. */

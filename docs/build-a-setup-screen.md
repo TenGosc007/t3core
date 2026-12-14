@@ -19,7 +19,7 @@ any compatible AI engine supports only `pvp`.
 
 `TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
 variants with a compatible engine for the AI modes. Each entry is the frozen
-variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`), and its
+variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`, `drawRule`), and its
 `id` is typed as `VariantId`, so it needs no guard:
 
 ```js
@@ -31,8 +31,10 @@ for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
 }
 ```
 
-Only `classic-3x3` is implemented today; the lists let a screen pick up
-future variants without code changes.
+Every mode lists `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7` and
+`gomoku-15x15`, in that order. Size the board from `rows` and `columns`, and read the AI options
+per variant, because their ranges differ; the lists let a screen pick up future
+variants without code changes.
 
 ## 3. AI options for each player
 
@@ -86,7 +88,7 @@ without a cast:
 | `SESSION_MODES` | `isSessionMode` | Play modes |
 | `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
 | `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
-| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta presets, easiest first; not `custom` |
+| `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta and MCTS presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
 | `ENGINE_ERROR_CODES` | `isEngineErrorCode` | AI failure codes in `error.code` |

@@ -10,7 +10,7 @@ follow [Migrating to 2.0](v2-migration.md). Check the installed version with
 
 ## Installation fails with `The engine "node" is incompatible`
 
-t3core 2.0 declares Node.js 18 or newer in `engines.node`. Yarn Classic refuses
+t3core 2.0 and newer declare Node.js 18 or newer in `engines.node`. Yarn Classic refuses
 to install a package whose engine does not match, and npm warns with
 `EBADENGINE`. Check `node --version` and upgrade Node.js; 1.x supported
 Node.js 16.
@@ -44,7 +44,7 @@ array index, not the label, to `playMove()`.
 
 ## The "AI is thinking" indicator flickers
 
-Built-in 3×3 moves usually finish within a frame. Show the indicator only after
+Built-in moves usually finish within a frame, or a few frames on the larger boards. Show the indicator only after
 a short delay; see [Render a game](render-a-game.md#showing-that-the-ai-is-thinking).
 
 ## Undo does nothing after the AI's opening move
@@ -59,10 +59,24 @@ Only the move counts listed in `snapshot.undoTargets`, and the current
 `movesCount`, are accepted. In singleplayer the list holds only positions where
 the human is to move. Build history controls from `undoTargets` and `movesCount`.
 
+## `stop()`, `undo()` or `undoTo()` is refused with `disabled`
+
+The game was created with `pause: false` or `undo: false`, for example because
+it measures time with `timing: true`. These options are fixed for the game;
+create a new game to change them. A component that calls `stop()` when it is
+hidden leaves such a game running. See
+[Summarize a game](summarize-a-game.md#choose-undo-pause-and-timing).
+
+## `summarizeGame()` returns `null`
+
+The position is still running: the game has not ended, or `undo()` reopened it.
+Call it from the `finished` event or when `gameStatus.status` is not `'running'`.
+
 ## The game stops accepting moves after an AI failure
 
 The session is in the `error` phase. Call `undo()` to return to an earlier
-position, or `restart()`; after a failed AI opening only `restart()` helps. See
+position, or `restart()`; after a failed AI opening, or in a game created with
+`undo: false`, only `restart()` helps. See
 [Handle results and errors](handle-results-and-errors.md#ai-failures).
 
 ## An uncaught error comes from my subscriber or event handler

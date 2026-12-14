@@ -1,8 +1,8 @@
 # AI providers
 
 Add your own AI engine as a provider: register it per game through
-`aiProviders`, then select it with `ai.engine`. Built-in IDs are `alphabeta` and
-`random` and cannot be replaced. A provider lists the complete variant IDs it
+`aiProviders`, then select it with `ai.engine`. Built-in IDs are `alphabeta`,
+`mcts` and `random` and cannot be replaced. A provider lists the complete variant IDs it
 supports, not board dimensions, because future variants may differ in win length.
 
 ## Discover available engines
@@ -11,7 +11,7 @@ supports, not board dimensions, because future variants may differ in win length
 import { TicTacToe } from 't3core';
 
 const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
-console.log(capabilities.variant); // Dimensions, winLength and lineRule.
+console.log(capabilities.variant); // Dimensions, winLength, lineRule and drawRule.
 console.log(capabilities.modes); // pvp, singleplayer, aivsai.
 console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
@@ -31,7 +31,7 @@ Invalid metadata throws `TypeError` that names the provider's position in
 example `Invalid AI provider metadata in aiProviders[1] (deep): version must be
 a nonempty string.` A reused ID throws
 `Duplicate AI provider ID deep in aiProviders[1].`, including the IDs of the
-built-in engines, `alphabeta` and `random`.
+built-in engines, `alphabeta`, `mcts` and `random`.
 
 ## Implement a provider
 
@@ -159,6 +159,8 @@ Declare the caller input type, for example
 move index. The frozen input contains the board, O/X symbols, current status,
 variant descriptor and stateless `GameRules`. Simulate on a private board copy,
 using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
+`getStatus` applies the variant's `drawRule`, so on the larger boards it reports
+a draw before the board is full.
 The session validates the returned move through the same Game rules as human
 input. A rule-specific human refusal is `rejected/illegal_move`; an invalid AI
 answer produces `error/illegal_ai_move`.
@@ -193,7 +195,12 @@ Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM
 execution remains future work. `GameRules` contains functions and cannot be
 structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
-inside that worker. No worklet is needed for the current 3×3 engines.
+inside that worker. No worklet is needed for the current built-in engines: their
+presets stay within a few tens of milliseconds on 5×5 and 7×7 and within about
+0.2 s on 15×15, and the deepest custom alpha-beta search within about a quarter
+of a second. The `mcts` engine also yields to the event loop between slices of
+work and checks its signal there, so a long calculation keeps the page
+responsive and ends soon after cancellation.
 
 ## Next steps
 

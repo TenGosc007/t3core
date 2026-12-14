@@ -20,8 +20,8 @@ export default defineConfig({
     // `yarn test` runs both; `yarn test:lib` runs only the library for a fast loop.
     projects: [
       { extends: true, test: { name: "lib", include: ["src/**/*.test.ts"] } },
-      // Git hook and release tooling in temporary repositories; slower.
-      { extends: true, test: { name: "tooling", include: ["scripts/**/*.test.mjs"] } },
+      // Git hook and release tooling in temporary repositories, and benchmark helpers; slower.
+      { extends: true, test: { name: "tooling", include: ["scripts/**/*.test.mjs", "benchmarks/**/*.test.mjs"] } },
     ],
   },
 });

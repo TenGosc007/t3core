@@ -1,3 +1,4 @@
+import type { BuiltinEngineId } from "@/ai/providers/players";
 import type { AIConfig, HumanOptions, TicTacToeOptions } from "@/facade/options";
 import type {
   AivsAiInstance,
@@ -17,24 +18,43 @@ import type {
   StepResult,
   StopResult,
   UndoResult,
+  UndoToResult,
 } from "@/sessions/results";
-import type { SessionSnapshot, SnapshotFor } from "@/sessions/state/types";
+import type { AIPlayerSummary, SessionSnapshot, SnapshotFor } from "@/sessions/state/types";
 
 import { expect, expectTypeOf, test } from "vitest";
 
+import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
+import { BUILTIN_ENGINE, EXTERNAL_PLAYER } from "@/ai/providers/players";
+import { VARIANT, VARIANT_IDS } from "@/game/constants";
 import { TicTacToe } from "@/index";
 
 import { aiVsAiExample, pvpExample, singlePlayerExample } from "./examples";
 
 test("v2 options accept only implemented variants, fixed symbols and engine-specific options", () => {
   expectTypeOf<PlayerSymbol>().toEqualTypeOf<"O" | "X">();
-  expectTypeOf<VariantId>().toEqualTypeOf<"classic-3x3">();
+  expectTypeOf<VariantId>().toEqualTypeOf<"classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15">();
   expectTypeOf<{ engine: "random"; seed: 1 }>().toExtend<AIConfig>();
   expectTypeOf<{ engine: "random"; difficulty: "hard" }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "expert"; seed: 1 }>().toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "custom"; custom: { iterations: 500 } }>().toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; difficulty: "custom"; custom: { maxDepth: 3 } }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "alphabeta"; difficulty: "custom"; custom: { iterations: 500 } }>().not.toExtend<AIConfig>();
+  expectTypeOf<{ engine: "mcts"; custom: { iterations: 500 } }>().not.toExtend<AIConfig>();
   expectTypeOf<{ mode: "pvp"; ai: { engine: "random" } }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
+});
+
+test("internal enumeration objects name exactly the public variant and built-in engine IDs", () => {
+  expectTypeOf<(typeof VARIANT)[keyof typeof VARIANT]>().toEqualTypeOf<VariantId>();
+  expect(Object.values(VARIANT)).toEqual(VARIANT_IDS);
+  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<Exclude<AIPlayerSummary["engine"], "external">>();
+  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
+  expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(Object.values(BUILTIN_ENGINE));
+  expect(EXTERNAL_PLAYER).toEqual({ engine: "external", difficulty: null, custom: null, seed: null });
+  for (const value of [VARIANT, BUILTIN_ENGINE, EXTERNAL_PLAYER]) expect(Object.isFrozen(value)).toBe(true);
 });
 
 test("snapshot narrowing connects phase, result, error and input availability", () => {
@@ -59,7 +79,10 @@ test("actions narrow refusals by method and run returns only terminal outcomes",
   expectTypeOf<Refusal<StartResult>["reason"]>().toEqualTypeOf<"busy" | "session_error" | "disposed">();
   expectTypeOf<Refusal<StepResult>["reason"]>().toEqualTypeOf<"busy" | "game_finished" | "session_error" | "disposed">();
   expectTypeOf<Refusal<RestartResult>["reason"]>().toEqualTypeOf<"disposed">();
-  expectTypeOf<Refusal<UndoResult>["reason"]>().toEqualTypeOf<"no_history" | "disposed">();
+  expectTypeOf<Refusal<UndoResult>["reason"]>().toEqualTypeOf<"no_history" | "disabled" | "disposed">();
+  expectTypeOf<Refusal<UndoToResult>["reason"]>()
+    .toEqualTypeOf<"no_history" | "invalid_undo_target" | "disabled" | "disposed">();
+  expectTypeOf<Refusal<StopResult>["reason"]>().toEqualTypeOf<"disabled" | "disposed">();
   expectTypeOf<Extract<RunResult, { status: "success" }>["value"]>().toEqualTypeOf<FinishedGameStatus>();
   expectTypeOf<Extract<StopResult | UndoResult, { status: "error" }>>().toBeNever();
   expectTypeOf<PlayMoveResult>().toExtend<ActionResult>();
@@ -151,6 +174,21 @@ test("invalid consumer calls and mutation attempts are rejected by tsc", () => {
     new TicTacToe({ mode: "singleplayer", ai: { engine: "random", custom: {} } });
     // @ts-expect-error Custom parameters are limited to the alpha-beta search knobs.
     new TicTacToe({ mode: "singleplayer", ai: { difficulty: "custom", custom: { budget: 20 } } });
+    const acceptOptions = (_options: TicTacToeOptions) => {};
+    // @ts-expect-error Timing requires undo and pause to be disabled.
+    new TicTacToe({ mode: "pvp", timing: true });
+    // @ts-expect-error Timing also requires pause to be disabled.
+    new TicTacToe({ mode: "singleplayer", timing: true, undo: false });
+    // @ts-expect-error Undo cannot stay enabled with timing.
+    new TicTacToe({ mode: "aivsai", timing: true, undo: true, pause: false });
+    // @ts-expect-error The options union enforces the same rule as the mode overloads.
+    acceptOptions({ mode: "pvp", timing: true, undo: false });
+    // @ts-expect-error Settings are booleans.
+    new TicTacToe({ mode: "pvp", undo: "no" });
+    // @ts-expect-error Game settings cannot be mutated.
+    state.settings.undo = false;
+    // @ts-expect-error AI player descriptions cannot be mutated.
+    state.players.O = null;
     // @ts-expect-error Board snapshots cannot be mutated.
     state.board[0] = "X";
     // @ts-expect-error Nested status data cannot be mutated.

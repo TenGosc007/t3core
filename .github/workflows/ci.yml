@@ -17,7 +17,7 @@ jobs:
       security-events: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -44,16 +44,23 @@ jobs:
       - name: Build and check packed package
         run: yarn package:check
 
+      - name: Package size limits
+        run: yarn size:check
+
       - name: Tests with coverage
         run: yarn test:coverage
 
       - name: Code used only by tests
         run: yarn fallow:dead-code
 
+      # Code scanning receives only functions over the complexity and CRAP
+      # thresholds. Refactoring targets are ranked advice without a threshold,
+      # so they stay in the local `yarn fallow` report instead of opening alerts.
       - uses: fallow-rs/fallow@v3
         with:
           command: health
           coverage: coverage/coverage-final.json
+          args: --complexity
           format: sarif
           auto-changed-since: true
           comment: true
@@ -64,13 +71,37 @@ jobs:
         with:
           sarif_file: fallow-results.sarif
 
+  performance:
+    name: Performance benchmarks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js and Yarn
+        uses: ./.github/actions/setup
+
+      - run: yarn install --frozen-lockfile
+
+      # Leak checks count objects that survive garbage collection, so they
+      # do not depend on the machine and fail the build.
+      - name: Memory and leaks
+        run: yarn bench:memory
+
+      # Shared runners vary by 10–20%: the timing budgets only report in the
+      # job summary until their results prove stable on CI.
+      - name: Library benchmarks (report only)
+        continue-on-error: true
+        run: yarn bench:lib
+
   minimum-node:
     name: Package on the minimum Node.js version
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js and Yarn
         uses: ./.github/actions/setup
@@ -86,7 +117,7 @@ jobs:
         run: echo "version=$(node -p "require('./package.json').engines.node.replace(/^>=/, '')")" >> "$GITHUB_OUTPUT"
 
       - name: Setup minimum Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ steps.engines.outputs.version }}
 

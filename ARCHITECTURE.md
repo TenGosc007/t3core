@@ -9,11 +9,19 @@ the runtime library has no React dependency.
 
 The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
-`AIProviderError`, and frozen enumerations, each with its type guard:
+`AIProviderError`, the pure [`summarizeGame`](src/sessions/summary.ts) and
+[`replayBoard`](src/game/replayBoard.ts), and frozen enumerations, each with its type guard:
 [session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
 [game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
+Every closed set of names follows one pattern instead of a TypeScript `enum`:
+a union type for consumers, a frozen list with a guard, and, where runtime
+code dispatches on `string`-typed values, a constant object such as
+[`VARIANT`](src/game/constants.ts) or [`BUILTIN_ENGINE`](src/ai/providers/players.ts).
+ESLint reports variant and engine ID literals in runtime code; the
+[`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill
+describes the pattern and how to add a member.
 [`package.json`](package.json) exposes the package root and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
@@ -21,23 +29,25 @@ public to npm consumers.
 
 The [README](README.md) and the [guides](docs/README.md) describe public usage
 and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
-engines, and the [migration guide](docs/v2-migration.md) covers breaking changes.
+engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
-| [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types are public. |
-| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Only classic 3×3 is supported. |
-| [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
-| [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
-| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves per-instance provider catalogs, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
-| [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection and default symbols. | Implementations and constants remain internal. |
+| [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types and `replayBoard`, which rebuilds a position from its moves, are public. |
+| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards. |
+| [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
+| [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations; enforces the undo and pause settings, measures time and summarizes finished snapshots. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
+| [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves game settings and per-instance provider catalogs, describes AI players, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
+| [`utils`](src/utils/getWinnerFromFields.ts), [`constants`](src/constants/gameConstants.ts) | Shared winner detection, [line windows and the winnable-line check](src/utils/lineWindows.ts), and default symbols. | Implementations and constants remain internal. |
 
 ### Contract ownership
 
 | File | Responsibility |
 | --- | --- |
 | [game/contracts.ts](src/game/contracts.ts) | Fixed O/X symbols, immutable position types, implemented variant metadata, and running/terminal results. |
-| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations. |
+| [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations; game settings, the AI players of a game and timing. |
+| [ai/providers/players.ts](src/ai/providers/players.ts) | Built-in engine IDs, the external engine marker and the description of one AI player. |
+| [sessions/summary.ts](src/sessions/summary.ts) | The serializable game summary computed from a finished snapshot. |
 | [sessions/results.ts](src/sessions/results.ts) | Action results, method-specific refusals, and serializable AI errors. |
 | [facade/options.ts](src/facade/options.ts) | Mode-specific configuration with options tied to registered AI engine IDs. |
 | [facade/types.ts](src/facade/types.ts) | Runtime per-mode instances, generic constructor and static discovery. |
@@ -87,9 +97,23 @@ re-export these definitions; public providers and snapshots use the same types.
 `GameStrategy` describes a variant and evaluates legality and status without
 owning mutable state. Game delegates both human and AI validation to these rules.
 Providers receive the same stateless rules for simulation and choose a move.
-Adding a board variant requires updating the
-game variant registry and its tests; alpha-beta currently validates a
-nine-cell board and cannot automatically support another variant.
+Classic 3×3 keeps its own rules and frozen winning combinations, which the
+full alpha-beta search shares. [`createNInRowStrategy`](src/strategies/variants/nInRow.ts)
+builds the rules of the larger boards from a descriptor: it lists every
+window of `winLength` cells with `createLineWindows`, and its `drawRule`
+decides when a position without a winner is drawn. `full-board` waits for the
+last cell; `no-winnable-line` draws as soon as `hasWinnableWindow` finds no
+window free of the opponent whose empty cells fit its owner's remaining moves.
+That check is sound, so it never ends a game that could still be won, and
+because it lives in `getStatus`, Game, snapshots, undo and AI simulations all
+see the same draw.
+
+Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
+`VARIANT` object, the game variant registry and its tests. Alpha-beta dispatches on the variant ID:
+the full search handles only classic 3×3, and
+[the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
+presets in `HEURISTIC_CONFIG` and a custom depth limit in
+`HEURISTIC_MAX_DEPTH` for every other variant it supports.
 
 ## State, snapshots, and history
 
@@ -118,13 +142,16 @@ Sessions own a separate [SessionStore](src/sessions/state/SessionStore.ts).
 `snapshot` and stable bound `getSnapshot()` return the same full session state:
 board, resolved variant, mode, human symbol, current player, result, phase,
 input availability, legal moves, current move count, move history, undo
-availability and targets, and error.
+availability and targets, error, game settings, AI player descriptions and
+timing. Settings and AI player descriptions are frozen once per session and
+shared by every snapshot. With `undo: false`, undo targets are always empty.
 The entire snapshot, including nested arrays and metadata, is frozen.
 Repeated reads reuse its reference. A phase-only change reuses the board and
 legal-moves, moves and undo-target arrays. Session `movesCount` counts occupied
 fields in the current position; it does not count retained future history.
-A win result carries every line completed by the final move; the classic rules
-return frozen references to their winning combinations.
+A win result carries every line completed by the final move; the rules return
+frozen references to their winning combinations or windows. On the larger
+boards a run longer than `winLength` is reported as each window it contains.
 
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
@@ -270,7 +297,21 @@ calculation. Variant rules live in strategies; Game owns position and history.
 action returns `rejected/busy`. `stop` preserves the position in pause; the
 mode's start/step/run resumes it. Stop before start, after completion, in error
 or while already paused is a successful no-op. Error state blocks further
-start/playMove/step/run until restart or a valid undo.
+start/playMove/step/run until restart or a valid undo. A session created with
+`pause: false` refuses `stop`, and one created with `undo: false` refuses
+`undo` and `undoTo`, with `rejected/disabled` after the disposal check and
+before any cancellation.
+
+With `timing: true`, which requires both refusals, an internal
+[`SessionClock`](src/sessions/state/SessionClock.ts) reads a monotonic time
+source only at turn boundaries: the game starts at the first start (or
+step/run in AI-vs-AI), a human move counts from the previous move, and an AI
+move counts its calculation, measured in `_selectMove`. Moves are recorded after
+the generation check, before publication, so stale answers add nothing and a
+move's snapshot already carries its time. The clock replaces its frozen timing
+only when a move is recorded or restart resets it, so phase-only snapshots keep
+the reference and timing adds no publications. Tests inject the time source
+through the session constructors.
 
 `restart`, `stop`, valid `undo` and `dispose` invalidate old work before callbacks.
 Every asynchronous continuation checks generation and operation identity before
@@ -330,8 +371,13 @@ A human move is still refused with `busy` while the snapshot reports
 `ai-thinking`, so a listener cannot play the AI's turn before stop publishes
 `paused`. Providers stop their own calculations; sessions discard stale answers even when
 the signal is ignored. Stop/restart/undo preserve engine resources; disposal
-releases them. Neither signals nor promises preempt synchronous JavaScript.
-Actual Worker/WASM execution is deferred.
+releases them. Neither signals nor promises preempt synchronous JavaScript:
+alpha-beta and random calculate in one synchronous step, while MCTS splits its
+work into slices of about 12 ms, yields to the event loop between them and
+checks its signal after each yield. The yield is `setImmediate` in Node.js
+and a message port in browsers, because browsers clamp nested `setTimeout(0)`
+calls to 4 ms and throttle timers in background tabs; a timer is the
+fallback. Actual Worker/WASM execution is deferred.
 
 ## AI strategy contract
 
@@ -341,7 +387,13 @@ duplicates, complete variant compatibility and difficulty before calling
 `validateOptions(unknown)` for normalized options. Both AI players are validated
 before factories run. `create(options)` synchronously returns a fresh private
 `AIStrategy`; expensive initialization belongs in its first calculation.
-Construction failures clean up any previously created players.
+Construction failures clean up any previously created players. The catalog
+also describes each prepared player for snapshots and summaries: a built-in
+provider carries a `describe` function that reads the resolved difficulty,
+custom parameters and seed from its own normalized options, so adding an
+engine does not touch the catalog; a provider from `aiProviders` has none and
+is described as `external` without its options. Whether an entry is built in
+comes from where the catalog registered it, not from its ID.
 
 ```mermaid
 flowchart TD
@@ -397,24 +449,53 @@ session restart does not recreate its strategies or rewind their RNGs;
 recreate them (or the facade) to replay the original sequence.
 
 Built-in provider behavior versions are independent of the package version.
-Alpha-beta is at `2.0.0`, because it added `easy` and `expert` and changed
-`normal`; random stays at `1.0.0`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
+Alpha-beta is at `2.1.0`: `2.0.0` added `easy` and `expert` and changed
+`normal`, and `2.1.0` added the larger boards without changing 3×3 play;
+random and MCTS are at `1.0.0`. Every built-in engine supports every ID in
+`VARIANT_IDS`; `BUILTIN_PROVIDERS` lists alpha-beta, MCTS and random in the
+order capabilities report them, and `BUILTIN_ENGINE` names their IDs for
+internal code.
+On the larger boards alpha-beta searches to a depth limit with an incremental
+line heuristic, considers only cells within a field of view of occupied ones,
+and on stronger levels scores one-short lines and unblockable double threats
+as wins. Its presets per variant live in `HEURISTIC_CONFIG`, and the custom depth
+limits, chosen to keep the slowest move near a quarter of a second, in
+`HEURISTIC_MAX_DEPTH`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
-option validation and the public `AIDifficulty` type, and `ALPHA_BETA_CONFIG`
-must define every level.
+option validation and the public `AIDifficulty` type; `ALPHA_BETA_CONFIG`,
+`HEURISTIC_CONFIG` and `MCTS_CONFIG` must define every level.
+
+[MCTS](src/ai/engines/mcts/mctsSearch.ts) shares the incremental
+[`LinePosition`](src/ai/engines/linePosition.ts) with the heuristic alpha-beta
+search: window counts, threats, candidate moves and the early-draw check. Its
+tree expands the candidates near the symbols in priority order, selects by UCT
+and returns the most visited root move. Easy and normal run plain MCTS with
+random playouts; hard, expert and custom run hybrid MCTS. Its tree keeps only a
+winning move, or else the block of the opponent's win, when one exists, and its
+playouts take a win, block a loss and otherwise pick the most promising of a
+few nearby cells.
+The budget is a number of simulations, never time, so a seed reproduces the
+moves on any machine. Each calculation builds a fresh tree; a tree is never
+reused across moves, because strategies survive restart and undo.
 Provider catalogs are local; they never mutate a global registration list.
 A catalog copies each provider's option metadata (`acceptsSeed`, and the
 `customParameters` entry for its own variant) when it is built, so capabilities
 report `acceptsSeed: false` and `customParameters: null` for providers without them.
+The entries of the shipped engines are built once per variant and shared,
+because their metadata is frozen; providers from `aiProviders` are validated
+and copied for every catalog.
 `ProviderCatalog.prepare` accepts the reserved `custom` difficulty only for an
 engine with parameters for its variant and normalizes the `custom` object
 against them before `validateOptions`. Alpha-beta turns the normalized values
 into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CONFIG`.
+MCTS reads `iterations` and `exploration` and always uses hybrid playouts.
 
 ## Build and verification boundaries
 
 [`tsup.config.ts`](tsup.config.ts) bundles the public entry into CommonJS
-and ESM with matching declarations. Package `exports` selects the right
+and ESM with matching declarations, as minified ES2020 without preserved
+function names, so bundlers can drop unused exports; `package.json` declares
+the package free of side effects. Package `exports` selects the right
 format. [`scripts/postbuild.mjs`](scripts/postbuild.mjs) then makes the ESM
 declarations re-export the CommonJS ones and renders `llms.txt` from the
 documentation index. Generated `dist` files and `llms.txt` are build output;

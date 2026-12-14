@@ -74,7 +74,10 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`fallow`](.agents/skills/fallow/SKILL.md) | Investigate code health, unused code, duplication, and import cycles with the pinned Fallow version. |
 | [`pr-description`](.agents/skills/pr-description/SKILL.md) | Draft an English Conventional Commit title and PR description from the current branch and the PR template. |
 | [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) | Write or update documentation for a change, or audit the guides, JSDoc and migration notes against the code. |
+| [`t3core-perf`](.agents/skills/t3core-perf/SKILL.md) | Choose and run the benchmarks and package checks for a change, read their results, prepare the benchmark report of a release, and extend the benchmarks for a new AI engine. |
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
+| [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) | Add or use a member of an enumeration (variants, engines, phases, reasons, difficulties) and keep string literals out of runtime code. |
+| [`t3core-leaks-and-races`](.agents/skills/t3core-leaks-and-races/SKILL.md) | Review a change for memory leaks, race conditions and render churn: what releases each resource, which generation checks guard a continuation, and how many snapshots an action publishes. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
@@ -144,15 +147,18 @@ yarn ts:check
 yarn test --run
 yarn build
 yarn package:check
+yarn size:check
+yarn bench:lib
 ```
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
 coverage report. Both run two Vitest projects: `lib`, the library tests in
 `src/tests`, which take about a second, and `tooling`, the Git hook and release
-tests in `scripts`, which take most of the run. Use `yarn test:lib --run` while
+tests in `scripts` and the benchmark helper tests in `benchmarks`, which take
+most of the run. Use `yarn test:lib --run` while
 working on the library; run the full suite before opening a pull request.
 `yarn fallow:dead-code` reports code that only tests use. `yarn release:check` runs lint, the documentation check, TypeScript checks,
-tests with coverage, Fallow health, the dead-code check and the package check in order, stopping on the first failure.
+tests with coverage, Fallow health, the dead-code check, the package check and the size check in order, stopping on the first failure.
 CI and local checks use the exact Fallow version declared in `package.json`.
 Vitest measures coverage for the code exercised by tests. Fallow skips estimated
 CRAP findings for `src/tests/**/*.test.ts` and still checks their cyclomatic
@@ -173,13 +179,34 @@ and `release:check` run this check automatically.
 Consumer fixtures in `scripts/fixtures` run in the temporary project rather
 than Vitest, so they are excluded from Fallow's source health analysis.
 
+`yarn size:check` packs and installs the package the same way and measures
+what consumers download and bundle: the npm archive, the installed files,
+`dist` after gzip and brotli, and the code esbuild adds to an application for
+`import { TicTacToe }` and for a single small helper. It also type-checks a
+typical application, [`scripts/fixtures/type-cost`](scripts/fixtures/type-cost/consumer.ts),
+against the package and counts the type instantiations and types TypeScript
+creates: complex public types slow down consumers' editors and builds. The
+check fails when a metric exceeds its limit in
+[`scripts/package-limits.json`](scripts/package-limits.json). The limits allow
+about 5% growth in size and 10% in type counts; type-check time is reported
+without a limit. Counts also change with the TypeScript version. When a change
+grows the package or its types on purpose, run `yarn size:check --update` and
+explain the growth in the pull request. Keep the type-cost fixture to API that
+the previous major version also has, so benchmark reports can compare them.
+CI and `release:check` run this check.
+
 TypeScript enables `noUncheckedIndexedAccess`, `noImplicitReturns`,
 `noFallthroughCasesInSwitch`, `noUnusedLocals`, and `noUnusedParameters`
 in addition to `strict`. Check that an indexed value exists before using it;
 fix the underlying issue instead of adding a type assertion or `!`.
 The unused-code checks also run during compilation. ESLint retains its
 existing unused-variable rules for editor feedback and naming conventions;
-prefix intentionally unused callback parameters with `_`.
+prefix intentionally unused callback parameters with `_`. ESLint also
+reports variant and built-in engine ID literals in runtime code under `src/`:
+use `VARIANT.<NAME>` and `BUILTIN_ENGINE.<NAME>`, so an ID is renamed in one
+place. Literals in type positions and in tests are fine; the
+[`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill
+explains the pattern.
 
 Release and hook integration tests use temporary Git repositories and require
 Git to be available. Hook tests install Lefthook and create commits there to
@@ -196,6 +223,75 @@ and that `llms.txt` can be rendered from the documentation index. CI and
 behavior, types, or configuration. The
 [`t3core-docs`](.agents/skills/t3core-docs/SKILL.md) skill lists which documents
 each kind of change touches.
+
+### Performance benchmarks
+
+Benchmarks measure what t3core costs an application, so a release with new
+features does not slow down the games built on it. They run against the
+packed package, like `package:check`, and use only the public API.
+
+```bash
+yarn bench:lib                         # Runtime cost, checked against budgets
+yarn bench:lib --filter gomoku-15x15   # Only scenarios whose ID contains the text
+yarn bench:lib --rounds 3 --json out.json
+yarn bench:memory                      # Heap use and leak checks
+yarn bench:lib --baseline 2.0.1        # Also compare with a published version
+yarn bench:compare --baseline 2.0.1 --out report.md  # Release report
+yarn bench:ai                          # Speed of the built-in AI engines
+```
+
+`yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
+loading the module, creating and disposing games in every mode on every
+board, `getCapabilities()` and `getVariants()`, `getSnapshot()`, `playMove()`
+in PvP on every board, over whole games and separately in their first and
+last quarter, with no, one and ten subscribers, and the longest event-loop
+block while each built-in engine answers a move, which is how long a UI would
+freeze. Each round runs in a
+fresh Node.js process; the table lists the median, p75, p99 and the margin of
+error of every scenario. It fails when a scenario exceeds its budget in
+[`benchmarks/budgets.json`](benchmarks/budgets.json): the median of fast
+synchronous operations, or the p99 of moves and AI replies. Alpha-beta
+calculates synchronously by design, so its blocks are reported without a
+budget.
+
+Timing depends on the machine. CI runs `yarn bench:lib` in a separate job
+that reports to the job summary without failing the build; budgets leave room
+for slower machines. When a change makes a scenario slower on purpose, raise
+its budget in the same pull request and explain why.
+
+`yarn bench:memory` runs the [`memory` suite](benchmarks/suites/memory.mjs)
+with `--expose-gc`. It reports the heap a started and a finished PvP game keep
+on every board, and checks for leaks: disposed games, including games disposed
+during an AI calculation, unsubscribed callbacks and handlers removed with
+`off()` must all be collected. A leak check counts the objects still reachable
+through a `WeakRef` after garbage collection; its budget is zero, so the
+result does not depend on the machine and CI fails on a leak.
+[`memory.test.mjs`](benchmarks/lib/memory.test.mjs) shows that the check
+catches objects that are deliberately kept.
+
+With `--baseline <version>`, the suite also runs against that version from
+npm and adds tables comparing medians and p99 values. The two packages run in
+separate processes and take turns in every round, so warm-up and background
+load affect them alike. `yarn bench:compare --baseline <version>` produces the
+report for a release: package size and type cost, the library suite over
+three rounds and the memory suite, each next to the published version. Changes
+under 10% are marked as noise; scenarios the older version does not support
+show "—". See [Publishing to npm](.github/PUBLISHING.md#create-a-stable-release)
+for when to run it.
+
+`yarn bench:ai` runs the [`ai` suite](benchmarks/suites/ai.mjs): how long
+each built-in engine takes to answer on every board and difficulty, in an
+opening and a middle-game position, how long whole AI-vs-AI games take, and
+how MCTS time grows with its number of simulations. It measures engine speed
+rather than the cost of the library, so it has no budgets and CI does not run
+it; run it when you change `src/ai/`, with `--baseline` to compare engines with
+a release. Positions come from seeded engines and a fixed rule for human
+moves, and `undo()` repeats the same reply, so every version with the same
+engine answers the same positions.
+
+When you add a scenario, read the variants and engines it needs from the
+measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite
+also runs against older versions that lack them.
 
 ### What to test and where
 
@@ -266,6 +362,18 @@ The build produces `dist/index.mjs` with `dist/index.d.mts` for ESM and
 conditions in `exports` select the corresponding declarations first, then
 the runtime entry. The top-level `types` field remains a fallback for older
 TypeScript resolution.
+
+Both bundles are minified ES2020: Node.js 18 and every evergreen browser run
+`async`/`await`, spread, optional chaining and `??` natively, and downleveling
+them made the bundles larger and slower. Applications that must support older
+browsers transpile `node_modules` in their own build. Function names are not
+preserved (`keepNames` is off): the helper calls it adds are side effects that
+stop bundlers from dropping unused code, and the error classes set `name`
+themselves. `package.json` declares `"sideEffects": false`, so a bundler can
+drop the whole module when an application imports nothing from it; within
+the module, the minified output keeps no `@__PURE__` annotations, so a single
+helper still pulls in the code that module-level constants reference. The
+size check reports both bundles.
 
 After tsup, [`scripts/postbuild.mjs`](scripts/postbuild.mjs) replaces
 `dist/index.d.mts` with a re-export of `dist/index.d.ts`, so the declarations

@@ -14,3 +14,9 @@ use exports that have no call sites in this repository.
 
 Use `yarn fallow` for the release health check with Vitest coverage. Run other
 analyses on demand and keep `release:check` on the existing health command.
+
+CI uploads `fallow health --complexity` to GitHub code scanning, so an alert
+there is a function over the cyclomatic, cognitive or CRAP threshold: fix it.
+Refactoring targets and hotspots are ranked advice without a threshold; they
+appear only in the local report, and acting on one is a design decision that
+the [architecture review](../t3core-architecture-review/SKILL.md) can inform.
