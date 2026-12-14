@@ -3,6 +3,14 @@ name: Publish to npm
 on:
   release:
     types: [published]
+  # Publishes an existing release tag again with this workflow from the default
+  # branch, for example after a fix to the workflow itself.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v3.0.0
+        required: true
+        type: string
 
 concurrency:
   group: npm-publish
@@ -14,12 +22,18 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      # setup-node writes `_authToken=${NODE_AUTH_TOKEN}` to .npmrc, and Yarn 1
+      # refuses an undefined variable there. setup-node 7 no longer sets this
+      # placeholder itself; npm replaces it with the OIDC token when publishing.
+      NODE_AUTH_TOKEN: XXXXX-XXXXX-XXXXX-XXXXX
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Setup Node.js and Yarn
         uses: ./.github/actions/setup
@@ -28,8 +42,6 @@ jobs:
 
       - name: Check release tag and select npm dist-tag
         id: release
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
