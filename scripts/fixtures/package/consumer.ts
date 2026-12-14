@@ -33,7 +33,7 @@ import * as core from "t3core";
 import {
   AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
   isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
-  summarizeGame,
+  replayBoard, summarizeGame,
 } from "t3core";
 
 let providerFactories = 0;
@@ -70,7 +70,7 @@ async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
       "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
       "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,summarizeGame") {
+      "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
@@ -82,6 +82,12 @@ async function verifyConsumer() {
   if (timed.undo().status !== "rejected" || timed.stop().status !== "rejected" || timing === null ||
       summary?.winner !== "O" || summary.gameTimeMs !== timing.gameTimeMs || summary.players.O.cells.join() !== "0,1,2") {
     throw new Error("Game settings, timing or the game summary do not work");
+  }
+  const finalState = timed.getSnapshot();
+  const replayed: BoardSnapshot = replayBoard(finalState.variant, finalState.moves.slice(0, 3));
+  if (!Object.isFrozen(replayed) || replayed.join() !== "O,O,3,X,5,6,7,8,9" ||
+      replayBoard("classic-3x3", finalState.moves).join() !== timed.board.join()) {
+    throw new Error("Board replay does not work");
   }
   timed.dispose();
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||

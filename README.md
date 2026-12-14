@@ -23,8 +23,9 @@ a game, publishes its state and runs human and AI turns.
   building a pre-game screen without casts.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`
   pair that fits React's `useSyncExternalStore`.
-- **Game control**: undo, jumps through the move history, restart, stop and
-  cancellation of pending AI work; undo and pause can be turned off.
+- **Game control**: undo, jumps through the move history with board previews,
+  restart, stop and cancellation of pending AI work; undo and pause can be
+  turned off.
 - **Game summaries**: a serializable summary of each finished game, with the
   result, each player's moves and cells, the AI settings and optional move
   timing, for result screens and rankings.
