@@ -245,6 +245,10 @@ re-exports the CommonJS one. It also contains `llms.txt` with links to the
 documentation at the release tag `v<version>`.
 The published package has no install-time build hook.
 
+The job sets a placeholder `NODE_AUTH_TOKEN`: `setup-node` writes it into
+`.npmrc`, Yarn 1 refuses an undefined variable there, and npm replaces the
+placeholder with the OIDC token when it publishes.
+
 Publication runs share one concurrency group and do not cancel an active
 publication. Retrying a successful publication skips an existing version;
 it does not move npm dist-tags.
@@ -259,6 +263,12 @@ it does not move npm dist-tags.
 - **Registry check fails:** resolve the reported network or registry error
   and rerun the failed workflow. An unsuccessful lookup is not treated as
   proof that a version is available.
+- **The workflow itself fails before publishing:** a release runs the
+  workflow file of its tag, so rerunning it repeats the failure. Fix the
+  workflow on `main`, then publish the existing tag with the fixed workflow:
+  `gh workflow run publish.yml --ref main -f tag=v<VERSION>`. The run checks
+  out that tag and applies the same version check, so the release commit and
+  tag stay unchanged.
 - **Version already published:** the retry succeeds without publishing
   again. To release different code, prepare a new package version.
 - **Local release stops on Git checks:** merge the implementation first,
