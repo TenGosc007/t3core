@@ -144,6 +144,40 @@ const result = await game.run({ moveDelayMs: 600 }); // Resolves at the end of t
 - `moveDelayMs` must be a number from 0 to 2147483647; `0` or omitting it plays
   without pauses. Other values make `run()` reject with `TypeError` or `RangeError`.
 
+### Keep AI vs AI running after restart and undo
+
+`restart()` returns AI vs AI to `ai-ready` and undo never starts the AI. For a
+viewer that should keep playing until someone presses stop, remember that the
+game is being watched and call `run()` again:
+
+```js
+function watch(game, moveDelayMs) {
+  let watching = false;
+  const play = () => {
+    if (watching) void game.run({ moveDelayMs }); // The result is in the snapshot.
+  };
+  return {
+    start() { watching = true; play(); },
+    stop() { watching = false; return game.stop(); },
+    async restart() { const result = await game.restart(); play(); return result; },
+    undoTo(target) {
+      const result = game.undoTo(target);
+      if (result.status === 'success') play();
+      return result;
+    },
+    dispose() { watching = false; game.dispose(); },
+  };
+}
+```
+
+- `restart()` and a successful `undoTo()` release the game synchronously, so the
+  next `run()` starts at once; the interrupted run resolves as `aborted`.
+- A `run()` while another is going is refused with `busy`, so `play()` never
+  starts a second run.
+- Clear the flag before `stop()` and `dispose()`, so a restart that resolves
+  afterwards does not resume the game.
+- A run that ends with an AI error stays stopped until the next restart or undo.
+
 ## Choosing the mode at runtime
 
 A literal `mode` gives the exact instance type. When the mode comes from user

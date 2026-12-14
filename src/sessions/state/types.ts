@@ -94,8 +94,8 @@ type SnapshotBase = {
   readonly canUndo: boolean;
   /**
    * Frozen moves that produced the current position, oldest first. Undone moves
-   * are excluded. The latest move is `moves.at(-1)`; replaying `moves.slice(0, n)`
-   * from an empty board gives the position after n moves.
+   * are excluded. The latest move is `moves.at(-1)`;
+   * `replayBoard(variant, moves.slice(0, n))` gives the board after n moves.
    */
   readonly moves: readonly GameMove[];
   /**

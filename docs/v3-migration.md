@@ -202,6 +202,8 @@ See [AI providers](ai-providers.md).
 - `summarizeGame()` and the `undo`, `pause` and `timing` options: game
   summaries for result screens and rankings, with optional move timing:
   [Summarize a game](summarize-a-game.md).
+- `replayBoard()`: the board after any number of moves, for history previews
+  and saved games: [Move history](control-a-game.md#move-history).
 
 - The `four-in-row-5x5`, `five-in-row-7x7` and `gomoku-15x15` boards with early draws:
   [Play in each mode](game-modes.md#board-variants).

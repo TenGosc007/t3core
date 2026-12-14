@@ -41,22 +41,35 @@ an empty `undoTargets`. Measuring time with `timing: true` requires both; see
 ## Move history
 
 `snapshot.moves` lists the `{ player, position }` moves that produced the
-current position, oldest first. The latest move is `moves.at(-1)`, and replaying
-`moves.slice(0, n)` gives the position after `n` moves. Undone moves are not
-listed. Read history from the snapshot rather than collecting `move` events,
-because notifications can skip intermediate positions.
+current position, oldest first. The latest move is `moves.at(-1)`. Undone moves
+are not listed. Read history from the snapshot rather than collecting `move`
+events, because notifications can skip intermediate positions.
+
+`replayBoard(variant, moves.slice(0, n))` builds the board after `n` moves
+in the same format as `snapshot.board`, so a history preview or a saved game
+needs no knowledge of how empty cells are stored. Pass the snapshot's `variant`,
+or the variant ID stored with a saved game. It throws a `RangeError` for
+an unknown variant or moves that break the rules, and a `TypeError` for
+malformed moves.
 
 `snapshot.undoTargets` lists the positions that undo can restore, as ascending
 move counts. Its last entry is the `undo()` target. PvP and AI vs AI list every
 earlier position; singleplayer lists only positions where the human is to move.
 
 ```js
-const { moves, movesCount, undoTargets } = game.getSnapshot();
+import { replayBoard } from 't3core';
+
+const { moves, movesCount, undoTargets, variant } = game.getSnapshot();
 // One entry per restorable position, plus the current one; selecting any calls undoTo:
 for (const target of [...undoTargets, movesCount]) {
-  addHistoryEntry(target, moves.slice(0, target), () => game.undoTo(target));
+  const board = replayBoard(variant, moves.slice(0, target));
+  addHistoryEntry(target, board, () => game.undoTo(target));
 }
 ```
+
+Each call replays its moves. Rebuild the previews when `moves` changes; the
+array keeps its reference until a move, undo or restart, so it works as a
+memoization key, for example in React's `useMemo`.
 
 `undoTo()` follows the same rules as `undo()`:
 

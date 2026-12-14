@@ -1,6 +1,7 @@
-/** Framework-independent game facade, provider failure contract, game summary and runtime enumerations. */
+/** Framework-independent game facade, provider failure contract, game summary, board replay and runtime enumerations. */
 export { TicTacToe } from "./facade/TicTacToe";
 export { summarizeGame } from "./sessions/summary";
+export { replayBoard } from "./game/replayBoard";
 export type { GameSummary, PlayerSummary } from "./sessions/summary";
 export { AIProviderError } from "./ai/providers/AIProviderError";
 export {

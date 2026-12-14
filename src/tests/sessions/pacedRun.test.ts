@@ -93,6 +93,29 @@ test("restart, undo and dispose end a pause without a late move", async () => {
   }
 });
 
+test("a watcher keeps a game running: run() is accepted right after undoTo() and restart()", async () => {
+  const session = makeAI();
+  const first = session.run({ moveDelayMs: DELAY });
+  await vi.advanceTimersByTimeAsync(DELAY * 3);
+  expect(session.movesCount).toBe(3);
+
+  // Both release the session synchronously, so a new run starts without busy.
+  expect(session.undoTo(1)).toEqual(success);
+  const resumed = session.run({ moveDelayMs: DELAY });
+  expect(await first).toEqual({ status: "aborted" });
+  await vi.advanceTimersByTimeAsync(DELAY);
+  expect(session.movesCount).toBe(2);
+
+  const restarting = session.restart();
+  const again = session.run({ moveDelayMs: DELAY });
+  expect(await restarting).toEqual(success);
+  expect(await resumed).toEqual({ status: "aborted" });
+  expect(session.movesCount).toBe(0);
+  await vi.runAllTimersAsync();
+  expect((await again).status).toBe("success");
+  expect(session.snapshot.phase).toBe("finished");
+});
+
 test("a run without a delay keeps ai-thinking between moves", async () => {
   for (const options of [undefined, {}, { moveDelayMs: 0 }]) {
     const session = makeAI();
