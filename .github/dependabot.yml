@@ -1,0 +1,84 @@
+# Monthly version updates, grouped so each pull request covers one coupled
+# group. Titles pass commitlint: ci(deps), chore(deps) and chore(deps-dev).
+# Not covered: the gitleaks version and checksum in secret-scan.yml, and
+# .nvmrc. The deps-audit skill reports them; deps-upgrade changes them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # "/" covers .github/workflows only; the composite setup action needs its own entry.
+    directories:
+      - "/"
+      - "/.github/actions/setup"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # The action and the exact fallow version in package.json move together
+      # in a major upgrade (deps-upgrade skill, Fallow group).
+      - dependency-name: fallow-rs/fallow
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    # A bump inside the declared range changes only yarn.lock, so the shipped
+    # eventemitter3 range changes only with the approval AGENTS.md requires.
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      # Dependabot adds the scope: chore(deps) for dependencies, chore(deps-dev)
+      # for devDependencies.
+      prefix: chore
+      include: scope
+    # Dependabot puts a dependency in the first group that matches, so the
+    # catch-all group stays last.
+    groups:
+      runtime:
+        patterns:
+          - eventemitter3
+        update-types:
+          - minor
+          - patch
+      typescript:
+        patterns:
+          - typescript
+          - typescript-eslint
+        update-types:
+          - minor
+          - patch
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+        update-types:
+          - minor
+          - patch
+      build:
+        patterns:
+          - tsup
+          - esbuild
+        update-types:
+          - minor
+          - patch
+      dev-tools:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # The fallow-rs/fallow@v3 action reads this version from package.json;
+      # a major also needs the action's next major (deps-upgrade, Fallow group).
+      - dependency-name: fallow
+        update-types:
+          - version-update:semver-major

@@ -11,6 +11,13 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
 - Run `yarn hooks:install` for local Git checks. Use Conventional Commit
   messages and PR titles; see [the commit guide](CONTRIBUTING.md#local-git-checks-and-commit-messages).
   Pre-commit lints staged paths; full checks remain required in CI.
+- Actions that need the user's approval in the current request:
+  - `git commit` and `git push`;
+  - `yarn release`, and publishing a GitHub release (which triggers
+    `publish.yml` and publishes to npm);
+  - changes to `engines`, `packageManager`, `.nvmrc` or `dependencies` ranges
+    in `package.json` (see [Library consumers and maintainers](CONTRIBUTING.md#library-consumers-and-maintainers)).
+- Never read or commit `.env` files or `.npmrc`.
 - Write code comments and new developer documentation in English. Preserve
   the language and conventions of existing documents; follow
   [`.editorconfig`](.editorconfig) for whitespace and line endings.
