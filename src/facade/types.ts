@@ -43,6 +43,16 @@ type InstanceAccessors<Mode extends SessionMode> = {
   getSnapshot(): SnapshotFor<Mode>;
   /** Number of occupied cells in the current position, including after undo. */
   readonly movesCount: number;
+  /**
+   * Milliseconds spent in the current turn so far, for a running clock; null
+   * without the timing option. A human turn counts from the previous move or
+   * the start of the game, an AI turn from the start of its calculation; other
+   * phases report 0. Reading it publishes nothing.
+   * @example
+   * const { timing, currentPlayer } = game.getSnapshot();
+   * const shown = (timing?.playerTimeMs[currentPlayer] ?? 0) + (game.getTurnElapsedMs() ?? 0);
+   */
+  getTurnElapsedMs(): number | null;
 };
 
 /** Shared observation, events and lifecycle actions. */

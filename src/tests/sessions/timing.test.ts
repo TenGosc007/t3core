@@ -1,13 +1,14 @@
 import type { MoveStrategy } from "@/ai/types";
 import type { GameSettings } from "@/sessions/state/types";
 
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { Game } from "@/game/Game";
 import { TicTacToe } from "@/index";
 import { AIGame } from "@/sessions/AIGame";
 import { PvPGame } from "@/sessions/PvPGame";
 import { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
+import { SessionClock } from "@/sessions/state/SessionClock";
 
 import { deferredStrategy } from "./lifecycle.helpers";
 
@@ -156,4 +157,151 @@ test("a timed game on the real clock never counts more player time than game tim
   expect(playerTimeMs.X).toBeGreaterThanOrEqual(0);
   expect(playerTimeMs.O + playerTimeMs.X).toBeLessThanOrEqual(gameTimeMs + 1e-9);
   game.dispose();
+});
+
+/** A strategy whose every request waits for its own resolve(). */
+function requestQueue() {
+  const requests: Array<(move: number) => void> = [];
+  const strategy: MoveStrategy = {
+    calculateMove: () => new Promise<number>((resolve) => { requests.push(resolve); }),
+  };
+  return { strategy, requests };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("PvP turn time grows with the clock and matches what the move records", async () => {
+  const clock = manualClock();
+  const session = new PvPGame({ game: new Game(), settings: TIMED, now: clock.now });
+  expect(session.getTurnElapsedMs()).toBe(0);
+  clock.time = 100;
+  await session.start();
+  expect(session.getTurnElapsedMs()).toBe(0);
+  clock.time = 130;
+  expect(session.getTurnElapsedMs()).toBe(30);
+  await session.playMove(4);
+  expect(session.snapshot.timing?.playerTimeMs.O).toBe(30);
+  clock.time = 175;
+  const before = session.snapshot.timing?.playerTimeMs.X ?? 0;
+  const elapsed = session.getTurnElapsedMs() ?? 0;
+  await session.playMove(0);
+  expect(session.snapshot.timing?.playerTimeMs.X).toBe(before + elapsed);
+  session.dispose();
+});
+
+test("an AI turn counts from the start of its calculation, not from the last move", async () => {
+  const clock = manualClock();
+  const pending = deferredStrategy();
+  const session = new SinglePlayerGame({
+    game: new Game(), strategy: pending.strategy, humanSymbol: "O", aiSymbol: "X", settings: TIMED, now: clock.now,
+  });
+  await session.start();
+  clock.time = 40;
+  const move = session.playMove(4);
+  expect(session.snapshot.phase).toBe("ai-thinking");
+  expect(session.getTurnElapsedMs()).toBe(0);
+  clock.time = 65;
+  expect(session.getTurnElapsedMs()).toBe(25);
+  pending.resolve(0);
+  await move;
+  expect(session.snapshot.timing?.playerTimeMs.X).toBe(25);
+  expect(session.snapshot.phase).toBe("human-turn");
+  expect(session.getTurnElapsedMs()).toBe(0);
+  session.dispose();
+});
+
+test("a paced AI-vs-AI run reports 0 during the delay and excludes it from the AI turn", async () => {
+  vi.useFakeTimers();
+  const clock = manualClock();
+  const { strategy, requests } = requestQueue();
+  const session = new AIGame({ game: new Game(), strategies: [strategy, strategy], settings: TIMED, now: clock.now });
+  const run = session.run({ moveDelayMs: 100 });
+  await vi.advanceTimersByTimeAsync(0);
+  clock.time = 50;
+  expect(session.snapshot.phase).toBe("ai-ready");
+  expect(session.getTurnElapsedMs()).toBe(0);
+  clock.time = 100;
+  await vi.advanceTimersByTimeAsync(100);
+  expect(session.snapshot.phase).toBe("ai-thinking");
+  expect(requests).toHaveLength(1);
+  clock.time = 130;
+  expect(session.getTurnElapsedMs()).toBe(30);
+  requests[0]?.(4);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(session.snapshot.timing?.playerTimeMs.O).toBe(30);
+  session.dispose();
+  expect(await run).toEqual({ status: "aborted" });
+});
+
+test("turn time restarts with the game, and finished, disposed or untimed games report 0 or null", async () => {
+  const clock = manualClock();
+  const session = new PvPGame({ game: new Game(), settings: TIMED, now: clock.now });
+  await session.start();
+  clock.time = 500;
+  expect(session.getTurnElapsedMs()).toBe(500);
+  await session.restart();
+  expect(session.getTurnElapsedMs()).toBe(0);
+  clock.time = 520;
+  expect(session.getTurnElapsedMs()).toBe(20);
+  for (const move of [0, 3, 1, 4, 2]) await session.playMove(move);
+  expect(session.snapshot.phase).toBe("finished");
+  clock.time = 900;
+  expect(session.getTurnElapsedMs()).toBe(0);
+  session.dispose();
+  expect(session.getTurnElapsedMs()).toBe(0);
+
+  const untimed = new PvPGame({ game: new Game() });
+  await untimed.start();
+  expect(untimed.getTurnElapsedMs()).toBeNull();
+  untimed.dispose();
+  expect(untimed.getTurnElapsedMs()).toBeNull();
+});
+
+test("restarting during an AI opening times the new request, not the stale one", async () => {
+  const clock = manualClock();
+  const { strategy, requests } = requestQueue();
+  const session = new SinglePlayerGame({
+    game: new Game(), strategy, humanSymbol: "X", aiSymbol: "O", settings: TIMED, now: clock.now,
+  });
+  const started = session.start();
+  expect(requests).toHaveLength(1);
+  clock.time = 10;
+  const restarted = session.restart();
+  expect(requests).toHaveLength(2);
+  // The superseded start() resolves after its calculation's continuation has run.
+  requests[0]?.(4);
+  expect(await started).toEqual({ status: "aborted" });
+  clock.time = 35;
+  expect(session.snapshot.phase).toBe("ai-thinking");
+  expect(session.getTurnElapsedMs()).toBe(25);
+  requests[1]?.(4);
+  expect(await restarted).toEqual({ status: "success", value: undefined });
+  expect(session.snapshot.timing?.playerTimeMs.O).toBe(25);
+  session.dispose();
+});
+
+test("the clock forgets a request only by its own signal", () => {
+  const clock = manualClock();
+  const sessionClock = new SessionClock(true, clock.now);
+  sessionClock.startGame();
+  const first = new AbortController().signal;
+  const second = new AbortController().signal;
+  expect(sessionClock.turnElapsed("human-turn")).toBe(0);
+  sessionClock.beginAIRequest(first, 0);
+  sessionClock.beginAIRequest(second, 10);
+  clock.time = 30;
+  sessionClock.endAIRequest(first);
+  expect(sessionClock.turnElapsed("ai-thinking")).toBe(20);
+  sessionClock.endAIRequest(second);
+  expect(sessionClock.turnElapsed("ai-thinking")).toBe(0);
+  sessionClock.beginAIRequest(first, 0);
+  sessionClock.reset();
+  expect(sessionClock.turnElapsed("ai-thinking")).toBe(0);
+  // Before the game clock starts, a human turn has not begun.
+  expect(new SessionClock(true, clock.now).turnElapsed("human-turn")).toBe(0);
+  const untimed = new SessionClock(false, clock.now);
+  untimed.beginAIRequest(first, 0);
+  expect(untimed.turnElapsed("ai-thinking")).toBeNull();
 });

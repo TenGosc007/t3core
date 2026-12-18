@@ -76,6 +76,12 @@ async function verifyConsumer() {
   const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
   const timed = new TicTacToe({ mode: "pvp", ...ranked });
   await timed.start();
+  const turnElapsed: number | null = timed.getTurnElapsedMs();
+  const untimed = new TicTacToe({ mode: "pvp" });
+  if (turnElapsed === null || turnElapsed < 0 || untimed.getTurnElapsedMs() !== null) {
+    throw new Error("Turn time does not work");
+  }
+  untimed.dispose();
   for (const move of [0, 3, 1, 4, 2]) await timed.playMove(move);
   const timing: GameTiming | null = timed.snapshot.timing;
   const summary: GameSummary | null = summarizeGame(timed.getSnapshot());
