@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -25,10 +27,38 @@ afterEach(() => {
   }
 });
 
-function createFixture() {
-  const directory = mkdtempSync(path.join(tmpdir(), "t3core-hooks with spaces-"));
+/** A temporary directory that afterEach removes. */
+function temporaryDirectory(prefix) {
+  const directory = mkdtempSync(path.join(tmpdir(), prefix));
   fixtures.push(directory);
-  const env = { ...process.env, LEFTHOOK: "1", CI: "true" };
+  return directory;
+}
+
+/** The absolute path of a command on the current PATH. */
+function findCommand(name) {
+  for (const directory of (process.env.PATH ?? "").split(path.delimiter)) {
+    const candidate = path.join(directory, name);
+    if (directory !== "" && existsSync(candidate)) return candidate;
+  }
+  throw new Error("Command not found on PATH: " + name);
+}
+
+/** A directory with a gitleaks stub that records its arguments and reports a finding. */
+function failingGitleaks() {
+  const directory = temporaryDirectory("t3core-gitleaks-stub-");
+  const stub = path.join(directory, "gitleaks");
+  writeFileSync(stub, "#!/bin/sh\necho \"gitleaks stub: $*\"\nexit 1\n");
+  chmodSync(stub, 0o755);
+  return directory;
+}
+
+/**
+ * The tests do not depend on a gitleaks installed on the host: the secrets
+ * command is excluded unless a test overrides LEFTHOOK_EXCLUDE through `env`.
+ */
+function createFixture({ env: overrides = {} } = {}) {
+  const directory = temporaryDirectory("t3core-hooks with spaces-");
+  const env = { ...process.env, LEFTHOOK: "1", CI: "true", LEFTHOOK_EXCLUDE: "secrets", ...overrides };
   const git = (...args) => execFileSync("git", args, {
     cwd: directory,
     env,
@@ -145,4 +175,44 @@ test.each([
 
   expect(result.status, result.output).toBe(0);
   expect(fixture.git("log", "-1", "--format=%B")).toBe(message);
+}, 25_000);
+
+test("pre-commit skips the secrets command that the hook tests exclude", () => {
+  const stub = failingGitleaks();
+  const fixture = createFixture({ env: { PATH: stub + path.delimiter + process.env.PATH } });
+  fixture.stage("README.md", "# Hook test\n");
+  const result = fixture.commit("docs: explain setup");
+
+  expect(result.status, result.output).toBe(0);
+  expect(result.output).not.toContain("gitleaks stub");
+}, 25_000);
+
+test("pre-commit rejects a gitleaks finding without changing the index", () => {
+  const stub = failingGitleaks();
+  const fixture = createFixture({
+    env: { LEFTHOOK_EXCLUDE: "", PATH: stub + path.delimiter + process.env.PATH },
+  });
+  fixture.stage("README.md", "# Hook test\n");
+  const result = fixture.commit("docs: explain setup");
+
+  expect(result.status, result.output).not.toBe(0);
+  expect(result.output).toContain("gitleaks stub: git --staged --redact=100 --no-banner");
+  expect(fixture.git("diff", "--cached", "--name-only")).toBe("README.md");
+  expect(spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: fixture.directory }).status).not.toBe(0);
+}, 25_000);
+
+// Only git, node and yarn on a PATH without the tool directories: with Homebrew,
+// /opt/homebrew/bin holds gitleaks next to git.
+const systemGitleaks = ["/usr/bin/gitleaks", "/bin/gitleaks"].some((file) => existsSync(file));
+test.skipIf(systemGitleaks)("pre-commit passes without gitleaks installed", () => {
+  const bin = temporaryDirectory("t3core-hooks-bin-");
+  for (const command of ["git", "node", "yarn"]) symlinkSync(findCommand(command), path.join(bin, command));
+  const fixture = createFixture({
+    env: { LEFTHOOK_EXCLUDE: "", PATH: [bin, "/usr/bin", "/bin"].join(path.delimiter) },
+  });
+  fixture.stage("README.md", "# Hook test\n");
+  const result = fixture.commit("docs: explain setup");
+
+  expect(result.status, result.output).toBe(0);
+  expect(fixture.git("log", "-1", "--format=%s")).toBe("docs: explain setup");
 }, 25_000);

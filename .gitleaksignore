@@ -1,0 +1,5 @@
+# Reviewed gitleaks false positives, one fingerprint per line:
+#   <commit>:<path>:<rule>:<line>
+# gitleaks prints the fingerprint of each finding. Add a comment above every
+# entry that says why the value is not a secret. Never add a real secret here:
+# rotate it and remove it from the history instead.

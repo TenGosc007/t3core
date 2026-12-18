@@ -37,6 +37,16 @@ The project keeps its existing Yarn Classic lockfile. Use Yarn for dependency
 changes and commit `yarn.lock` together with the corresponding `package.json`
 changes. Migrating to Yarn 4 is outside this environment setup.
 
+[Dependabot](.github/dependabot.yml) opens monthly pull requests for npm
+packages and GitHub Actions. Minor and patch npm updates are grouped as
+`runtime` (`eventemitter3`), `typescript`, `vitest`, `build` and `dev-tools`
+for everything else; majors arrive one per pull request. A bump inside a
+declared range changes only `yarn.lock`. To review or finish one, or to
+upgrade by hand, use the
+[`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) skill. Majors of
+Fallow, the gitleaks version and `.nvmrc` are updated by hand; the
+[`deps-audit`](.agents/skills/deps-audit/SKILL.md) skill reports them.
+
 ## Editor settings and GitHub templates
 
 [`.editorconfig`](.editorconfig) defines UTF-8, LF line endings, two-space
@@ -78,6 +88,8 @@ and links. Detailed consumer documentation belongs in task-oriented guides in
 | [`repo-structure`](.agents/skills/repo-structure/SKILL.md) | Audit or align the repository layout, README, docs index and community files with the standard shared with t3core-cli. |
 | [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) | Add or use a member of an enumeration (variants, engines, phases, reasons, difficulties) and keep string literals out of runtime code. |
 | [`t3core-leaks-and-races`](.agents/skills/t3core-leaks-and-races/SKILL.md) | Review a change for memory leaks, race conditions and render churn: what releases each resource, which generation checks guard a continuation, and how many snapshots an action publishes. |
+| [`deps-audit`](.agents/skills/deps-audit/SKILL.md) | Report security advisories and outdated dependencies by coupled group, including what Dependabot does not cover; changes nothing. |
+| [`deps-upgrade`](.agents/skills/deps-upgrade/SKILL.md) | Upgrade one coupled group of dependencies, or finish a Dependabot pull request, and verify it. |
 
 In Codex, mention the skill with `$`, e.g. `$t3core-api-review`. In Claude
 Code, use `/`, e.g. `/t3core-api-review`. For a PR draft with verification,
@@ -94,7 +106,7 @@ delegate to those same files.
 
 | Hook | Check |
 | --- | --- |
-| `pre-commit` | ESLint for staged JavaScript/TypeScript paths, including module extensions. Deleted paths are skipped. |
+| `pre-commit` | [gitleaks](https://github.com/gitleaks/gitleaks) on staged changes when `gitleaks` is installed, otherwise skipped; then ESLint for staged JavaScript/TypeScript paths, including module extensions. Deleted paths are skipped. |
 | `commit-msg` | Commitlint with [`commitlint.config.mjs`](commitlint.config.mjs), using Conventional Commits. |
 
 Lefthook's development dependency normally installs the hooks during a local
@@ -108,6 +120,15 @@ working-tree versions of staged paths, so a partially staged file is checked
 with its unstaged edits too. Keep commits focused and use `yarn lint` for a
 full check. Hook installation does not reset an existing `core.hooksPath`;
 if you use another hook manager, reconcile that local setup before installing.
+
+Install gitleaks (for example `brew install gitleaks`) to scan staged changes
+for secrets before they are committed. CI scans the commits of every pull
+request and every push to `main` with
+[`secret-scan.yml`](.github/workflows/secret-scan.yml), whether or not the
+hook ran. Add a reviewed false positive to [`.gitleaksignore`](.gitleaksignore)
+by its fingerprint, with a comment that explains why it is safe; rotate a real
+secret instead. The hook tests exclude the scan through `LEFTHOOK_EXCLUDE` and
+test it with a stub, so they pass with or without gitleaks installed.
 
 Use `type(scope): description`, with optional scope and `!` for a breaking
 change. Examples:
@@ -125,6 +146,9 @@ the description, omit its trailing period, and keep the header within
 100 characters. The conventional preset also checks body/footer formatting.
 Describe required migrations in a `BREAKING CHANGE:` footer when applicable;
 see the [API change checklist](#public-api-and-compatibility).
+Refer to issues and pull requests in other repositories with the full
+reference, such as `TenGosc007/t3core-cli#N`. A bare `#N` links to this
+repository in the changelog.
 
 CI still runs the complete lint, type, package, and test checks independently
 of local hooks. On pull requests it also checks the PR title with commitlint,
@@ -318,6 +342,9 @@ one place.
   that the facade tests already exercise.
 - A regression test must fail before the fix. Public API changes also update
   `publicApi.test.ts`, the type contracts and the package consumer fixtures.
+- Name every new runtime export in a guide in `docs/`:
+  `src/tests/docsCoverage.test.ts` fails otherwise. Document the export; do not
+  add an allow-list to the test.
 
 `yarn package:check` is the end-to-end layer: it installs the packed package
 and runs it from ES module and CommonJS consumers. `scripts/check-min-node.mjs`

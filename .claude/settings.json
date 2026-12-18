@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(yarn lint)",
+      "Bash(yarn ts:check)",
+      "Bash(yarn test --run)",
+      "Bash(yarn test --run *)",
+      "Bash(yarn test:lib --run)",
+      "Bash(yarn test:lib --run *)",
+      "Bash(yarn test:coverage)",
+      "Bash(yarn build)",
+      "Bash(yarn docs:check)",
+      "Bash(yarn package:check)",
+      "Bash(yarn size:check)",
+      "Bash(yarn fallow)",
+      "Bash(yarn fallow:dead-code)",
+      "Bash(yarn bench:lib)",
+      "Bash(yarn bench:lib *)",
+      "Bash(yarn bench:memory)",
+      "Bash(yarn bench:memory *)",
+      "Bash(yarn bench:ai)",
+      "Bash(yarn bench:ai *)",
+      "Bash(yarn release:check)",
+      "Bash(yarn why *)",
+      "Bash(yarn info *)",
+      "Bash(yarn audit)",
+      "Bash(yarn audit *)",
+      "Bash(yarn outdated)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.npmrc)"
+    ]
+  }
+}
