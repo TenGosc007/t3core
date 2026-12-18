@@ -82,7 +82,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
     "@release-it/conventional-changelog": "^12.0.2",
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-istanbul": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.3.0",
