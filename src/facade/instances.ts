@@ -14,6 +14,7 @@ class SessionFacade<Session extends BaseSession> {
   get gameStatus() { return this._session.gameStatus; }
   get snapshot() { return this._session.snapshot; }
   get movesCount() { return this._session.movesCount; }
+  getTurnElapsedMs() { return this._session.getTurnElapsedMs(); }
   get mode() { return this._session.snapshot.mode; }
 
   readonly getSnapshot = () => this._session.getSnapshot();

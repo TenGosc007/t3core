@@ -305,9 +305,13 @@ before any cancellation.
 
 With `timing: true`, which requires both refusals, an internal
 [`SessionClock`](src/sessions/state/SessionClock.ts) reads a monotonic time
-source only at turn boundaries: the game starts at the first start (or
+source at turn boundaries: the game starts at the first start (or
 step/run in AI-vs-AI), a human move counts from the previous move, and an AI
-move counts its calculation, measured in `_selectMove`. Moves are recorded after
+move counts its calculation, measured in `_selectMove`. `_selectMove` also
+records when each AI request starts and forgets it by its signal when the
+request settles, so a stale request never clears a newer one. The read-only
+`turnElapsed()` query, behind `getTurnElapsedMs()`, reads the time source on
+demand from these marks; nothing ticks between them. Moves are recorded after
 the generation check, before publication, so stale answers add nothing and a
 move's snapshot already carries its time. The clock replaces its frozen timing
 only when a move is recorded or restart resets it, so phase-only snapshots keep

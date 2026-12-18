@@ -1,6 +1,6 @@
 import type { AIProvider } from "@/index";
 
-import { expect, test } from "vitest";
+import { expect, expectTypeOf, test } from "vitest";
 
 import { TicTacToe } from "@/index";
 
@@ -125,4 +125,34 @@ test("the settings object is frozen and shared by every snapshot of the game", a
   await game.restart();
   game.dispose();
   expect(game.snapshot.settings).toBe(settings);
+});
+
+test("getTurnElapsedMs reads a timed turn without publishing and is null without timing", async () => {
+  const { provider, releaseAll } = heldProvider();
+  const timed = new TicTacToe({
+    mode: "singleplayer", undo: false, pause: false, timing: true,
+    aiProviders: [provider], ai: { engine: "held" },
+  });
+  expectTypeOf(timed.getTurnElapsedMs()).toEqualTypeOf<number | null>();
+  await timed.start();
+  const notifications: string[] = [];
+  timed.subscribe(() => notifications.push(timed.snapshot.phase));
+  expect(timed.getTurnElapsedMs()).toBeGreaterThanOrEqual(0);
+  const move = timed.playMove(4);
+  expect(timed.snapshot.phase).toBe("ai-thinking");
+  const before = notifications.length;
+  expect(timed.getTurnElapsedMs()).toBeGreaterThanOrEqual(0);
+  expect(notifications).toHaveLength(before);
+  releaseAll();
+  await move;
+  timed.dispose();
+  expect(timed.getTurnElapsedMs()).toBe(0);
+
+  for (const game of [
+    new TicTacToe({ mode: "pvp" }),
+    new TicTacToe({ mode: "aivsai", aiPlayers: [{ seed: 1 }, { seed: 2 }] }),
+  ]) {
+    expect(game.getTurnElapsedMs()).toBeNull();
+    game.dispose();
+  }
 });

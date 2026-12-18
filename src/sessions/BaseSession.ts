@@ -114,6 +114,11 @@ export abstract class BaseSession {
     return this.snapshot.movesCount;
   }
 
+  /** Time spent in the current turn so far; null without the timing option. */
+  getTurnElapsedMs(): number | null {
+    return this._clock.turnElapsed(this.snapshot.phase);
+  }
+
   readonly getSnapshot = (): SessionSnapshot => this._store.getSnapshot();
   readonly subscribe = (callback: () => void): (() => void) =>
     this._disposed ? () => {} : this._store.subscribe(callback);
@@ -388,12 +393,14 @@ export abstract class BaseSession {
   ): Promise<SelectedMove | ActionAborted | ActionError> {
     const signal = operation.beginRequest();
     const startedAt = this._clock.now();
+    this._clock.beginAIRequest(signal, startedAt);
     try {
       const selected = await operation.waitFor(strategy.calculateMove(this._game.board, {
         aiSymbol, opponentSymbol, gameStatus: this._game.gameStatus,
       }, { signal }));
       const calculationMs = this._clock.now() - startedAt;
       operation.finishRequest(signal);
+      this._clock.endAIRequest(signal);
       if (!this._isCurrent(operation) || selected.status === "aborted") {
         return { status: "aborted" };
       }
@@ -403,6 +410,7 @@ export abstract class BaseSession {
       return { ...selected, calculationMs };
     } catch (error) {
       operation.finishRequest(signal);
+      this._clock.endAIRequest(signal);
       if (!this._isCurrent(operation)) return { status: "aborted" };
       return this._failAI(operation, error);
     }
