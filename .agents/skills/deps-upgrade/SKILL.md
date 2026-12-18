@@ -32,7 +32,7 @@ and confirm the group and target versions with the user before editing.
 | --- | --- | --- |
 | Runtime | `eventemitter3` | `yarn bench:lib`, `yarn bench:memory`. Consumer-visible: say so in the pull request |
 | TypeScript | `typescript` + `typescript-eslint` | `yarn size:check`: type counts change with TypeScript, so `yarn size:check --update` may be needed. Run it only with the user's consent and explain the new limits in the pull request |
-| Vitest | `vitest` + `@vitest/coverage-istanbul` | `yarn test:coverage` |
+| Vitest | `vitest` + `@vitest/coverage-istanbul`, `vite` (a peer of Vitest) | `yarn test:coverage` |
 | Build | `tsup` + `esbuild` | `yarn build`, then `nvm exec 18 node scripts/check-min-node.mjs` (the `engines.node` minimum) |
 | Fallow | `fallow` (exact pin) + `fallow-rs/fallow@vN` in `ci.yml` | Move both together for a major: the action reads the CLI version from `package.json`. `yarn fallow`, `yarn fallow:dead-code` |
 | Git tooling | `lefthook`, `@commitlint/*` | `yarn test --run` (hook tests), `yarn hooks:install` |

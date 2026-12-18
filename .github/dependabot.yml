@@ -60,6 +60,7 @@ updates:
         patterns:
           - vitest
           - "@vitest/*"
+          - vite
         update-types:
           - minor
           - patch
