@@ -96,12 +96,14 @@ type SnapshotBase = {
    * Frozen moves that produced the current position, oldest first. Undone moves
    * are excluded. The latest move is `moves.at(-1)`;
    * `replayBoard(variant, moves.slice(0, n))` gives the board after n moves.
+   * Keeps its reference until a move, undo or restart.
    */
   readonly moves: readonly GameMove[];
   /**
    * Frozen `movesCount` values that undoTo() can restore, in ascending order.
    * The last entry is the target of undo(); empty exactly when canUndo is false,
-   * and always empty when the undo option is false.
+   * and always empty when the undo option is false. Keeps its reference on
+   * phase-only changes; disposal replaces it with an empty array.
    */
   readonly undoTargets: readonly number[];
   /** The game options undo, pause and timing; the same frozen object for the whole game. */
@@ -127,7 +129,8 @@ type RunningState = {
 /**
  * Complete frozen render state. Read it through getSnapshot() or snapshot;
  * its reference is stable until a state change. Phase-only updates reuse the
- * board and legalMoves arrays. Narrow phase to determine result/input types.
+ * board, legalMoves, moves and undoTargets arrays; disposal replaces
+ * undoTargets with an empty array. Narrow phase to determine result/input types.
  * Use canPlay to enable human input, and ai-thinking for an AI progress indicator.
  * The union prevents contradictory phase/result/input states; board legality
  * and turn ownership are also validated at runtime.

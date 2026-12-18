@@ -202,6 +202,130 @@ of a second. The `mcts` engine also yields to the event loop between slices of
 work and checks its signal there, so a long calculation keeps the page
 responsive and ends soon after cancellation.
 
+## Test with a controlled provider
+
+A provider whose requests wait for the test makes AI turns deterministic:
+wins, losses, failures and races need no seed and no timer. This provider
+stores each request and answers only when the test calls `respond()`, with the
+first legal move, or `fail()`. It counts the requests that the session aborts,
+so a test can check that `stop()`, `restart()`, an undo or `dispose()` cancels
+pending work.
+
+```ts
+import assert from 'node:assert/strict';
+import { TicTacToe } from 't3core';
+import type { AIInput, AIProvider } from 't3core';
+
+type Request = {
+  input: AIInput;
+  resolve: (cell: number) => void;
+  reject: (error: Error) => void;
+};
+
+/** An AI that answers only when the test calls respond() or fail(). */
+export function createControlledAI() {
+  const pending: Request[] = [];
+  const waiters: Array<() => void> = [];
+  let aborted = 0;
+
+  const provider: AIProvider<'controlled'> = {
+    id: 'controlled',
+    version: '1.0.0',
+    supportedVariants: ['classic-3x3'],
+    difficulties: [],
+    defaultDifficulty: null,
+    validateOptions: () => ({}),
+    create: () => ({
+      calculateMove: (input, { signal }) => new Promise<number>((resolve, reject) => {
+        const finish = () => signal.removeEventListener('abort', onAbort);
+        const request: Request = {
+          input,
+          resolve: (cell) => { finish(); resolve(cell); },
+          reject: (error) => { finish(); reject(error); },
+        };
+        const onAbort = () => {
+          const index = pending.indexOf(request);
+          if (index !== -1) pending.splice(index, 1);
+          aborted += 1;
+          request.reject(new Error('Request cancelled'));
+        };
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort);
+        pending.push(request);
+        for (const wake of waiters.splice(0)) wake();
+      }),
+      dispose() {},
+    }),
+  };
+
+  /** Resolves when at least one request is waiting for an answer. */
+  const requested = () => pending.length > 0
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => { waiters.push(resolve); });
+
+  const next = async () => {
+    await requested();
+    const request = pending.shift();
+    if (request === undefined) throw new Error('No pending AI request');
+    return request;
+  };
+
+  return {
+    provider,
+    requested,
+    get pending() { return pending.length; },
+    get aborted() { return aborted; },
+    /** Answers the oldest request with its first legal move. */
+    async respond() {
+      const { input, resolve } = await next();
+      const [cell] = input.rules.getLegalMoves(input.board, input.aiSymbol);
+      if (cell === undefined) throw new Error('No legal moves');
+      resolve(cell);
+    },
+    async fail(error: Error) {
+      (await next()).reject(error);
+    },
+  };
+}
+
+// Example: answer one request, then check that disposal aborts the next one.
+const ai = createControlledAI();
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  aiProviders: [ai.provider],
+  ai: { engine: 'controlled' },
+});
+await game.start();
+
+const played = game.playMove(4); // O moves; X, the AI, starts thinking.
+await ai.respond(); // X plays its first legal move, cell 0.
+assert.equal((await played).status, 'success');
+assert.equal(game.snapshot.board[0], 'X');
+
+const waiting = game.playMove(8);
+await ai.requested();
+game.dispose(); // Disposal aborts the pending request.
+assert.equal((await waiting).status, 'aborted');
+assert.equal(ai.aborted, 1);
+assert.equal(ai.pending, 0);
+```
+
+- `requested()` resolves when a request is waiting, so the test never sleeps.
+  When the AI is to move, `playMove()`, `start()` and `step()` resolve only
+  after it answers, so call `respond()` or `fail()` before you await them.
+- `fail()` takes the game to the `error` phase, as an engine failure does; see
+  [Handle results and errors](handle-results-and-errors.md#ai-failures).
+- The abort listener is removed when the request ends, as
+  [Calculation, cancellation and ownership](#calculation-cancellation-and-ownership)
+  asks, so a finished request leaves no listener on its signal.
+- To check for leaks, keep a `WeakRef` to each game, drop your other
+  references, and call `gc()` after the pending promise jobs have run, with
+  Node.js started with `--expose-gc`. A `WeakRef` target survives the job that
+  created it, so wait at least one timer turn before collecting.
+
+[t3core-cli](https://github.com/TenGosc007/t3core-cli/blob/main/src/tests/helpers/controlledAI.ts)
+uses a fuller version of this provider in its tests.
+
 ## Next steps
 
 - [Build a setup screen](build-a-setup-screen.md): show your engine's difficulties and options.

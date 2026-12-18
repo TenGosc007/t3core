@@ -90,6 +90,10 @@ Why the game is not created or disposed by the hook:
 - **Custom providers** keep their types: the hooks accept any instance, so a
   game built with `aiProviders` needs no changes.
 
+When `stop()` is refused, a pending AI request also keeps running and can
+still play a move after the user leaves. Call `dispose()` before navigating
+away: it aborts the request, so no further move is played.
+
 If the owner itself can unmount, dispose the game from the code that removes
 it, such as a navigation handler, or keep games in a store outside React. For
 AI vs AI, call `step()` or `run()` from event handlers instead of

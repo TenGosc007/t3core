@@ -107,6 +107,26 @@ const game = new TicTacToe({
 A saved `custom` difficulty is not a preset, so check it separately
 (`saved.difficulty === 'custom'`) and pass its parameters as `custom`.
 
+### Look up one variant
+
+To show the board size of a saved or typed variant, read its descriptor from
+`getCapabilities()`. Check the ID first: `getCapabilities()` throws
+`RangeError` for an unknown variant.
+
+```js
+import { TicTacToe, isVariantId } from 't3core';
+
+function variantSize(id) {
+  if (!isVariantId(id)) return undefined;
+  const { rows, columns } = TicTacToe.getCapabilities({ variant: id }).variant;
+  return { rows, columns };
+}
+```
+
+The descriptor also has `winLength`, `lineRule` and `drawRule`. This works for
+any implemented variant, unlike searching `getVariants({ mode })`, which lists
+only the variants the mode can use.
+
 ## Gotchas
 
 - Read difficulty lists from capabilities, not from `AI_DIFFICULTIES`:
