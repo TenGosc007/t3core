@@ -147,7 +147,8 @@ timing. Settings and AI player descriptions are frozen once per session and
 shared by every snapshot. With `undo: false`, undo targets are always empty.
 The entire snapshot, including nested arrays and metadata, is frozen.
 Repeated reads reuse its reference. A phase-only change reuses the board and
-legal-moves, moves and undo-target arrays. Session `movesCount` counts occupied
+legal-moves, moves and undo-target arrays; disposal replaces the undo targets
+with an empty array. Session `movesCount` counts occupied
 fields in the current position; it does not count retained future history.
 A win result carries every line completed by the final move; the rules return
 frozen references to their winning combinations or windows. On the larger

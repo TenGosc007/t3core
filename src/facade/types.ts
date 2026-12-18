@@ -34,7 +34,10 @@ type InstanceAccessors<Mode extends SessionMode> = {
   /**
    * Reads the complete session state without causing notifications.
    * This function is bound and stable. Its result keeps the same reference until
-   * state changes; phase-only updates preserve board and legalMoves references.
+   * state changes. Phase-only updates preserve the board, legalMoves, moves and
+   * undoTargets references, except that disposal replaces undoTargets with an
+   * empty array. `moves` keeps its reference until a move, undo or restart, so
+   * it can be a memoization key.
    * @returns A frozen snapshot suitable for an external store subscription.
    */
   getSnapshot(): SnapshotFor<Mode>;
