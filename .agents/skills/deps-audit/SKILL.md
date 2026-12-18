@@ -57,7 +57,7 @@ the installed one. Sort the result into the coupled groups of `deps-upgrade`:
 | --- | --- |
 | Runtime | `eventemitter3` |
 | TypeScript | `typescript`, `typescript-eslint` |
-| Vitest | `vitest`, `@vitest/coverage-istanbul` |
+| Vitest | `vitest`, `@vitest/coverage-istanbul`, `vite` |
 | Build | `tsup`, `esbuild` |
 | Fallow | `fallow` (exact pin) and `fallow-rs/fallow@vN` in `ci.yml` |
 | Git tooling | `lefthook`, `@commitlint/*` |
