@@ -42,7 +42,11 @@ before writing anything that depends on versions or npm dist-tags.
   **Report a security vulnerability**
   (`https://github.com/<owner>/<repo>/security/advisories/new`).
 - `.github/PULL_REQUEST_TEMPLATE.md`, `.github/PUBLISHING.md`, `.github/releases/`.
-- `.github/workflows/`: `ci.yml` and `publish.yml`.
+- `.github/workflows/`: `ci.yml`, `publish.yml` and `secret-scan.yml`
+  (gitleaks, pinned by version and SHA-256), with `.gitleaksignore` at the
+  root.
+- `.github/dependabot.yml`: monthly npm and GitHub Actions updates in
+  coupled groups, with the `deps-audit` and `deps-upgrade` skills.
 
 ### Documentation folder
 
@@ -68,6 +72,11 @@ Skill instructions live in `.agents/skills/<name>/SKILL.md`. Each has a
 `.claude/skills/<name>/SKILL.md` entry that only points to the instructions
 with `${CLAUDE_PROJECT_DIR}`. CONTRIBUTING lists every skill in its
 *Project skills* table.
+
+`.claude/settings.json` shares the Claude Code permissions: an allow-list of
+the project's read-only and check commands, and deny rules for reading
+`.env` files and `.npmrc`. AGENTS.md lists the actions that need the user's
+approval.
 
 ## 2. README layout
 
