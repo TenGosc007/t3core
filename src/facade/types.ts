@@ -47,7 +47,8 @@ type InstanceAccessors<Mode extends SessionMode> = {
    * Milliseconds spent in the current turn so far, for a running clock; null
    * without the timing option. A human turn counts from the previous move or
    * the start of the game, an AI turn from the start of its calculation; other
-   * phases report 0. Reading it publishes nothing.
+   * phases report 0. Reading it publishes nothing. This function is bound and
+   * stable, so a timer can call it directly.
    * @example
    * const { timing, currentPlayer } = game.getSnapshot();
    * const shown = (timing?.playerTimeMs[currentPlayer] ?? 0) + (game.getTurnElapsedMs() ?? 0);

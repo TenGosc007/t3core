@@ -151,6 +151,9 @@ whole game. Without timing it is `null`.
 The time is read from `performance.now()` when moves happen; nothing ticks in
 between, so `snapshot.timing` changes only with a move or a restart.
 
+Times measured in the player's browser or process can be manipulated. When a
+ranking depends on them, measure on your server as well.
+
 ### Show a running clock
 
 `game.getTurnElapsedMs()` returns the time spent in the current turn so far.
@@ -183,9 +186,6 @@ await game.start();
 
 Without the timing option it returns `null`. After `restart()` it counts the
 new game's first turn.
-
-Times measured in the player's browser or process can be manipulated. When a
-ranking depends on them, measure on your server as well.
 
 ## Store or send a summary
 

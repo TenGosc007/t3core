@@ -305,3 +305,35 @@ test("the clock forgets a request only by its own signal", () => {
   untimed.beginAIRequest(first, 0);
   expect(untimed.turnElapsed("ai-thinking")).toBeNull();
 });
+
+test("an answered AI turn keeps its time until the move is recorded", async () => {
+  const clock = manualClock();
+  const pending = deferredStrategy();
+  const session = new SinglePlayerGame({
+    game: new Game(), strategy: pending.strategy, humanSymbol: "O", aiSymbol: "X", settings: TIMED, now: clock.now,
+  });
+  await session.start();
+  clock.time = 40;
+  const move = session.playMove(4);
+  clock.time = 65;
+  pending.resolve(0);
+  // Promise jobs between the engine's answer and the recorded move see ai-thinking.
+  const seen: Array<number | null> = [];
+  for (let job = 0; job < 10 && session.snapshot.phase === "ai-thinking"; job++) {
+    seen.push(session.getTurnElapsedMs());
+    await Promise.resolve();
+  }
+  expect(seen.length).toBeGreaterThan(1);
+  expect(seen.every((elapsed) => elapsed === 25)).toBe(true);
+  await move;
+  expect(session.snapshot.timing?.playerTimeMs.X).toBe(25);
+  expect(session.getTurnElapsedMs()).toBe(0);
+  // The recorded move ends its request: the next AI turn starts from 0, not from the old request.
+  const atThinking: Array<number | null> = [];
+  session.on("ai-thinking", () => atThinking.push(session.getTurnElapsedMs()));
+  clock.time = 90;
+  const next = session.playMove(8);
+  expect(atThinking).toEqual([0]);
+  session.dispose();
+  await next;
+});

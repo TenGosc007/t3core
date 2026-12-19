@@ -134,7 +134,11 @@ test("getTurnElapsedMs reads a timed turn without publishing and is null without
     aiProviders: [provider], ai: { engine: "held" },
   });
   expectTypeOf(timed.getTurnElapsedMs()).toEqualTypeOf<number | null>();
+  // Bound like getSnapshot, so a timer can call it without the instance.
+  const { getTurnElapsedMs } = timed;
+  expect(getTurnElapsedMs).toBe(timed.getTurnElapsedMs);
   await timed.start();
+  expect(getTurnElapsedMs()).toBeGreaterThanOrEqual(0);
   const notifications: string[] = [];
   timed.subscribe(() => notifications.push(timed.snapshot.phase));
   expect(timed.getTurnElapsedMs()).toBeGreaterThanOrEqual(0);

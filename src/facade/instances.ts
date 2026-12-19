@@ -14,10 +14,10 @@ class SessionFacade<Session extends BaseSession> {
   get gameStatus() { return this._session.gameStatus; }
   get snapshot() { return this._session.snapshot; }
   get movesCount() { return this._session.movesCount; }
-  getTurnElapsedMs() { return this._session.getTurnElapsedMs(); }
   get mode() { return this._session.snapshot.mode; }
 
   readonly getSnapshot = () => this._session.getSnapshot();
+  readonly getTurnElapsedMs = () => this._session.getTurnElapsedMs();
   readonly subscribe = (callback: () => void): (() => void) => this._session.subscribe(callback);
 
   on<K extends GameSessionEventType>(event: K, handler: (payload: GameSessionEventPayload<K>) => void): this {

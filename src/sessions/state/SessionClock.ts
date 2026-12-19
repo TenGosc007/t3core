@@ -54,7 +54,13 @@ export class SessionClock {
     this._request = { signal, startedAt };
   }
 
-  /** Forgets the request with this signal; a newer request stays. */
+  /**
+   * Forgets the request with this signal; a newer request stays. An answered
+   * request ends in recordAIMove() instead, so ai-thinking never reports 0
+   * between the answer and the recorded move. In a timed game undo and pause
+   * are off, so only restart(), which resets the clock, or dispose() can
+   * supersede an answered move.
+   */
   endAIRequest(signal: AbortSignal): void {
     if (this._request?.signal === signal) this._request = null;
   }
@@ -91,9 +97,10 @@ export class SessionClock {
     this._record(player, now - this._lastMoveAt, now);
   }
 
-  /** Adds an AI move that took `calculationMs` to calculate. */
+  /** Adds an AI move that took `calculationMs` to calculate; its request ends here. */
   recordAIMove(player: PlayerSymbol, calculationMs: number): void {
     if (this._current === null) return;
+    this._request = null;
     this.startGame();
     this._record(player, calculationMs, this._now());
   }

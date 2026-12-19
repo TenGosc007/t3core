@@ -400,13 +400,14 @@ export abstract class BaseSession {
       }, { signal }));
       const calculationMs = this._clock.now() - startedAt;
       operation.finishRequest(signal);
-      this._clock.endAIRequest(signal);
       if (!this._isCurrent(operation) || selected.status === "aborted") {
+        this._clock.endAIRequest(signal);
         return { status: "aborted" };
       }
       if (!this._game.isLegalMove(selected.value)) {
         throw new MoveStrategyError("illegal_move", "Strategy returned an illegal index: " + selected.value);
       }
+      // The clock keeps timing the turn until the caller records this move.
       return { ...selected, calculationMs };
     } catch (error) {
       operation.finishRequest(signal);
