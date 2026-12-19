@@ -149,11 +149,43 @@ whole game. Without timing it is `null`.
 - The clock keeps running while the page is hidden; the game cannot be paused.
 
 The time is read from `performance.now()` when moves happen; nothing ticks in
-between, so `snapshot.timing` changes only with a move or a restart. To show a
-running clock, start your own timer from the `turn` and `ai-thinking` events.
+between, so `snapshot.timing` changes only with a move or a restart.
 
 Times measured in the player's browser or process can be manipulated. When a
 ranking depends on them, measure on your server as well.
+
+### Show a running clock
+
+`game.getTurnElapsedMs()` returns the time spent in the current turn so far.
+Add it to the player's measured time to show a clock that runs between moves:
+the sum is the time the move will record. Reading it publishes nothing, so
+poll it from your own timer instead of a subscription.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'pvp', undo: false, pause: false, timing: true });
+
+function showClock() {
+  const { timing, currentPlayer } = game.getSnapshot();
+  const shownMs = timing.playerTimeMs[currentPlayer] + game.getTurnElapsedMs();
+  console.log(`${currentPlayer}: ${(shownMs / 1000).toFixed(1)} s`);
+}
+
+const timer = setInterval(showClock, 100);
+game.on('finished', () => clearInterval(timer));
+await game.start();
+// When the player leaves before the end: clearInterval(timer); game.dispose();
+```
+
+| Phase | `getTurnElapsedMs()` |
+| --- | --- |
+| `human-turn` | Time since the previous move, or since the game started |
+| `ai-thinking` | Time since the AI's calculation started; `0` until it starts |
+| `idle`, `ai-ready`, `paused`, `finished`, `error`, `disposed` | `0`; in AI vs AI this includes `moveDelayMs` pauses, which the AI's time leaves out |
+
+Without the timing option it returns `null`. After `restart()` it counts the
+new game's first turn.
 
 ## Store or send a summary
 

@@ -114,6 +114,11 @@ export abstract class BaseSession {
     return this.snapshot.movesCount;
   }
 
+  /** Time spent in the current turn so far; null without the timing option. */
+  getTurnElapsedMs(): number | null {
+    return this._clock.turnElapsed(this.snapshot.phase);
+  }
+
   readonly getSnapshot = (): SessionSnapshot => this._store.getSnapshot();
   readonly subscribe = (callback: () => void): (() => void) =>
     this._disposed ? () => {} : this._store.subscribe(callback);
@@ -388,6 +393,7 @@ export abstract class BaseSession {
   ): Promise<SelectedMove | ActionAborted | ActionError> {
     const signal = operation.beginRequest();
     const startedAt = this._clock.now();
+    this._clock.beginAIRequest(signal, startedAt);
     try {
       const selected = await operation.waitFor(strategy.calculateMove(this._game.board, {
         aiSymbol, opponentSymbol, gameStatus: this._game.gameStatus,
@@ -395,14 +401,17 @@ export abstract class BaseSession {
       const calculationMs = this._clock.now() - startedAt;
       operation.finishRequest(signal);
       if (!this._isCurrent(operation) || selected.status === "aborted") {
+        this._clock.endAIRequest(signal);
         return { status: "aborted" };
       }
       if (!this._game.isLegalMove(selected.value)) {
         throw new MoveStrategyError("illegal_move", "Strategy returned an illegal index: " + selected.value);
       }
+      // The clock keeps timing the turn until the caller records this move.
       return { ...selected, calculationMs };
     } catch (error) {
       operation.finishRequest(signal);
+      this._clock.endAIRequest(signal);
       if (!this._isCurrent(operation)) return { status: "aborted" };
       return this._failAI(operation, error);
     }

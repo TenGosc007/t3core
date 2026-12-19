@@ -17,6 +17,7 @@ class SessionFacade<Session extends BaseSession> {
   get mode() { return this._session.snapshot.mode; }
 
   readonly getSnapshot = () => this._session.getSnapshot();
+  readonly getTurnElapsedMs = () => this._session.getTurnElapsedMs();
   readonly subscribe = (callback: () => void): (() => void) => this._session.subscribe(callback);
 
   on<K extends GameSessionEventType>(event: K, handler: (payload: GameSessionEventPayload<K>) => void): this {
