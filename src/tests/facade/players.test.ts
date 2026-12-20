@@ -53,7 +53,7 @@ test("custom difficulties report every parameter, with defaults filled in", () =
   game.dispose();
 });
 
-test("random has no difficulty, and providers from aiProviders are reported as external", () => {
+test("random has no difficulty, and providers from aiProviders are reported as external with their ID", () => {
   const game = new TicTacToe({
     mode: "aivsai",
     aiProviders: [firstLegal],
@@ -61,9 +61,26 @@ test("random has no difficulty, and providers from aiProviders are reported as e
   });
   expect(game.snapshot.players).toEqual({
     O: { engine: "random", difficulty: null, custom: null, seed: 1 },
-    X: { engine: "external", difficulty: null, custom: null, seed: null },
+    X: { engine: "external", difficulty: null, custom: null, seed: null, provider: "first" },
   });
   game.dispose();
+});
+
+test("each external seat has its own frozen description that lasts for the whole game", async () => {
+  const game = new TicTacToe({
+    mode: "aivsai",
+    aiProviders: [firstLegal],
+    aiPlayers: [{ engine: "first" }, { engine: "first" }],
+  });
+  const { players } = game.snapshot;
+  expect(players.O).toEqual(players.X);
+  expect(players.O).not.toBe(players.X);
+  expect(Object.isFrozen(players.O) && Object.isFrozen(players.X)).toBe(true);
+  await game.run();
+  await game.restart();
+  expect(game.snapshot.players).toBe(players);
+  game.dispose();
+  expect(game.snapshot.players).toBe(players);
 });
 
 test("every built-in engine can be described on every variant", () => {

@@ -152,6 +152,9 @@ async function verifyConsumer() {
       observedSignal === undefined || observedSignal.aborted) {
     throw new Error("Typed custom provider or rule input does not work");
   }
+  const customSeat = custom.snapshot.players.O;
+  const providerId: string | undefined = customSeat?.engine === "external" ? customSeat.provider : undefined;
+  if (providerId !== "choice") throw new Error("An external player must name its provider");
   custom.dispose();
   custom.dispose();
   if (providerDisposals !== 1) throw new Error("Provider resources must be disposed once");

@@ -6,7 +6,7 @@ import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
-import { BUILTIN_ENGINE, EXTERNAL_PLAYER } from "@/ai/providers/players";
+import { BUILTIN_ENGINE, externalPlayer } from "@/ai/providers/players";
 import { SESSION_MODES } from "@/sessions/constants";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
@@ -164,7 +164,7 @@ export class ProviderCatalog {
     }
     return {
       create: () => provider.create(normalized),
-      summary: provider.describe === null ? EXTERNAL_PLAYER : provider.describe(normalized),
+      summary: provider.describe === null ? externalPlayer(provider.id) : provider.describe(normalized),
     };
   }
 

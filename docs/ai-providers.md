@@ -83,6 +83,10 @@ console.log(result);
 game.dispose();
 ```
 
+Snapshots and summaries describe a player of your engine as `external`, with
+the engine ID in `provider` and without its options; see
+[AI players](summarize-a-game.md#ai-players).
+
 Keep the literal engine ID in the provider's generic type so TypeScript can
 infer the corresponding options. For separately annotated configurations use
 `AIConfig<readonly [typeof choice]>` or `TicTacToeOptions<readonly [typeof choice]>`.

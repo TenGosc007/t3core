@@ -1,4 +1,4 @@
-/** Built-in engine IDs, the external engine marker and the description of an AI player. */
+/** Built-in engine IDs, the description of external engines and of an AI player. */
 import type { AIDifficulty } from "@/ai/difficulty";
 
 /**
@@ -21,8 +21,8 @@ const EXTERNAL_ENGINE = "external";
 
 /**
  * Configuration of a built-in AI player after defaults are applied, or
- * `engine: "external"` for an engine registered through aiProviders, whose
- * options are not exposed. Plain data: numbers, strings and null.
+ * `engine: "external"` for an engine registered through aiProviders, with its
+ * registration ID and without its options. Plain data: numbers, strings and null.
  */
 export type AIPlayerSummary =
   | {
@@ -54,14 +54,28 @@ export type AIPlayerSummary =
     readonly seed: number | null;
   }
   | {
-    /** An engine from aiProviders; its ID and options are not exposed. */
+    /** An engine from aiProviders; its options are not exposed. */
     readonly engine: "external";
     readonly difficulty: null;
     readonly custom: null;
     readonly seed: null;
+    /**
+     * ID of the aiProviders registration. Present in every snapshot this
+     * version creates; missing from snapshots stored by t3core 3.0.
+     */
+    readonly provider?: string;
   };
 
-/** The description of every engine from aiProviders: one frozen object shared by all sessions. */
+/**
+ * An external engine without its provider ID, shared by all sessions created
+ * without the facade, which do not know the registration. The facade
+ * describes each engine with externalPlayer().
+ */
 export const EXTERNAL_PLAYER: AIPlayerSummary = Object.freeze({
   engine: EXTERNAL_ENGINE, difficulty: null, custom: null, seed: null,
 });
+
+/** The description of an engine from aiProviders: a new frozen object naming its registration. */
+export function externalPlayer(provider: string): AIPlayerSummary {
+  return Object.freeze({ ...EXTERNAL_PLAYER, provider });
+}
