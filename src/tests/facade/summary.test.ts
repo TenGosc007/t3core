@@ -105,7 +105,7 @@ test("singleplayer reports the outcome from the human's point of view", async ()
     const game = await playSingle(human, ai);
     expect(summarizeGame(game.snapshot)).toMatchObject({
       mode: "singleplayer", humanSymbol: "O", outcome, winner,
-      players: { O: { ai: null }, X: { ai: { engine: "external" } } },
+      players: { O: { ai: null }, X: { ai: { engine: "external", provider: "script" } } },
     });
     game.dispose();
   }

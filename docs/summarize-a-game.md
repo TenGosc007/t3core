@@ -122,9 +122,13 @@ after its defaults are filled in:
 | `random` | `null` | `null` | The configured seed, or `null` |
 | `external` | `null` | `null` | `null` |
 
-An engine registered through `aiProviders` is reported as `external`; its ID
-and options are not part of the summary. The same descriptions are in
-`snapshot.players` from the moment the game is created.
+An engine registered through `aiProviders` is reported as `external`, with its
+registration ID in `provider`, for example
+`{ engine: 'external', difficulty: null, custom: null, seed: null, provider: 'deep' }`.
+Its options are not part of the summary. The same descriptions are in
+`snapshot.players` from the moment the game is created. `provider` is optional
+in the type because snapshots stored by t3core 3.0 do not have it; every
+snapshot of a newer version does.
 
 A seed reproduces the moves of the first game of an instance only:
 `restart()` continues each engine's random sequence.

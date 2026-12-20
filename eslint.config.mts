@@ -112,7 +112,7 @@ export default defineConfig([
         },
         {
           selector: ":not(TSLiteralType) > Literal[value='external']",
-          message: "Use EXTERNAL_PLAYER from @/ai/providers/players instead of the external engine literal.",
+          message: "Use externalPlayer() or EXTERNAL_PLAYER from @/ai/providers/players instead of the external engine literal.",
         },
       ],
     },

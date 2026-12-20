@@ -25,7 +25,7 @@ import type { AIPlayerSummary, SessionSnapshot, SnapshotFor } from "@/sessions/s
 import { expect, expectTypeOf, test } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
-import { BUILTIN_ENGINE, EXTERNAL_PLAYER } from "@/ai/providers/players";
+import { BUILTIN_ENGINE, EXTERNAL_PLAYER, externalPlayer } from "@/ai/providers/players";
 import { VARIANT, VARIANT_IDS } from "@/game/constants";
 import { TicTacToe } from "@/index";
 
@@ -54,7 +54,11 @@ test("internal enumeration objects name exactly the public variant and built-in 
   expectTypeOf<BuiltinEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
   expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(Object.values(BUILTIN_ENGINE));
   expect(EXTERNAL_PLAYER).toEqual({ engine: "external", difficulty: null, custom: null, seed: null });
-  for (const value of [VARIANT, BUILTIN_ENGINE, EXTERNAL_PLAYER]) expect(Object.isFrozen(value)).toBe(true);
+  const described = externalPlayer("deep");
+  expect(described).toEqual({ engine: "external", difficulty: null, custom: null, seed: null, provider: "deep" });
+  expect(externalPlayer("deep")).not.toBe(described);
+  for (const value of [VARIANT, BUILTIN_ENGINE, EXTERNAL_PLAYER, described]) expect(Object.isFrozen(value)).toBe(true);
+  expectTypeOf<Extract<AIPlayerSummary, { engine: "external" }>["provider"]>().toEqualTypeOf<string | undefined>();
 });
 
 test("snapshot narrowing connects phase, result, error and input availability", () => {
