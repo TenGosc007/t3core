@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/TenGosc007/t3core/compare/v3.0.0...v3.1.0) (2026-12-20)
+
+### Features
+
+* **ai:** name the provider of external AI players in snapshots and summaries ([#79](https://github.com/TenGosc007/t3core/issues/79)) ([8edbb08](https://github.com/TenGosc007/t3core/commit/8edbb08db192a26b71c738bbe6edb0f1791be51f))
+* **sessions:** expose the elapsed time of the current turn ([#78](https://github.com/TenGosc007/t3core/issues/78)) ([3345074](https://github.com/TenGosc007/t3core/commit/334507427eb79fbe9b3af47ce211fbfe0190e6f9))
+
 ## [3.0.0](https://github.com/TenGosc007/t3core/compare/v2.0.1...v3.0.0) (2026-12-14)
 
 ### ⚠ BREAKING CHANGES
