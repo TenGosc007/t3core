@@ -25,7 +25,8 @@ and would force consumers to import a value where a string works.
 | Refusal reasons | `RejectionReason` | `REJECTION_REASONS` | — | `isRejectionReason` |
 | AI error codes | `EngineErrorCode` | `ENGINE_ERROR_CODES` | — | `isEngineErrorCode` |
 | Difficulties | `AIDifficulty` | `AI_DIFFICULTIES` | `AIDifficulty`, `CUSTOM_DIFFICULTY` | `isAIDifficulty` |
-| Built-in engines | `BuiltinEngineId` (internal) | `BUILTIN_PROVIDERS` | `BUILTIN_ENGINE`; `externalPlayer(provider)` describes engines from `aiProviders`, `EXTERNAL_PLAYER` the same without a provider ID | — |
+| Built-in engines | `AIEngineId` | `AI_ENGINE_IDS`, in the order of `BUILTIN_PROVIDERS` | `BUILTIN_ENGINE`; `externalPlayer(provider)` describes engines from `aiProviders`, `EXTERNAL_PLAYER` the same without a provider ID | `isAIEngineId` |
+| Rust engines (`t3core/rust`) | `RustEngineId` | `RUST_ENGINE_IDS`, in the order of `rustEngines` | `RUST_ENGINE` (internal) | `isRustEngineId` |
 | Game statuses | `GameStatus["status"]` | — | `PlayerMoveStatus`, `BackToMoveStatus` (internal results) | — |
 
 ## When a literal is fine and when it is not

@@ -14,8 +14,9 @@ assert(running >= Number(minimum[1]), `Node.js ${process.version} is below engin
 
 // The package resolves itself by name through its exports map.
 const builds = { commonjs: require("t3core"), module: await import("t3core") };
+const rustBuilds = { commonjs: require("t3core/rust"), module: await import("t3core/rust") };
 
-async function verify(format, core, other) {
+async function verify(format, core, other, { rustEngines }) {
   const pvp = new core.TicTacToe({ mode: "pvp" });
   let notifications = 0;
   const unsubscribe = pvp.subscribe(() => { notifications++; });
@@ -36,6 +37,16 @@ async function verify(format, core, other) {
   assert.equal(run.value.status, "draw");
   ai.dispose();
 
+  // The WebAssembly module loads and plays without losing.
+  const rust = new core.TicTacToe({
+    mode: "aivsai", aiProviders: rustEngines,
+    aiPlayers: [{ engine: "alphabeta-rust", difficulty: "expert" }, { difficulty: "expert" }],
+  });
+  const rustRun = await rust.run();
+  assert.equal(rustRun.status, "success");
+  assert.equal(rustRun.value.status, "draw");
+  rust.dispose();
+
   // A provider error created by the other build keeps its code.
   const failing = new core.TicTacToe({
     mode: "singleplayer", humanSymbol: "X", ai: { engine: "failing" },
@@ -55,5 +66,5 @@ async function verify(format, core, other) {
   console.log(`Package OK on Node.js ${process.version}: ${format}`);
 }
 
-await verify("commonjs", builds.commonjs, builds.module);
-await verify("module", builds.module, builds.commonjs);
+await verify("commonjs", builds.commonjs, builds.module, rustBuilds.commonjs);
+await verify("module", builds.module, builds.commonjs, rustBuilds.module);

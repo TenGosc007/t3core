@@ -1,0 +1,94 @@
+# Use the Rust engine
+
+`t3core/rust` is a second entry of the package with AI engines written in Rust
+and compiled to WebAssembly. They are separate from the engines in `t3core`, so
+an application that doesn't import this entry downloads no WebAssembly. The
+entry is experimental: engines, variants and levels can still change in a
+minor release.
+
+| Engine | Same algorithm as | Variants | Options |
+| --- | --- | --- | --- |
+| `alphabeta-rust` | `alphabeta` | `classic-3x3` | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md) |
+
+On `classic-3x3`, `alphabeta-rust` plays the same moves as `alphabeta` from the
+same difficulty and seed.
+
+## Play against it
+
+Register the engines with `aiProviders`, then select one by its ID:
+
+```js
+import { TicTacToe } from 't3core';
+import { rustEngines } from 't3core/rust';
+
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  aiProviders: rustEngines,
+  ai: { engine: 'alphabeta-rust', difficulty: 'expert' },
+});
+```
+
+`rustEngines` lists every Rust engine; `rustAlphaBeta` is the single provider.
+The WebAssembly module loads during the first AI calculation and is shared by
+all games on the page. `dispose()` a game as usual; there is nothing else to
+release.
+
+## Let the player choose TypeScript or Rust
+
+Pass the same `aiProviders` to `getCapabilities()`. Engines that share an
+`algorithm` are versions of the same search, and `implementation` names their
+language:
+
+```js
+import { TicTacToe } from 't3core';
+import { rustEngines } from 't3core/rust';
+
+const { aiEngines } = TicTacToe.getCapabilities({ variant: 'classic-3x3', aiProviders: rustEngines });
+for (const { id, algorithm, implementation } of aiEngines) {
+  console.log(id, algorithm, implementation);
+}
+// alphabeta alphabeta typescript
+// mcts mcts typescript
+// random random typescript
+// alphabeta-rust alphabeta rust
+```
+
+A variant that a Rust engine doesn't support yet doesn't list it, so a screen
+built from capabilities offers it only where it works.
+
+`RUST_ENGINE_IDS` lists the IDs, and `isRustEngineId(value)` checks a saved or
+typed one. `AI_ENGINE_IDS` and `isAIEngineId()` from `t3core` cover only the
+built-in engines. Build the configuration separately for each guard, so
+TypeScript accepts it without a cast:
+
+```js
+import { TicTacToe, isAIEngineId } from 't3core';
+import { isRustEngineId, rustEngines } from 't3core/rust';
+
+const { engine } = saved; // A player's choice from settings.
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  aiProviders: rustEngines,
+  ai: isRustEngineId(engine) ? { engine } : { engine: isAIEngineId(engine) ? engine : 'alphabeta' },
+});
+```
+
+## Content Security Policy
+
+A page with a `script-src` policy must allow WebAssembly with
+`'wasm-unsafe-eval'`. Otherwise the first AI move ends with the error code
+`ai_initialization_failed`; `restart()` tries again. To keep the game playable,
+create a new one with the built-in `alphabeta`.
+
+## Gotchas
+
+- Snapshots and summaries describe a Rust player as `external` with its ID in
+  `provider`, and don't include its difficulty. Keep the selected options
+  yourself if a result screen needs them.
+- The search is synchronous, like the one of `alphabeta`: WebAssembly doesn't
+  move it off the main thread.
+
+## Next steps
+
+- [Build a setup screen](build-a-setup-screen.md): modes, variants and options from capabilities.
+- [AI providers](ai-providers.md): write your own engine.

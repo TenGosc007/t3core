@@ -6,3 +6,6 @@ package-lock.json
 coverage
 .DS_Store
 plans/
+# Rust build output; see scripts/build-rust.mjs
+rust/target
+src/ai/engines/rust/generated

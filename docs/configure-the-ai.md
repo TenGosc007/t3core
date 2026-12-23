@@ -12,7 +12,10 @@ alpha-beta at `normal` difficulty.
 | `mcts` | `{ engine: 'mcts', difficulty?, custom?, seed? }` | Presets or `custom`; see [Monte Carlo tree search](#monte-carlo-tree-search) |
 | `random` | `{ engine: 'random', seed? }` | None: picks uniformly among legal moves |
 
-To plug in your own engine, see [AI providers](ai-providers.md).
+`AI_ENGINE_IDS` lists these IDs, and `isAIEngineId(value)` checks a saved or
+typed one. An engine written in Rust is available from `t3core/rust`; see
+[Use the Rust engine](rust-engines.md). To plug in your own engine, see
+[AI providers](ai-providers.md).
 
 ## Difficulty presets
 

@@ -1,9 +1,10 @@
 import core = require("t3core");
+import rust = require("t3core/rust");
 
 async function verifyRequire() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
-      "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
       "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
     throw new Error("Unexpected CommonJS public exports");
   }
@@ -32,6 +33,11 @@ async function verifyRequire() {
     throw new Error("CommonJS game summary does not work");
   }
   demo.dispose();
+  const rustGame = new core.TicTacToe({
+    mode: "aivsai", aiProviders: rust.rustEngines, aiPlayers: [{ engine: "alphabeta-rust" }, { engine: "alphabeta-rust" }],
+  });
+  if ((await rustGame.run()).status !== "success") throw new Error("The Rust engine does not play from CommonJS");
+  rustGame.dispose();
   const timeout = new core.AIProviderError("ai_timeout", "Search budget exhausted");
   if (timeout.code !== "ai_timeout") throw new Error("Provider errors are unavailable");
   // A provider error from the CommonJS build keeps its code in an ES module build session.

@@ -1,4 +1,4 @@
-import type { BuiltinEngineId } from "@/ai/providers/players";
+import type { AIEngineId } from "@/ai/providers/players";
 import type { AIConfig, HumanOptions, TicTacToeOptions } from "@/facade/options";
 import type {
   AivsAiInstance,
@@ -25,7 +25,7 @@ import type { AIPlayerSummary, SessionSnapshot, SnapshotFor } from "@/sessions/s
 import { expect, expectTypeOf, test } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
-import { BUILTIN_ENGINE, EXTERNAL_PLAYER, externalPlayer } from "@/ai/providers/players";
+import { AI_ENGINE_IDS, BUILTIN_ENGINE, EXTERNAL_PLAYER, externalPlayer } from "@/ai/providers/players";
 import { VARIANT, VARIANT_IDS } from "@/game/constants";
 import { TicTacToe } from "@/index";
 
@@ -50,9 +50,10 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
 test("internal enumeration objects name exactly the public variant and built-in engine IDs", () => {
   expectTypeOf<(typeof VARIANT)[keyof typeof VARIANT]>().toEqualTypeOf<VariantId>();
   expect(Object.values(VARIANT)).toEqual(VARIANT_IDS);
-  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<Exclude<AIPlayerSummary["engine"], "external">>();
-  expectTypeOf<BuiltinEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
-  expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(Object.values(BUILTIN_ENGINE));
+  expectTypeOf<AIEngineId>().toEqualTypeOf<Exclude<AIPlayerSummary["engine"], "external">>();
+  expectTypeOf<AIEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
+  expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(AI_ENGINE_IDS);
+  expect(Object.values(BUILTIN_ENGINE)).toEqual(AI_ENGINE_IDS);
   expect(EXTERNAL_PLAYER).toEqual({ engine: "external", difficulty: null, custom: null, seed: null });
   const described = externalPlayer("deep");
   expect(described).toEqual({ engine: "external", difficulty: null, custom: null, seed: null, provider: "deep" });

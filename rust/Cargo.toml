@@ -1,0 +1,22 @@
+[workspace]
+members = ["engine", "bindgen"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "ISC"
+publish = false
+version = "0.0.0"
+
+# Both crates must use the same wasm-bindgen version: the tool reads data that
+# the macro writes into the module.
+[workspace.dependencies]
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-cli-support = "=0.2.130"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

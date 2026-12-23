@@ -1,6 +1,7 @@
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { MCTSCustomOptions } from "@/ai/engines/mcts/config";
+import type { AIEngineId } from "@/ai/providers/players";
 import type { AIProvider, ProviderConfig } from "@/ai/providers/types";
 import type { PlayerSymbol, VariantId } from "@/game/contracts";
 
@@ -68,6 +69,29 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     /** Random selection does not accept a difficulty. */
     readonly difficulty?: never;
     /** Random selection has no custom difficulty. */
+    readonly custom?: never;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number
+  }
+  | {
+    /**
+     * A built-in engine chosen at runtime, for example with isAIEngineId(). It
+     * plays at its default difficulty, because random has none to choose.
+     */
+    readonly engine: AIEngineId;
+    /** Narrow the engine to alphabeta or mcts to choose a difficulty. */
+    readonly difficulty?: never;
+    /** Narrow the engine to alphabeta or mcts to choose custom parameters. */
+    readonly custom?: never;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number
+  }
+  | {
+    /** A built-in engine with presets, chosen at runtime. */
+    readonly engine: Exclude<AIEngineId, "random">;
+    /** Preset, easiest to strongest: easy, normal (default), hard, expert. */
+    readonly difficulty?: AIDifficulty;
+    /** Parameters depend on the engine: narrow it to one ID to choose them. */
     readonly custom?: never;
     /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
     readonly seed?: number

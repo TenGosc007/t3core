@@ -9,9 +9,10 @@ import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
 import { VARIANT } from "@/game/constants";
 
-import { alphaBeta, MOVE_ORDER_3X3 } from "./alphaBeta";
+import { alphaBeta } from "./alphaBeta";
 import { ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG } from "./config";
 import { chooseHeuristicMove } from "./heuristicSearch";
+import { MOVE_ORDER_3X3 } from "./moveOrder";
 
 function isHeuristicVariant(id: string | undefined): id is HeuristicVariantId {
   return id !== undefined && Object.prototype.hasOwnProperty.call(HEURISTIC_CONFIG, id);

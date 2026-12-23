@@ -98,6 +98,15 @@ jobs:
         if: steps.check.outputs.published != 'true'
         run: yarn install --frozen-lockfile
 
+      # rustup, part of the runner image, installs the toolchain pinned in rust/.
+      - name: Build the Rust engines
+        if: steps.check.outputs.published != 'true'
+        run: yarn build:rust
+
+      - name: Rust format, lint and tests
+        if: steps.check.outputs.published != 'true'
+        run: yarn test:rust
+
       - name: Lint
         if: steps.check.outputs.published != 'true'
         run: yarn lint

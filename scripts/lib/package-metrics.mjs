@@ -65,7 +65,7 @@ export async function measurePackageSize({ archive, consumerDirectory }) {
     { id: "unpacked", label: "Installed package files", value: directorySize(installedRoot), unit: "bytes" },
   ];
 
-  for (const filename of ["index.mjs", "index.js"]) {
+  for (const filename of ["index.mjs", "index.js", "rust.mjs"]) {
     const file = readFileSync(path.join(installedRoot, "dist", filename));
     const { gzip, brotli } = compressed(file);
     metrics.push(
@@ -84,11 +84,13 @@ export async function measurePackageSize({ archive, consumerDirectory }) {
   // What an application pays: the facade, and one small helper that shows
   // whether bundlers can drop the rest of the library.
   const imports = [
-    { id: "bundle:TicTacToe", name: "TicTacToe" },
-    { id: "bundle:isVariantId", name: "isVariantId" },
+    { id: "bundle:TicTacToe", name: "TicTacToe", from: "t3core" },
+    { id: "bundle:isVariantId", name: "isVariantId", from: "t3core" },
+    // The Rust engines alone, with their WebAssembly inlined as base64.
+    { id: "bundle:rustEngines", name: "rustEngines", from: "t3core/rust" },
   ];
-  for (const { id, name } of imports) {
-    const code = await bundle(consumerDirectory, `export { ${name} } from "t3core";`);
+  for (const { id, name, from } of imports) {
+    const code = await bundle(consumerDirectory, `export { ${name} } from "${from}";`);
     const { gzip, brotli } = compressed(code);
     const label = `Bundle of \`import { ${name} }\``;
     metrics.push(

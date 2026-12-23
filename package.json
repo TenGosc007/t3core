@@ -3,7 +3,8 @@
   "version": "3.1.0",
   "description": "Framework-independent TypeScript engine for Tic Tac Toe and n-in-a-row boards up to Gomoku 15x15, with PvP, human vs AI and AI vs AI modes",
   "scripts": {
-    "build": "rm -rf dist && tsup && node scripts/postbuild.mjs",
+    "build": "rm -rf dist && yarn build:rust && tsup && node scripts/postbuild.mjs",
+    "build:rust": "node scripts/build-rust.mjs",
     "build:watch": "tsup --watch",
     "prepack": "yarn build",
     "package:check": "node scripts/check-package.mjs",
@@ -15,6 +16,7 @@
     "docs:check": "node scripts/check-docs.mjs",
     "test": "vitest",
     "test:lib": "vitest --project lib",
+    "test:rust": "cd rust && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "test:coverage": "vitest --coverage --run",
     "lint": "eslint src scripts benchmarks \"*.{js,mjs,cjs,ts,mts,cts}\"",
     "commitlint": "commitlint",
@@ -24,7 +26,7 @@
     "fallow": "fallow health --coverage coverage/coverage-final.json",
     "fallow:dead-code": "fallow dead-code --production",
     "release": "release-it",
-    "release:check": "yarn lint && yarn docs:check && yarn ts:check && yarn test:coverage && yarn fallow && yarn fallow:dead-code && yarn package:check && yarn size:check",
+    "release:check": "yarn build:rust && yarn test:rust && yarn lint && yarn docs:check && yarn ts:check && yarn test:coverage && yarn fallow && yarn fallow:dead-code && yarn package:check && yarn size:check",
     "release:preview": "release-it --dry-run"
   },
   "keywords": [
@@ -68,6 +70,17 @@
         "default": "./dist/index.js"
       },
       "default": "./dist/index.mjs"
+    },
+    "./rust": {
+      "import": {
+        "types": "./dist/rust.d.mts",
+        "default": "./dist/rust.mjs"
+      },
+      "require": {
+        "types": "./dist/rust.d.ts",
+        "default": "./dist/rust.js"
+      },
+      "default": "./dist/rust.mjs"
     },
     "./package.json": "./package.json"
   },

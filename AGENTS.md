@@ -8,6 +8,11 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
 
 - Use the Node version in `.nvmrc` and Yarn from `packageManager`. Keep the
   Yarn Classic lockfile; use `yarn install --frozen-lockfile` for setup.
+- Run `yarn build:rust` after a checkout and after every change in `rust/`; it
+  generates files that type checks, tests and the build import. Keep
+  `rust/engine/src/lib.rs` to value conversion and the search in plain Rust
+  modules. An engine that claims the moves of a TypeScript engine needs a
+  test that compares them.
 - Run `yarn hooks:install` for local Git checks. Use Conventional Commit
   messages and PR titles; see [the commit guide](CONTRIBUTING.md#local-git-checks-and-commit-messages).
   Pre-commit lints staged paths; full checks remain required in CI.
@@ -24,7 +29,7 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
 - Keep rules and state in `game`/`strategies`, move selection in `ai`,
   lifecycle and cancellation in `sessions`, and mode construction in `facade`.
   Keep UI dependencies outside the runtime library.
-- Treat `src/index.ts` as the public API boundary. Internal barrels and
+- Treat `src/index.ts` and `src/rust.ts` as the public API boundary. Internal barrels and
   source paths are not consumer imports. Edit sources, not generated `dist`.
 - Preserve snapshot reference stability, frozen board arrays, notification
   ordering, and subscription cleanup. Check session generations after
@@ -45,6 +50,7 @@ and [CONTRIBUTING.md](CONTRIBUTING.md) for setup and verification.
 
 ## Verification
 
+For changes in `rust/`, run `yarn test:rust` and `yarn build:rust` first.
 For code changes, run `yarn lint`, `yarn ts:check`, and the relevant tests
 (`yarn test:lib --run` for the library, `yarn test --run` for the full suite
 including tooling). Follow [What to test and where](CONTRIBUTING.md#what-to-test-and-where)

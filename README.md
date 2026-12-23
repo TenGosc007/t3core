@@ -19,6 +19,8 @@ a game, publishes its state and runs human and AI turns.
 - **AI engines**: alpha-beta search and Monte Carlo tree search (plain and
   hybrid MCTS), each with `easy`, `normal`, `hard` and `expert` presets or
   custom parameters, a random engine, and your own providers.
+- **Rust engine** (experimental): alpha-beta compiled to WebAssembly from the
+  separate `t3core/rust` entry, so players can choose it on the 3×3 board.
 - **Setup discovery**: frozen lists, type guards and capability queries for
   building a pre-game screen without casts.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`
@@ -37,6 +39,7 @@ a game, publishes its state and runs human and AI turns.
 - [Getting started](https://github.com/TenGosc007/t3core/blob/main/docs/getting-started.md): install, create a game, render it and play.
 - [Play in each mode](https://github.com/TenGosc007/t3core/blob/main/docs/game-modes.md): PvP, human vs AI and AI vs AI.
 - [Configure the AI](https://github.com/TenGosc007/t3core/blob/main/docs/configure-the-ai.md): difficulty presets, custom search and seeds.
+- [Use the Rust engine](https://github.com/TenGosc007/t3core/blob/main/docs/rust-engines.md): the WebAssembly engine of `t3core/rust`.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
 - [Summarize a game](https://github.com/TenGosc007/t3core/blob/main/docs/summarize-a-game.md): result summaries, undo/pause/timing options and move times.
 - [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.

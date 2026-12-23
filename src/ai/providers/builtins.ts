@@ -1,12 +1,9 @@
-import type { AIPlayerSummary, BuiltinEngineId } from "./players";
-import type { AIProvider, AIStrategy } from "./types";
-import type { AIDifficulty } from "@/ai/difficulty";
+import type { AIPlayerSummary, AIEngineId } from "./players";
+import type { AIProvider } from "./types";
 import type { AlphaBetaStrategyOptions } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
-import type { AlphaBetaCustomSettings } from "@/ai/engines/alphabeta/config";
 import type { MCTSCustomSettings } from "@/ai/engines/mcts/config";
-import type { MoveStrategy } from "@/ai/types";
 
-import { AI_DIFFICULTIES, CUSTOM_DIFFICULTY, isAIDifficulty } from "@/ai/difficulty";
+import { AI_DIFFICULTIES, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { ALPHA_BETA_CUSTOM_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
 import { mctsCustomParameters } from "@/ai/engines/mcts/config";
@@ -14,6 +11,7 @@ import { MCTSStrategy, type MCTSStrategyOptions } from "@/ai/engines/mcts/MCTSSt
 import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
 import { VARIANT, VARIANT_IDS } from "@/game/constants";
 
+import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateCommon, validateLeveled } from "./engineOptions";
 import { BUILTIN_ENGINE } from "./players";
 
 /**
@@ -21,7 +19,7 @@ import { BUILTIN_ENGINE } from "./players";
  * describes a player from its validated options, so snapshots and game
  * summaries can report the resolved difficulty, custom parameters and seed.
  */
-export type BuiltinProvider<Id extends BuiltinEngineId = BuiltinEngineId, Options extends object = object> =
+export type BuiltinProvider<Id extends AIEngineId = AIEngineId, Options extends object = object> =
   AIProvider<Id, Options> & {
     /** Describes a player from the options that validateOptions() returned. */
     describe(options: Options): AIPlayerSummary;
@@ -36,52 +34,8 @@ export type BuiltinProvider<Id extends BuiltinEngineId = BuiltinEngineId, Option
 const ALPHA_BETA_VERSION = "2.1.0";
 const RANDOM_VERSION = "1.0.0";
 const MCTS_VERSION = "1.0.0";
-const DEFAULT_DIFFICULTY: AIDifficulty = "normal";
-
-/** Normalized options of an engine with presets and a custom difficulty. */
-type LeveledOptions<Custom> =
-  | { readonly difficulty: AIDifficulty; readonly seed?: number }
-  | { readonly difficulty: typeof CUSTOM_DIFFICULTY; readonly custom: Custom; readonly seed?: number };
-
-/** Check the options object, its keys and the seed that every built-in engine accepts. */
-function validateCommon(options: unknown, keys: readonly string[]): { options: object; seed?: number } {
-  if (typeof options !== "object" || options === null || Array.isArray(options)) {
-    throw new TypeError("AI options must be an object.");
-  }
-  for (const key of Object.keys(options)) {
-    if (!keys.includes(key)) throw new TypeError("Unsupported AI option: " + key);
-  }
-  const seed = "seed" in options ? options.seed : undefined;
-  if (seed !== undefined && (typeof seed !== "number" || !Number.isFinite(seed))) {
-    throw new TypeError("AI seed must be a finite number.");
-  }
-  return { options, seed };
-}
-
-/**
- * Validates the options of an engine with presets: the seed, a preset with the
- * default filled in, or the custom difficulty with its parameters read by `readCustom`.
- */
-function validateLeveled<Custom>(input: unknown, readCustom: (value: unknown) => Custom): LeveledOptions<Custom> {
-  const { options, seed } = validateCommon(input, ["seed", "difficulty", "custom"]);
-  const difficulty = "difficulty" in options ? options.difficulty : undefined;
-  const custom = "custom" in options ? options.custom : undefined;
-  if (difficulty === CUSTOM_DIFFICULTY) return { seed, difficulty, custom: readCustom(custom) };
-  if (custom !== undefined) throw new TypeError("AI option custom requires difficulty: custom.");
-  if (difficulty !== undefined && !isAIDifficulty(difficulty)) {
-    throw new TypeError("Unsupported AI difficulty: " + String(difficulty));
-  }
-  return { seed, difficulty: difficulty ?? DEFAULT_DIFFICULTY };
-}
-
-/** The catalog has already filled defaults and checked ranges; keep only the known numbers. */
-function readAlphaBetaCustom(value: unknown): AlphaBetaCustomSettings {
-  if (typeof value !== "object" || value === null || !("maxDepth" in value) || !("mistakeRate" in value) ||
-      typeof value.maxDepth !== "number" || typeof value.mistakeRate !== "number") {
-    throw new TypeError("The custom AI difficulty needs maxDepth and mistakeRate.");
-  }
-  return Object.freeze({ maxDepth: value.maxDepth, mistakeRate: value.mistakeRate });
-}
+/** Language of every built-in engine. */
+const IMPLEMENTATION = "typescript";
 
 /** The catalog has already filled defaults and checked ranges; keep only the known numbers. */
 function readMCTSCustom(value: unknown): MCTSCustomSettings {
@@ -96,22 +50,14 @@ function validateRandom(input: unknown): { seed?: number } {
   return { seed: validateCommon(input, ["seed"]).seed };
 }
 
-function adapt(strategy: MoveStrategy): AIStrategy {
-  return {
-    async calculateMove(input, { signal }) {
-      if (signal.aborted) throw new Error("AI request aborted.");
-      return strategy.calculateMove(input.board, input, { signal });
-    },
-    dispose() {},
-  };
-}
-
 /** Every built-in engine supports every implemented variant. */
 const supportedVariants: readonly string[] = VARIANT_IDS;
 
 const alphaBetaProvider: BuiltinProvider<typeof BUILTIN_ENGINE.ALPHA_BETA, AlphaBetaStrategyOptions> =
   Object.freeze({
     id: BUILTIN_ENGINE.ALPHA_BETA,
+    algorithm: BUILTIN_ENGINE.ALPHA_BETA,
+    implementation: IMPLEMENTATION,
     version: ALPHA_BETA_VERSION,
     supportedVariants,
     difficulties: AI_DIFFICULTIES,
@@ -124,7 +70,7 @@ const alphaBetaProvider: BuiltinProvider<typeof BUILTIN_ENGINE.ALPHA_BETA, Alpha
       [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15),
     }),
     validateOptions: (input: unknown) => validateLeveled(input, readAlphaBetaCustom),
-    create: (options: AlphaBetaStrategyOptions) => adapt(new AlphaBetaStrategy(options)),
+    create: (options: AlphaBetaStrategyOptions) => adaptStrategy(new AlphaBetaStrategy(options)),
     describe: (options: AlphaBetaStrategyOptions) => Object.freeze({
       engine: BUILTIN_ENGINE.ALPHA_BETA,
       difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
@@ -135,6 +81,8 @@ const alphaBetaProvider: BuiltinProvider<typeof BUILTIN_ENGINE.ALPHA_BETA, Alpha
 
 const mctsProvider: BuiltinProvider<typeof BUILTIN_ENGINE.MCTS, MCTSStrategyOptions> = Object.freeze({
   id: BUILTIN_ENGINE.MCTS,
+  algorithm: BUILTIN_ENGINE.MCTS,
+  implementation: IMPLEMENTATION,
   version: MCTS_VERSION,
   supportedVariants,
   difficulties: AI_DIFFICULTIES,
@@ -142,7 +90,7 @@ const mctsProvider: BuiltinProvider<typeof BUILTIN_ENGINE.MCTS, MCTSStrategyOpti
   acceptsSeed: true,
   customParameters: Object.freeze(Object.fromEntries(VARIANT_IDS.map((variant) => [variant, mctsCustomParameters(variant)]))),
   validateOptions: (input: unknown) => validateLeveled(input, readMCTSCustom),
-  create: (options: MCTSStrategyOptions) => adapt(new MCTSStrategy(options)),
+  create: (options: MCTSStrategyOptions) => adaptStrategy(new MCTSStrategy(options)),
   describe: (options: MCTSStrategyOptions) => Object.freeze({
     engine: BUILTIN_ENGINE.MCTS,
     difficulty: options.difficulty ?? DEFAULT_DIFFICULTY,
@@ -153,13 +101,15 @@ const mctsProvider: BuiltinProvider<typeof BUILTIN_ENGINE.MCTS, MCTSStrategyOpti
 
 const randomProvider: BuiltinProvider<typeof BUILTIN_ENGINE.RANDOM, { seed?: number }> = Object.freeze({
   id: BUILTIN_ENGINE.RANDOM,
+  algorithm: BUILTIN_ENGINE.RANDOM,
+  implementation: IMPLEMENTATION,
   version: RANDOM_VERSION,
   supportedVariants,
   difficulties: Object.freeze([]),
   defaultDifficulty: null,
   acceptsSeed: true,
   validateOptions: validateRandom,
-  create: (options: { seed?: number }) => adapt(new RandomStrategy(options)),
+  create: (options: { seed?: number }) => adaptStrategy(new RandomStrategy(options)),
   describe: (options: { seed?: number }) => Object.freeze({
     engine: BUILTIN_ENGINE.RANDOM, difficulty: null, custom: null, seed: options.seed ?? null,
   }),

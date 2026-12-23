@@ -32,11 +32,17 @@ export type SelectableVariant = VariantDescriptor & {
  * Frozen metadata of one engine compatible with the queried variant, with its
  * option metadata resolved for that variant. Contains no factories.
  */
-export type AIEngineCapabilities = Omit<AIEngineMetadata, "supportedVariants" | "acceptsSeed" | "customParameters"> & {
+export type AIEngineCapabilities = Omit<
+  AIEngineMetadata, "supportedVariants" | "acceptsSeed" | "customParameters" | "algorithm" | "implementation"
+> & {
   /** Whether the engine accepts a seed option; false when its provider omits acceptsSeed. */
   readonly acceptsSeed: boolean;
   /** Parameters of the custom difficulty on this variant, or null when the engine has none. */
   readonly customParameters: AICustomParameters | null;
+  /** Search algorithm, shared by engines that implement the same one; null when the provider omits it. */
+  readonly algorithm: string | null;
+  /** Language the engine is written in, typescript for built-in engines; null when the provider omits it. */
+  readonly implementation: string | null;
 };
 
 /** Frozen metadata describing available play modes and compatible AI engines. */

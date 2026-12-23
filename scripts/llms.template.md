@@ -7,7 +7,7 @@
 This index describes t3core {{version}}; every link points to the documentation
 of that version. Rules that apply to all code using the package:
 
-- Import from `t3core`. Source paths and internal modules are not supported imports.
+- Import from `t3core`, and the engines written in Rust from `t3core/rust`. Source paths and internal modules are not supported imports.
 - `new TicTacToe({ mode })` takes `pvp`, `singleplayer` or `aivsai`. Invalid
   configuration throws `TypeError` or `RangeError` at construction.
 - In `pvp` and `singleplayer` games call `start()`, then `playMove(index)`.
