@@ -25,6 +25,18 @@ function checkNames(provider: string, field: string, value: unknown): void {
   if (duplicate !== undefined) throw metadataError(provider, field + " lists " + duplicate + " more than once.");
 }
 
+/** The optional fields that only describe the engine to setup screens. */
+function checkDescriptiveFields(provider: AIProvider, name: string): void {
+  if (provider.acceptsSeed !== undefined && typeof provider.acceptsSeed !== "boolean") {
+    throw metadataError(name, "acceptsSeed must be a boolean when present.");
+  }
+  for (const field of ["algorithm", "implementation"] as const) {
+    if (provider[field] !== undefined && !isNonEmptyString(provider[field])) {
+      throw metadataError(name, field + " must be a nonempty string when present.");
+    }
+  }
+}
+
 /**
  * Checks a provider's identity, compatibility and difficulty metadata, one field at a time.
  * customParameters is checked separately, against the resolved variant.
@@ -52,9 +64,7 @@ export function validateProviderMetadata(provider: AIProvider, position: string)
       !provider.difficulties.includes(provider.defaultDifficulty)) {
     throw metadataError(name, "defaultDifficulty must be one of difficulties.");
   }
-  if (provider.acceptsSeed !== undefined && typeof provider.acceptsSeed !== "boolean") {
-    throw metadataError(name, "acceptsSeed must be a boolean when present.");
-  }
+  checkDescriptiveFields(provider, name);
   if (typeof provider.validateOptions !== "function") throw metadataError(name, "validateOptions must be a function.");
   if (typeof provider.create !== "function") throw metadataError(name, "create must be a function.");
   return name;

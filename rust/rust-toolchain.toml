@@ -1,0 +1,6 @@
+# rustup installs this toolchain the first time cargo runs in this directory.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

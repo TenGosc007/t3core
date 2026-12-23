@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "vitest";
 
 import * as core from "@/index";
+import * as rust from "@/rust";
 
 // Vitest runs from the repository root, next to vitest.config.mts. The source
 // is imported instead of dist because release:check runs before the build.
@@ -18,7 +19,7 @@ function readGuides(): readonly string[] {
 test("every public runtime export is named in at least one guide", () => {
   const guides = readGuides();
   expect(guides.length).toBeGreaterThan(0);
-  const missing = Object.keys(core).filter((name) => {
+  const missing = [...Object.keys(core), ...Object.keys(rust)].filter((name) => {
     const word = new RegExp("\\b" + name + "\\b");
     return !guides.some((guide) => word.test(guide));
   });

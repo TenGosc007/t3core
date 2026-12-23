@@ -32,6 +32,13 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | yarn commitlint:pr
 
+      # rustup, part of the runner image, installs the toolchain pinned in rust/.
+      - name: Build the Rust engines
+        run: yarn build:rust
+
+      - name: Rust format, lint and tests
+        run: yarn test:rust
+
       - name: Lint
         run: yarn lint
 
@@ -83,6 +90,10 @@ jobs:
         uses: ./.github/actions/setup
 
       - run: yarn install --frozen-lockfile
+
+      # rustup, part of the runner image, installs the toolchain pinned in rust/.
+      - name: Build the Rust engines
+        run: yarn build:rust
 
       # Leak checks count objects that survive garbage collection, so they
       # do not depend on the machine and fail the build.

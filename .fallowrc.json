@@ -3,6 +3,7 @@
   "entry": ["scripts/*.test.mjs", "benchmarks/**/*.test.mjs"],
   "ignoreDependencies": ["eslint-import-resolver-typescript"],
   "ignorePatterns": [
+    "src/ai/engines/rust/generated/**",
     "scripts/fixtures/**",
     "**/vitest.config.*",
     "./package.json"

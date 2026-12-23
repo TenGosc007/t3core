@@ -108,13 +108,15 @@ configurations may omit those fields while `create()` keeps the normalized type:
 defaults to the options type. Leave the type-only `~types` member unset.
 Both AI-vs-AI configurations are validated before either factory runs.
 
-Two optional metadata fields let a setup screen render engine options without
+Optional metadata fields let a setup screen render engine options without
 knowing the engine:
 
 | Field | Meaning | Capabilities |
 | --- | --- | --- |
 | `acceptsSeed` | The options accept a finite numeric `seed`. | `acceptsSeed: boolean`; `false` when omitted. |
 | `customParameters` | Numeric parameters of a custom difficulty, keyed by supported variant ID, then by option name. Each `AIParameterSpec` has `type` (`integer` or `number`), inclusive `min` and `max`, and a `default` within them. | `customParameters` for the queried variant, or `null` when the provider has no entry for it. |
+| `algorithm` | Name of the search algorithm, shared by engines that implement the same one. | The name, or `null` when omitted. |
+| `implementation` | Language the engine is written in, such as `typescript` or `rust`. | The language, or `null` when omitted. |
 
 ```ts
 // Spread into a provider such as `choice` above.
@@ -126,7 +128,7 @@ const optionMetadata: Pick<AIProvider, 'acceptsSeed' | 'customParameters'> = {
 };
 ```
 
-Both fields are metadata only: `validateOptions` still validates every option
+These fields are metadata only: `validateOptions` still validates every option
 it accepts. The catalog validates them when a game or query is built, copies
 and freezes them. A malformed entry, or an entry for a variant missing from
 `supportedVariants`, throws `TypeError`.
@@ -195,8 +197,10 @@ with any other code. A synchronous throw from `calculateMove` counts as a
 rejection. The core sets no time limit on a calculation; time budgets belong
 to the provider.
 
-Signals and promises cannot preempt synchronous JavaScript. Actual Worker/WASM
-execution remains future work. `GameRules` contains functions and cannot be
+Signals and promises cannot preempt synchronous JavaScript or WebAssembly. The
+[Rust engine](rust-engines.md) shows a provider that loads a WebAssembly module
+in its first calculation; it runs on the main thread. Worker execution remains
+future work. `GameRules` contains functions and cannot be
 structured-cloned into a Worker; a future provider bridge must transfer plain
 position data and select its matching rules inside the worker. WASM may run
 inside that worker. No worklet is needed for the current built-in engines: their

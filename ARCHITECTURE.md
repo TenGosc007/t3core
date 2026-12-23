@@ -8,11 +8,13 @@ the runtime library has no React dependency.
 ## Public API and internal modules
 
 The public API is the set of values and types re-exported by
-[`src/index.ts`](src/index.ts). Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
+[`src/index.ts`](src/index.ts), and by [`src/rust.ts`](src/rust.ts) for the separate entry
+`t3core/rust`. Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
 `AIProviderError`, the pure [`summarizeGame`](src/sessions/summary.ts) and
 [`replayBoard`](src/game/replayBoard.ts), and frozen enumerations, each with its type guard:
 [session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
-[game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; and the
+[game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; the
+[engine list](src/ai/providers/players.ts) `AI_ENGINE_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
 Every closed set of names follows one pattern instead of a TypeScript `enum`:
@@ -22,7 +24,7 @@ code dispatches on `string`-typed values, a constant object such as
 ESLint reports variant and engine ID literals in runtime code; the
 [`t3core-enumerations`](.agents/skills/t3core-enumerations/SKILL.md) skill
 describes the pattern and how to add a member.
-[`package.json`](package.json) exposes the package root and `t3core/package.json`;
+[`package.json`](package.json) exposes the package root, `t3core/rust` and `t3core/package.json`;
 source paths and internal barrels are not supported package subpaths.
 An `export` inside an implementation file does not by itself make a symbol
 public to npm consumers.
@@ -382,7 +384,8 @@ work into slices of about 12 ms, yields to the event loop between them and
 checks its signal after each yield. The yield is `setImmediate` in Node.js
 and a message port in browsers, because browsers clamp nested `setTimeout(0)`
 calls to 4 ms and throttle timers in background tabs; a timer is the
-fallback. Actual Worker/WASM execution is deferred.
+fallback. The Rust engine also calculates in one synchronous step after its
+module has loaded. Worker execution is deferred.
 
 ## AI strategy contract
 
@@ -485,9 +488,10 @@ The budget is a number of simulations, never time, so a seed reproduces the
 moves on any machine. Each calculation builds a fresh tree; a tree is never
 reused across moves, because strategies survive restart and undo.
 Provider catalogs are local; they never mutate a global registration list.
-A catalog copies each provider's option metadata (`acceptsSeed`, and the
-`customParameters` entry for its own variant) when it is built, so capabilities
-report `acceptsSeed: false` and `customParameters: null` for providers without them.
+A catalog copies each provider's option metadata (`acceptsSeed`, `algorithm`,
+`implementation`, and the `customParameters` entry for its own variant) when it
+is built, so capabilities report `acceptsSeed: false` and `null` for the others
+when a provider omits them.
 The entries of the shipped engines are built once per variant and shared,
 because their metadata is frozen; providers from `aiProviders` are validated
 and copied for every catalog.
@@ -497,9 +501,35 @@ against them before `validateOptions`. Alpha-beta turns the normalized values
 into search settings with random tie-breaks; its presets stay in `ALPHA_BETA_CONFIG`.
 MCTS reads `iterations` and `exploration` and always uses hybrid playouts.
 
+### Rust engines
+
+[`src/rust.ts`](src/rust.ts) is the entry `t3core/rust`. Its engines are
+ordinary `AIProvider` objects that applications register through `aiProviders`,
+so the catalog and sessions do not know about WebAssembly, and the main entry
+does not contain it. The work is split at one call per move:
+
+| Part | Responsibility |
+| --- | --- |
+| [`rust/engine`](rust/engine/src/lib.rs) | The search. `lib.rs` converts JavaScript values; the search modules are plain Rust, tested with `cargo test`. It returns every best move and holds no state between calls. |
+| [`RustAlphaBetaStrategy`](src/ai/engines/rust/RustAlphaBetaStrategy.ts) | Levels, mistakes, tie-breaks and the seeded generator, used in the same order as in `AlphaBetaStrategy`. |
+| [`loadEngine`](src/ai/engines/rust/loadEngine.ts) | One lazily created module instance for all games; a failure becomes `ai_initialization_failed` and the next calculation tries again. |
+| [`provider`](src/ai/engines/rust/provider.ts) | Provider metadata, engine IDs and the guard. |
+
+Option validation is shared with the built-in engines in
+[`engineOptions.ts`](src/ai/providers/engineOptions.ts). `alphabeta-rust`
+supports `classic-3x3`, where
+[a test](src/tests/ai/rustAlphaBeta.test.ts) compares it with the TypeScript
+engine on every reachable position. A variant is added to `supportedVariants`
+together with its Rust search and the same comparison.
+
 ## Build and verification boundaries
 
-[`tsup.config.ts`](tsup.config.ts) bundles the public entry into CommonJS
+[`scripts/build-rust.mjs`](scripts/build-rust.mjs) compiles `rust/engine` and
+writes the bindings and the module, inlined as base64, to
+`src/ai/engines/rust/generated`, which Git ignores. TypeScript, the tests and
+the build import those files, so `yarn build:rust` runs first.
+
+[`tsup.config.ts`](tsup.config.ts) bundles each public entry into CommonJS
 and ESM with matching declarations, as minified ES2020 without preserved
 function names, so bundlers can drop unused exports; `package.json` declares
 the package free of side effects. Package `exports` selects the right

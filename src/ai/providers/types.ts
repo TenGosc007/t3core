@@ -85,6 +85,13 @@ export type AIEngineMetadata = {
    */
   readonly acceptsSeed?: boolean;
   /**
+   * Name of the search algorithm, such as alphabeta, shared by engines that
+   * implement the same one, so a setup screen can group them. Metadata only.
+   */
+  readonly algorithm?: string;
+  /** Language the engine is written in, such as typescript or rust. Metadata only. */
+  readonly implementation?: string;
+  /**
    * Parameters of the custom difficulty, keyed by supported variant ID. A
    * variant without an entry has no custom difficulty. Omit for engines without one.
    * Each entry needs at least one parameter whose default lies within its range.
@@ -121,6 +128,13 @@ export interface AIProvider<
    * Metadata for setup screens only: validateOptions() still checks the seed.
    */
   readonly acceptsSeed?: boolean;
+  /**
+   * Name of the search algorithm, such as alphabeta, shared by engines that
+   * implement the same one, so a setup screen can group them. Metadata only.
+   */
+  readonly algorithm?: string;
+  /** Language the engine is written in, such as typescript or rust. Metadata only. */
+  readonly implementation?: string;
   /**
    * Parameters of the custom difficulty, keyed by supported variant ID. A
    * variant without an entry has no custom difficulty. Omit for engines without one.

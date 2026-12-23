@@ -1,11 +1,12 @@
+import type { Options } from "tsup";
+
 import { defineConfig } from "tsup";
 
 import pkg from "./package.json" with { type: "json" };
 
 const external = Object.keys(pkg.dependencies ?? {});
 
-export default defineConfig({
-  entry: ["src/index.ts"],
+const shared: Options = {
   minify: true,
   // Function names are not preserved: the helper calls that keepNames adds
   // are side effects that stop bundlers from dropping unused code, and the
@@ -19,5 +20,12 @@ export default defineConfig({
   // async/await, spread and optional chaining made the bundles larger and slower.
   target: "es2020",
   dts: true,
-  clean: true,
-});
+  // The builds run in parallel, so neither may empty dist/; `yarn build` does.
+  clean: false,
+};
+
+// One build per entry keeps each output, with its declarations, in one file.
+export default defineConfig([
+  { ...shared, entry: ["src/index.ts"] },
+  { ...shared, entry: ["src/rust.ts"] },
+]);

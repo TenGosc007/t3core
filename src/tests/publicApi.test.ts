@@ -1,5 +1,5 @@
 import type {
-  AIConfig, AIDifficulty, AIInput, BoardSnapshot, EngineError, EngineErrorCode, GameStatus, PlayerSymbol,
+  AIConfig, AIDifficulty, AIEngineId, AIInput, BoardSnapshot, EngineError, EngineErrorCode, GameStatus, PlayerSymbol,
   RejectionReason, SessionMode, SessionPhase, VariantId,
 } from "@/index";
 
@@ -7,16 +7,16 @@ import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "@/index";
 import {
-  AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES,
-  SESSION_PHASES, TicTacToe, VARIANT_IDS, isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason,
+  AIProviderError, AI_DIFFICULTIES, AI_ENGINE_IDS, ENGINE_ERROR_CODES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES,
+  SESSION_PHASES, TicTacToe, VARIANT_IDS, isAIDifficulty, isAIEngineId, isEngineErrorCode, isPlayerSymbol, isRejectionReason,
   isSessionMode, isSessionPhase, isVariantId,
 } from "@/index";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 test("the public runtime API consists of the facade, provider error, game summary, board replay and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
-    "AIProviderError", "AI_DIFFICULTIES", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
-    "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isEngineErrorCode",
+    "AIProviderError", "AI_DIFFICULTIES", "AI_ENGINE_IDS", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
+    "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isAIEngineId", "isEngineErrorCode",
     "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId", "replayBoard",
     "summarizeGame",
   ]);
@@ -107,6 +107,35 @@ test("a guarded difficulty is accepted by the constructor without a cast", () =>
   expect(game.snapshot.phase).toBe("idle");
   game.dispose();
   for (const value of ["Hard", "random", "toString", "", null, 1]) expect(isAIDifficulty(value)).toBe(false);
+});
+
+test("the engine list matches AIConfig and the built-in capabilities of every variant", () => {
+  expectTypeOf<(typeof AI_ENGINE_IDS)[number]>().toEqualTypeOf<AIEngineId>();
+  expectTypeOf<AIEngineId>().toEqualTypeOf<NonNullable<AIConfig["engine"]>>();
+  expect(AI_ENGINE_IDS).toEqual(["alphabeta", "mcts", "random"]);
+  expect(Object.isFrozen(AI_ENGINE_IDS)).toBe(true);
+  for (const variant of VARIANT_IDS) {
+    const { aiEngines } = TicTacToe.getCapabilities({ variant });
+    expect(aiEngines.map(({ id }) => id)).toEqual(AI_ENGINE_IDS);
+  }
+});
+
+test("a guarded engine is accepted by the constructor without a cast", () => {
+  const selected: unknown = "mcts";
+  if (!isAIEngineId(selected)) throw new Error("Expected an engine");
+  expectTypeOf(selected).toEqualTypeOf<AIEngineId>();
+  const game = new TicTacToe({ mode: "singleplayer", ai: { engine: selected } });
+  expect(game.snapshot.players.X).toMatchObject({ engine: "mcts", difficulty: "normal" });
+  game.dispose();
+  // Every engine except random also takes a preset chosen at runtime.
+  const difficulty: AIDifficulty = "hard" as AIDifficulty;
+  const ai: AIConfig = selected === "random" ? { engine: selected } : { engine: selected, difficulty };
+  const tuned = new TicTacToe({ mode: "singleplayer", ai });
+  expect(tuned.snapshot.players.X).toMatchObject({ engine: "mcts", difficulty: "hard" });
+  tuned.dispose();
+  for (const value of ["AlphaBeta", "external", "alphabeta-rust", "toString", "", null, 1]) {
+    expect(isAIEngineId(value)).toBe(false);
+  }
 });
 
 test("setup enumerations list exactly the symbol, variant and mode types, frozen", () => {

@@ -72,6 +72,12 @@ hidden leaves such a game running. See
 The position is still running: the game has not ended, or `undo()` reopened it.
 Call it from the `finished` event or when `gameStatus.status` is not `'running'`.
 
+## The Rust engine fails with `ai_initialization_failed`
+
+The page blocks WebAssembly, usually with a Content Security Policy. Add
+`'wasm-unsafe-eval'` to `script-src`, or use the built-in `alphabeta`. See
+[Use the Rust engine](rust-engines.md#content-security-policy).
+
 ## The game stops accepting moves after an AI failure
 
 The session is in the `error` phase. Call `undo()` to return to an earlier

@@ -35,6 +35,16 @@ test("a provider without option metadata reports no seed and no custom difficult
   expect(engine(createProvider("plain").provider)).toMatchObject({ acceptsSeed: false, customParameters: null });
 });
 
+test("engines name their algorithm and implementation language; a provider may omit both", () => {
+  expect(TicTacToe.getCapabilities().aiEngines.map(({ id, algorithm, implementation }) => [id, algorithm, implementation]))
+    .toEqual([
+      ["alphabeta", "alphabeta", "typescript"], ["mcts", "mcts", "typescript"], ["random", "random", "typescript"],
+    ]);
+  expect(engine(createProvider("plain").provider)).toMatchObject({ algorithm: null, implementation: null });
+  expect(engine(withMetadata({ algorithm: "alphabeta", implementation: "rust" })))
+    .toMatchObject({ algorithm: "alphabeta", implementation: "rust" });
+});
+
 test("custom parameters are resolved for the queried variant, copied and frozen", () => {
   // A mutable copy: the catalog must not observe changes made after construction.
   const parameters = { maxDepth: { type: "integer", min: 1, max: 9, default: 2 }, mistakeRate: { ...RATE } };
@@ -66,6 +76,8 @@ test("malformed option metadata is rejected when the catalog is built, naming th
   const depth = "customParameters.classic-3x3.maxDepth";
   for (const [metadata, detail] of [
     [{ acceptsSeed: "yes" }, "acceptsSeed must be a boolean when present."],
+    [{ algorithm: "" }, "algorithm must be a nonempty string when present."],
+    [{ implementation: 1 }, "implementation must be a nonempty string when present."],
     [{ customParameters: [] }, "customParameters must be an object."],
     [{ customParameters: { "classic-3x3": {} } }, "customParameters.classic-3x3 must list at least one parameter."],
     [{ customParameters: { "classic-3x3": [] } }, "customParameters.classic-3x3 must list at least one parameter."],

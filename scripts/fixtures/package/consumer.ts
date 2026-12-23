@@ -35,6 +35,7 @@ import {
   isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
   replayBoard, summarizeGame,
 } from "t3core";
+import { type RustEngineId, isRustEngineId, rustEngines } from "t3core/rust";
 
 let providerFactories = 0;
 let providerDisposals = 0;
@@ -68,8 +69,8 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
-      "TicTacToe,VARIANT_IDS,isAIDifficulty,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
       "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
@@ -158,6 +159,20 @@ async function verifyConsumer() {
   custom.dispose();
   custom.dispose();
   if (providerDisposals !== 1) throw new Error("Provider resources must be disposed once");
+
+  const rustId: unknown = "alphabeta-rust";
+  if (!isRustEngineId(rustId)) throw new Error("The Rust engine guard is broken");
+  const rustEngine: RustEngineId = rustId;
+  const rust = new TicTacToe({
+    mode: "aivsai", aiProviders: rustEngines,
+    aiPlayers: [{ engine: rustEngine, difficulty: "expert" }, { engine: "alphabeta", difficulty: "expert" }],
+  });
+  const rustResult = await rust.run();
+  if (rustResult.status !== "success" || rustResult.value.status !== "draw" ||
+      !TicTacToe.getCapabilities({ aiProviders: rustEngines }).aiEngines.some((engine) => engine.implementation === "rust")) {
+    throw new Error("The Rust engine does not play");
+  }
+  rust.dispose();
 
   const pvp: PvPInstance = new TicTacToe({ mode: "pvp" });
   const { getSnapshot, subscribe } = pvp;
@@ -255,6 +270,8 @@ export function checkInvalidCalls() {
   new TicTacToe({ mode: "singleplayer", aiProviders: [choiceProvider], ai: { engine: "choice", prefer: 12 } });
   // @ts-expect-error Custom engines must be registered for this instance.
   new TicTacToe({ mode: "singleplayer", ai: { engine: "choice", prefer: "last" } });
+  // @ts-expect-error The Rust engine takes the options of alphabeta, not those of mcts.
+  new TicTacToe({ mode: "singleplayer", aiProviders: rustEngines, ai: { engine: "alphabeta-rust", difficulty: "custom", custom: { iterations: 5 } } });
   // @ts-expect-error The random engine has no difficulty setting.
   new TicTacToe({ mode: "singleplayer", ai: { engine: "random", difficulty: "hard" } });
   // @ts-expect-error The symbol set is closed.

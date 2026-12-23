@@ -1,18 +1,22 @@
 {
   "$comment": "Limits checked by `yarn size:check`: bytes for sizes, counts for type checking. Update them with `yarn size:check --update` and explain the growth in the pull request.",
   "limits": {
-    "archive": 55340,
-    "unpacked": 202630,
-    "dist/index.mjs:gzip": 16550,
-    "dist/index.mjs:brotli": 14710,
-    "dist/index.js:gzip": 16970,
-    "dist/index.js:brotli": 15030,
-    "dist/index.d.ts": 66600,
-    "bundle:TicTacToe:gzip": 16960,
-    "bundle:TicTacToe:brotli": 15120,
-    "bundle:isVariantId:gzip": 8130,
-    "bundle:isVariantId:brotli": 7260,
-    "types:instantiations": 2330,
-    "types:types": 1640
+    "archive": 104230,
+    "unpacked": 325460,
+    "dist/index.mjs:gzip": 17310,
+    "dist/index.mjs:brotli": 15410,
+    "dist/index.js:gzip": 17750,
+    "dist/index.js:brotli": 15630,
+    "dist/rust.mjs:gzip": 20140,
+    "dist/rust.mjs:brotli": 17250,
+    "dist/index.d.ts": 71940,
+    "bundle:TicTacToe:gzip": 17340,
+    "bundle:TicTacToe:brotli": 15500,
+    "bundle:isVariantId:gzip": 8270,
+    "bundle:isVariantId:brotli": 7380,
+    "bundle:rustEngines:gzip": 20050,
+    "bundle:rustEngines:brotli": 17200,
+    "types:instantiations": 2370,
+    "types:types": 1670
   }
 }

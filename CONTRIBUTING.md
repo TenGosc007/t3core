@@ -12,6 +12,7 @@ Use the versions pinned in the repository:
 | --- | --- | --- |
 | Node.js | `22.23.5` | [`.nvmrc`](.nvmrc) |
 | Yarn Classic | `1.22.22` | `packageManager` in [`package.json`](package.json) |
+| Rust | `1.100.1` | [`rust/rust-toolchain.toml`](rust/rust-toolchain.toml) |
 
 The development tools, including release-it, require a newer Node.js than
 the published library. CI and the publication workflow read `.nvmrc` and
@@ -27,11 +28,19 @@ corepack enable
 yarn --version
 yarn install --frozen-lockfile
 yarn hooks:install
+yarn build:rust
 ```
 
 `nvm install` and `nvm use` read `.nvmrc`. Corepack is included with the
 pinned Node.js distribution and selects Yarn `1.22.22` for this project.
 The `yarn --version` command should print `1.22.22`.
+
+The engines of `t3core/rust` need Rust: install [rustup](https://rustup.rs),
+which downloads the pinned toolchain and the WebAssembly target the first time
+`cargo` runs in `rust/`. `yarn build:rust` compiles the engines and generates
+the files that TypeScript imports. Run it after a checkout and after every
+change in `rust/`: type checks, tests and the build need its output. The first
+run also compiles the bindings generator, which takes longer.
 
 The project keeps its existing Yarn Classic lockfile. Use Yarn for dependency
 changes and commit `yarn.lock` together with the corresponding `package.json`
@@ -166,6 +175,8 @@ printf '%s\n' 'fix(game): reject invalid board indices' | yarn commitlint:pr
 ## Verify changes
 
 ```bash
+yarn build:rust
+yarn test:rust
 yarn lint
 yarn ts:check
 yarn test --run
@@ -181,7 +192,8 @@ coverage report. Both run two Vitest projects: `lib`, the library tests in
 tests in `scripts` and the benchmark helper tests in `benchmarks`, which take
 most of the run. Use `yarn test:lib --run` while
 working on the library; run the full suite before opening a pull request.
-`yarn fallow:dead-code` reports code that only tests use. `yarn release:check` runs lint, the documentation check, TypeScript checks,
+`yarn fallow:dead-code` reports code that only tests use. `yarn test:rust` checks the
+formatting of `rust/`, runs Clippy and the native Rust tests. `yarn release:check` builds and checks the Rust engines, then runs lint, the documentation check, TypeScript checks,
 tests with coverage, Fallow health, the dead-code check, the package check and the size check in order, stopping on the first failure.
 CI and local checks use the exact Fallow version declared in `package.json`.
 Vitest measures coverage for the code exercised by tests. Fallow skips estimated
@@ -383,6 +395,11 @@ from `t3core`; implementation modules should use their owning modules rather
 than importing the package root back into the library.
 
 ## Package output
+
+The build first compiles the Rust engines with `yarn build:rust`. It then
+produces the files below for `t3core`, and the same four for `t3core/rust` as
+`dist/rust.*`. The main entry contains no WebAssembly, which `yarn package:check`
+verifies.
 
 The build produces `dist/index.mjs` with `dist/index.d.mts` for ESM and
 `dist/index.js` with `dist/index.d.ts` for CommonJS. The `import` and `require`

@@ -1,9 +1,9 @@
 # t3core documentation
 
-Task-oriented guides for t3core 3.0. Examples import from `t3core`; source
-paths and internal modules are not supported imports. Four boards are
+Task-oriented guides for t3core 3.0. Examples import from `t3core`, or from
+`t3core/rust` for the engines written in Rust; source paths and internal modules are not supported imports. Four boards are
 implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
-Gomoku on 15×15; Worker/WASM engines and framework adapters are planned.
+Gomoku on 15×15; Worker engines and framework adapters are planned.
 
 ## Start here
 
@@ -13,6 +13,7 @@ Gomoku on 15×15; Worker/WASM engines and framework adapters are planned.
 ## Playing against the computer
 
 - [Configure the AI](configure-the-ai.md): alpha-beta, MCTS and random engines, difficulty presets, custom parameters and seeds.
+- [Use the Rust engine](rust-engines.md): the WebAssembly engine of `t3core/rust`, and a TypeScript or Rust choice for players.
 - [Build a setup screen](build-a-setup-screen.md): list modes, variants and AI options, and validate saved settings.
 
 ## Building an application

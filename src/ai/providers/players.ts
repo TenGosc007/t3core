@@ -1,11 +1,12 @@
-/** Built-in engine IDs, the description of external engines and of an AI player. */
+/** Built-in engine IDs with their guard, the description of external engines and of an AI player. */
 import type { AIDifficulty } from "@/ai/difficulty";
 
 /**
  * IDs of the engines that ship with t3core, by name. Internal code compares
  * and configures engines through these members; `BUILTIN_PROVIDERS` registers
- * the engines in this order. Contract tests keep the list in sync with the
- * public `AIConfig` and `AIPlayerSummary` types.
+ * the engines in this order. Contract tests keep them in sync with the public
+ * `AIEngineId`, `AIConfig` and `AIPlayerSummary` types. Consumers use the
+ * string IDs; `AI_ENGINE_IDS` lists them.
  */
 export const BUILTIN_ENGINE = Object.freeze({
   ALPHA_BETA: "alphabeta",
@@ -13,8 +14,30 @@ export const BUILTIN_ENGINE = Object.freeze({
   RANDOM: "random",
 } as const);
 
-/** ID of a built-in engine. */
-export type BuiltinEngineId = (typeof BUILTIN_ENGINE)[keyof typeof BUILTIN_ENGINE];
+/**
+ * IDs of the engines built into t3core, in the order capabilities list them.
+ * Frozen. Engines registered through aiProviders are not listed: read
+ * `TicTacToe.getCapabilities({ variant, aiProviders }).aiEngines` for every
+ * engine a game can use, with its difficulties and options.
+ */
+export const AI_ENGINE_IDS = Object.freeze([
+  BUILTIN_ENGINE.ALPHA_BETA, BUILTIN_ENGINE.MCTS, BUILTIN_ENGINE.RANDOM,
+] as const);
+
+/** ID of an engine built into t3core; see {@link AI_ENGINE_IDS}. */
+export type AIEngineId = (typeof AI_ENGINE_IDS)[number];
+
+const engineIds: ReadonlySet<string> = new Set(AI_ENGINE_IDS);
+
+/**
+ * Checks untrusted data, such as saved settings or a CLI flag, for a built-in
+ * engine ID. IDs of engines registered through aiProviders return false.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link AI_ENGINE_IDS}.
+ */
+export function isAIEngineId(value: unknown): value is AIEngineId {
+  return typeof value === "string" && engineIds.has(value);
+}
 
 /** How snapshots and summaries describe an engine registered through aiProviders. */
 const EXTERNAL_ENGINE = "external";

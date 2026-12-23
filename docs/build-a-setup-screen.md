@@ -45,6 +45,7 @@ when it is compatible.
 | Field | Use it to |
 | --- | --- |
 | `id`, `version` | Name the engine and record which behavior version played. |
+| `algorithm`, `implementation` | Group engines that share an algorithm and offer their languages, such as `typescript` and `rust`; `null` when a provider omits them. |
 | `difficulties` | Offer presets, easiest first; empty for engines without difficulty. |
 | `defaultDifficulty` | Preselect a preset, or `null`. |
 | `customParameters` | Offer a "custom" choice with fields for each parameter's `type`, `min`, `max` and `default`, or `null`. |
@@ -88,6 +89,7 @@ without a cast:
 | `SESSION_MODES` | `isSessionMode` | Play modes |
 | `VARIANT_IDS` | `isVariantId` | Implemented variants; check before `getCapabilities()`, which throws for unknown IDs |
 | `PLAYER_SYMBOLS` | `isPlayerSymbol` | `O` and `X`, in turn order |
+| `AI_ENGINE_IDS` | `isAIEngineId` | Built-in engines; not those from `aiProviders` |
 | `AI_DIFFICULTIES` | `isAIDifficulty` | Alpha-beta and MCTS presets, easiest first; not `custom` |
 | `SESSION_PHASES` | `isSessionPhase` | Snapshot phases |
 | `REJECTION_REASONS` | `isRejectionReason` | Action refusal reasons |
@@ -106,6 +108,20 @@ const game = new TicTacToe({
 
 A saved `custom` difficulty is not a preset, so check it separately
 (`saved.difficulty === 'custom'`) and pass its parameters as `custom`.
+
+A guarded engine also needs no cast. `random` has no difficulty, so leave it
+out for that engine:
+
+```js
+import { TicTacToe, isAIDifficulty, isAIEngineId } from 't3core';
+
+const engine = isAIEngineId(saved.engine) ? saved.engine : 'alphabeta';
+const difficulty = isAIDifficulty(saved.difficulty) ? saved.difficulty : 'normal';
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  ai: engine === 'random' ? { engine } : { engine, difficulty },
+});
+```
 
 ### Look up one variant
 
@@ -139,4 +155,5 @@ only the variants the mode can use.
 ## Next steps
 
 - [Configure the AI](configure-the-ai.md): what each difficulty and parameter does.
+- [Use the Rust engine](rust-engines.md): offer a WebAssembly engine next to the built-in ones.
 - [AI providers](ai-providers.md): add engines that appear in these lists.

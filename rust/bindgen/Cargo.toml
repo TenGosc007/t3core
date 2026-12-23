@@ -1,0 +1,11 @@
+[package]
+name = "bindgen"
+description = "Generates the JavaScript bindings of t3core-engine"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[dependencies]
+anyhow = "1"
+wasm-bindgen-cli-support.workspace = true

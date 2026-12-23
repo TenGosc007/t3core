@@ -50,9 +50,11 @@ function resolveCustom(
 const PVP_ONLY = Object.freeze(["pvp"] as const);
 
 /** A frozen provider copy whose option metadata is resolved for the catalog's variant. */
-type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters"> & {
+type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters" | "algorithm" | "implementation"> & {
   readonly acceptsSeed: boolean;
   readonly customParameters: AICustomParameters | null;
+  readonly algorithm: string | null;
+  readonly implementation: string | null;
   /**
    * Describes a player from its validated options. Only an engine that ships
    * with t3core has one; an engine from aiProviders is described as external.
@@ -78,6 +80,8 @@ function toCatalogProvider(
     defaultDifficulty: provider.defaultDifficulty,
     acceptsSeed: provider.acceptsSeed === true,
     customParameters: resolveCustomParameters(provider, variantId, name),
+    algorithm: provider.algorithm ?? null,
+    implementation: provider.implementation ?? null,
     validateOptions: provider.validateOptions.bind(provider),
     create: provider.create.bind(provider),
     describe,
@@ -141,8 +145,10 @@ export class ProviderCatalog {
       modes: compatible.length > 0 ? SESSION_MODES : PVP_ONLY,
       defaultAIEngine: hasAlphaBeta ? BUILTIN_ENGINE.ALPHA_BETA : null,
       aiEngines: Object.freeze(compatible.map(({
-        id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters,
-      }) => Object.freeze({ id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters }))),
+        id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters, algorithm, implementation,
+      }) => Object.freeze({
+        id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters, algorithm, implementation,
+      }))),
     });
   }
 

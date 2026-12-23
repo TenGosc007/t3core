@@ -16,7 +16,8 @@ const limitsFile = path.join(projectRoot, "scripts/package-limits.json");
 const MARGIN = { bytes: 1.05, count: 1.1 };
 // Metrics that may grow without a limit: raw files follow from their compressed sizes.
 const UNLIMITED = new Set([
-  "dist/index.mjs", "dist/index.js", "bundle:TicTacToe", "bundle:isVariantId", "types:check-time",
+  "dist/index.mjs", "dist/index.js", "dist/rust.mjs", "bundle:TicTacToe", "bundle:isVariantId", "bundle:rustEngines",
+  "types:check-time",
 ]);
 
 const update = process.argv.includes("--update");

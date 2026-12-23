@@ -12,6 +12,8 @@ export { PLAYER_SYMBOLS, VARIANT_IDS, isPlayerSymbol, isVariantId } from "./game
 export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
 export type { AIDifficulty } from "./ai/difficulty";
+export { AI_ENGINE_IDS, isAIEngineId } from "./ai/providers/players";
+export type { AIEngineId } from "./ai/providers/players";
 export type { AlphaBetaCustomOptions } from "./ai/engines/alphabeta/config";
 export type { MCTSCustomOptions } from "./ai/engines/mcts/config";
 

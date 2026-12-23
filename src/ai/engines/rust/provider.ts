@@ -1,0 +1,88 @@
+import type { AIDifficulty } from "@/ai/difficulty";
+import type { AlphaBetaStrategyOptions } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
+import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
+import type { AIProvider } from "@/ai/providers/types";
+
+import { AI_DIFFICULTIES } from "@/ai/difficulty";
+import { ALPHA_BETA_CUSTOM_PARAMETERS } from "@/ai/engines/alphabeta/config";
+import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateLeveled } from "@/ai/providers/engineOptions";
+import { BUILTIN_ENGINE } from "@/ai/providers/players";
+import { VARIANT } from "@/game/constants";
+
+import { RustAlphaBetaStrategy } from "./RustAlphaBetaStrategy";
+
+/** IDs of the Rust engines by name, for internal code. */
+const RUST_ENGINE = Object.freeze({
+  ALPHA_BETA: "alphabeta-rust",
+} as const);
+
+/** IDs of the engines written in Rust, in the order of {@link rustEngines}. Frozen. */
+export const RUST_ENGINE_IDS = Object.freeze([RUST_ENGINE.ALPHA_BETA] as const);
+
+/** ID of an engine written in Rust; see {@link RUST_ENGINE_IDS}. */
+export type RustEngineId = (typeof RUST_ENGINE_IDS)[number];
+
+const engineIds: ReadonlySet<string> = new Set(RUST_ENGINE_IDS);
+
+/**
+ * Checks untrusted data, such as saved settings or a CLI flag, for the ID of a
+ * Rust engine. For the engines built into t3core use isAIEngineId().
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link RUST_ENGINE_IDS}.
+ */
+export function isRustEngineId(value: unknown): value is RustEngineId {
+  return typeof value === "string" && engineIds.has(value);
+}
+
+/** Configuration of `engine: "alphabeta-rust"`: the same options as the built-in alphabeta. */
+export type RustAlphaBetaOptions =
+  | {
+    /** Search preset, easiest to strongest: easy, normal (default), hard, expert. */
+    readonly difficulty?: AIDifficulty;
+    /** Parameters are accepted only with difficulty: "custom". */
+    readonly custom?: never;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number;
+  }
+  | {
+    /** Uses the parameters in custom instead of a preset. */
+    readonly difficulty: "custom";
+    /** Search depth and random-move rate; omitted values use the normal preset. */
+    readonly custom: AlphaBetaCustomOptions;
+    /** Finite numeric seed; omitted means Math.random. Restart keeps the sequence. */
+    readonly seed?: number;
+  };
+
+/**
+ * Alpha-beta search written in Rust and compiled to WebAssembly. Experimental:
+ * it supports classic-3x3 only, where it plays the same moves as the built-in
+ * alphabeta from the same seed. Register it with aiProviders and select it
+ * with `engine: "alphabeta-rust"`. The module loads during the first
+ * calculation; when it cannot, the action reports ai_initialization_failed.
+ * @example
+ * new TicTacToe({
+ *   mode: "singleplayer",
+ *   aiProviders: [rustAlphaBeta],
+ *   ai: { engine: "alphabeta-rust", difficulty: "expert" },
+ * });
+ */
+export const rustAlphaBeta: AIProvider<typeof RUST_ENGINE.ALPHA_BETA, AlphaBetaStrategyOptions, RustAlphaBetaOptions> =
+  Object.freeze({
+    id: RUST_ENGINE.ALPHA_BETA,
+    algorithm: BUILTIN_ENGINE.ALPHA_BETA,
+    implementation: "rust",
+    version: "0.1.0",
+    supportedVariants: Object.freeze([VARIANT.CLASSIC_3X3]),
+    difficulties: AI_DIFFICULTIES,
+    defaultDifficulty: DEFAULT_DIFFICULTY,
+    acceptsSeed: true,
+    customParameters: Object.freeze({ [VARIANT.CLASSIC_3X3]: ALPHA_BETA_CUSTOM_PARAMETERS }),
+    validateOptions: (input: unknown) => validateLeveled(input, readAlphaBetaCustom),
+    create: (options: AlphaBetaStrategyOptions) => adaptStrategy(new RustAlphaBetaStrategy(options)),
+  });
+
+/**
+ * Every engine written in Rust, to pass as aiProviders to the constructor,
+ * getCapabilities() and getVariants(). Frozen.
+ */
+export const rustEngines = Object.freeze([rustAlphaBeta] as const);

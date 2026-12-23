@@ -1,6 +1,7 @@
 import type { BoardField } from "@/game/types/Board.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
 
+import { MOVE_ORDER_3X3 } from "@/ai/engines/alphabeta/moveOrder";
 import { WINNING_COMBINATIONS_3X3 } from "@/strategies/variants/classic3x3";
 import { getWinnerFromFields } from "@/utils/getWinnerFromFields";
 
@@ -10,9 +11,6 @@ export type Score = number;
 const WIN_SCORE = 10;
 const LOSS_SCORE = -10;
 const DRAW_SCORE = 0;
-
-/** Move ordering for the 3x3 board: center → corners → edges. Maximizes alpha-beta cutoffs. */
-export const MOVE_ORDER_3X3: readonly number[] = [4, 0, 2, 6, 8, 1, 3, 5, 7];
 
 /** Options for {@link alphaBeta}. */
 export type AlphaBetaOptions = {
