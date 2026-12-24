@@ -118,6 +118,29 @@ test("a request cancelled while the module loads keeps the random sequence", asy
   }
 });
 
+test("the first calculation does not make Node.js load its fetch implementation", async () => {
+  vi.resetModules();
+  const { rustEngines: fresh } = await import("@/rust.js");
+  // Node.js loads fetch when one of these globals is first read, even by typeof.
+  const read: string[] = [];
+  const names = ["Request", "Response", "fetch"] as const;
+  const originals = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+  for (const name of names) {
+    Object.defineProperty(globalThis, name, { configurable: true, get: () => void read.push(name) });
+  }
+  try {
+    const game = new TicTacToe({ mode: "singleplayer", humanSymbol: "X", aiProviders: fresh, ai: { engine: "alphabeta-rust" } });
+    expect(await game.start()).toMatchObject({ status: "success" });
+    game.dispose();
+  } finally {
+    names.forEach((name, index) => {
+      const original = originals[index];
+      if (original) Object.defineProperty(globalThis, name, original);
+    });
+  }
+  expect(read).toEqual([]);
+});
+
 test("a module that cannot start is reported, and the next calculation tries again", async () => {
   vi.resetModules();
   const { rustEngines: fresh } = await import("@/rust.js");
