@@ -274,6 +274,7 @@ yarn bench:memory                      # Heap use and leak checks
 yarn bench:lib --baseline 2.0.1        # Also compare with a published version
 yarn bench:compare --baseline 2.0.1 --out report.md  # Release report
 yarn bench:ai                          # Speed of the built-in AI engines
+yarn bench:engines --rounds 3          # Rust engines next to their TypeScript versions
 ```
 
 `yarn bench:lib` runs the [`library` suite](benchmarks/suites/library.mjs):
@@ -324,6 +325,19 @@ it; run it when you change `src/ai/`, with `--baseline` to compare engines with
 a release. Positions come from seeded engines and a fixed rule for human
 moves, and `undo()` repeats the same reply, so every version with the same
 engine answers the same positions.
+
+`yarn bench:engines` runs the [`engines` suite](benchmarks/suites/engines.mjs):
+each engine of `t3core/rust` next to the TypeScript engine with the same
+`algorithm`, at every difficulty. It times the first move, two replies, whole
+AI-vs-AI games and a cold start: a new process that imports the package and
+gets the first move, including the compilation of the WebAssembly module. Both
+engines get the same positions, seeds and number of samples, and the first
+table states how many times faster Rust is. Short replies consist mostly of
+the session's own work, so they hide the difference between the searches.
+The suite reads the pairs from `getCapabilities()`: a variant joins when a
+Rust engine supports it. It has no budgets and CI does not run it; run it when
+you change `rust/`, `src/ai/engines/rust/` or the TypeScript engine a Rust one
+follows.
 
 When you add a scenario, read the variants and engines it needs from the
 measured version (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so the suite

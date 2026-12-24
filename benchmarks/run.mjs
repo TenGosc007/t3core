@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 
 import { writeJobSummary } from "../scripts/lib/format.mjs";
 import { createTempDirectory } from "../scripts/lib/package.mjs";
-import { budgetTable, comparisonTable, describeEnvironment, runSuite } from "./lib/results.mjs";
+import { budgetTable, comparisonTable, describeEnvironment, implementationTable, runSuite } from "./lib/results.mjs";
 import { prepareRelease, prepareWorkingTree } from "./lib/targets.mjs";
 
 const { positionals, values } = parseArgs({
@@ -43,6 +43,8 @@ try {
 
   const { table, failures } = budgetTable(currentResults);
   const sections = [`## ${current.label}\n\n${table}`];
+  const implementations = implementationTable(currentResults);
+  if (implementations) sections.unshift(`## Median: TypeScript → Rust\n\n${implementations}`);
   if (values.baseline) {
     const labels = [targets[0].label, current.label];
     sections.push(

@@ -6,20 +6,13 @@
 import { performance } from "node:perf_hooks";
 
 import { aiConfig, builtInEngines } from "../lib/engines.mjs";
+import { centralMove } from "../lib/games.mjs";
 import { time } from "../lib/harness.mjs";
 
 // Samples per scenario: at least MIN, then until TARGET_MS has passed or MAX.
 const MIN_SAMPLES = 5;
 const MAX_SAMPLES = 30;
 const TARGET_MS = 2000;
-
-/** The legal move closest to the board center; ties go to the lowest index. */
-function centralMove(snapshot) {
-  const { rows, columns } = snapshot.variant;
-  const distance = (index) =>
-    Math.abs(Math.floor(index / columns) - (rows - 1) / 2) + Math.abs((index % columns) - (columns - 1) / 2);
-  return snapshot.legalMoves.reduce((best, move) => (distance(move) < distance(best) ? move : best));
-}
 
 /** Repeats a measurement until enough samples or time are collected. */
 async function sampleAdaptively(measure, { min = MIN_SAMPLES, max = MAX_SAMPLES, targetMs = TARGET_MS } = {}) {
