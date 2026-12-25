@@ -194,6 +194,7 @@ function bestMovesWithoutShortcuts(board: readonly BoardField[], maxDepth: numbe
   return scored.filter(({ score: value }) => value === best).map(({ cell }) => cell);
 }
 
+// The search without pruning takes over 5 s on a busy CI runner with coverage.
 test("the shortcuts of the search keep every best move", () => {
   const variant = fourInRow5x5Strategy.descriptor;
   const random = mulberry32(5);
@@ -218,4 +219,4 @@ test("the shortcuts of the search keep every best move", () => {
     }
   }
   expect(compared).toBeGreaterThan(50);
-});
+}, 20_000);
