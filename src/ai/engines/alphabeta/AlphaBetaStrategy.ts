@@ -10,13 +10,11 @@ import { MoveStrategyError } from "@/ai/types";
 import { VARIANT } from "@/game/constants";
 
 import { alphaBeta } from "./alphaBeta";
-import { ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG } from "./config";
+import {
+  ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG, isHeuristicVariant,
+} from "./config";
 import { chooseHeuristicMove } from "./heuristicSearch";
 import { MOVE_ORDER_3X3 } from "./moveOrder";
-
-function isHeuristicVariant(id: string | undefined): id is HeuristicVariantId {
-  return id !== undefined && Object.prototype.hasOwnProperty.call(HEURISTIC_CONFIG, id);
-}
 
 /** A preset level (hard when omitted) or normalized custom parameters, with an optional seed. */
 export type AlphaBetaStrategyOptions =

@@ -20,7 +20,7 @@ a game, publishes its state and runs human and AI turns.
   hybrid MCTS), each with `easy`, `normal`, `hard` and `expert` presets or
   custom parameters, a random engine, and your own providers.
 - **Rust engine** (experimental): alpha-beta compiled to WebAssembly from the
-  separate `t3core/rust` entry, so players can choose it on the 3×3 board.
+  separate `t3core/rust` entry, with the same moves as the TypeScript one on every board.
 - **Setup discovery**: frozen lists, type guards and capability queries for
   building a pre-game screen without casts.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`
