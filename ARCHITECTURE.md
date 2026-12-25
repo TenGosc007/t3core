@@ -521,7 +521,12 @@ supports every variant and reads its levels from the configuration of the
 TypeScript engine.
 [A test](src/tests/ai/rustAlphaBeta.test.ts) compares the moves of both engines
 on every reachable 3x3 position and on positions from random games on the larger
-boards. A change to one search needs the same change to the other.
+boards. A change to one search needs the same change to the other, unless it
+only saves work. Both searches skip moves that cannot matter when a line is one
+symbol short, and a deep Rust search also remembers the positions it has scored.
+[Another test](src/tests/ai/heuristicSearch.test.ts) compares the TypeScript
+search with one that takes no shortcuts. Only the range of the custom `maxDepth`
+differs: the Rust provider allows deeper searches on the larger boards.
 
 ## Build and verification boundaries
 

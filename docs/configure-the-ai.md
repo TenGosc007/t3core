@@ -58,7 +58,7 @@ considers only empty cells next to an occupied one, and opens in the center.
   looks plausible.
 - `expert` is the strongest level but, unlike on 3×3, not proven unbeatable.
 - One calculation usually takes a few milliseconds. `expert` takes up to a few
-  tens of milliseconds on 5×5 and 7×7, and up to about 0.2 s on 15×15.
+  tens of milliseconds on 5×5 and 7×7, and up to about 0.1 s on 15×15.
 
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
@@ -91,6 +91,8 @@ const game = new TicTacToe({
   at the maximum depth a move usually takes a few tens of milliseconds, and the
   slowest up to about a quarter of a second. The calculation blocks the thread
   and cannot be interrupted, so `stop()` takes effect only after it ends.
+- The [Rust engine](rust-engines.md#search-deeper) accepts a higher `maxDepth`
+  on the larger boards.
 - `custom` is required with `difficulty: 'custom'` and rejected with any other
   difficulty. Values outside the range throw `RangeError`; unknown parameters
   and non-numeric values throw `TypeError`.
@@ -138,8 +140,8 @@ const game = new TicTacToe({
 - MCTS calculates in slices of about 12 ms and yields to the event loop between
   them. The page stays responsive and can show a thinking indicator, and
   `stop()`, `restart()`, undo and `dispose()` end the calculation at the next
-  slice. One move takes up to about 0.2 s at `expert` on 15×15, and up to about
-  a second with the maximum custom `iterations` on 15×15.
+  slice. One move takes up to about 0.1 s at `expert` on 15×15, and up to about
+  half a second with the maximum custom `iterations` on 15×15.
 - The budget is a number of simulations, not time, so a seed reproduces the
   moves on any device.
 

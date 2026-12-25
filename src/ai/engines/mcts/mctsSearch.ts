@@ -97,9 +97,15 @@ function smartMove(position: LinePosition, toMove: Side, rng: () => number): num
   const block = position.threatCell(other(toMove));
   if (block !== -1) return block;
   let best = sampleCell(position, rng, true);
+  let bestPriority = position.priority(best);
   for (let sample = 1; sample < SMART_SAMPLES; sample++) {
     const cell = sampleCell(position, rng, true);
-    if (position.priority(cell) > position.priority(best)) best = cell;
+    if (cell === best) continue;
+    const priority = position.priority(cell);
+    if (priority > bestPriority) {
+      best = cell;
+      bestPriority = priority;
+    }
   }
   return best;
 }

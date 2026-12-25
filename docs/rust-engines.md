@@ -8,7 +8,7 @@ minor release.
 
 | Engine | Same algorithm as | Variants | Options |
 | --- | --- | --- | --- |
-| `alphabeta-rust` | `alphabeta` | All | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md) |
+| `alphabeta-rust` | `alphabeta` | All | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md), with a [deeper custom search](#search-deeper) |
 
 On every variant, `alphabeta-rust` plays the same moves as `alphabeta` from the
 same difficulty and seed; it only finds them faster. The difference matters at
@@ -35,6 +35,40 @@ const game = new TicTacToe({
 The WebAssembly module loads during the first AI calculation and is shared by
 all games on the page. `dispose()` a game as usual; there is nothing else to
 release.
+
+## Search deeper
+
+The presets are the same as in `alphabeta`. The custom difficulty accepts a
+higher `maxDepth` on the larger boards, where it makes the engine stronger than
+`expert`, above all on `gomoku-15x15`:
+
+| Variant | Deepest `alphabeta` | Deepest `alphabeta-rust` | Search depth of `expert` |
+| --- | --- | --- | --- |
+| `classic-3x3` | 9 | 9 | 9 |
+| `four-in-row-5x5` | 9 | 12 | 6 |
+| `five-in-row-7x7` | 6 | 7 | 5 |
+| `gomoku-15x15` | 4 | 6 | 4 |
+
+```js
+import { TicTacToe } from 't3core';
+import { rustEngines } from 't3core/rust';
+
+const game = new TicTacToe({
+  mode: 'singleplayer',
+  variant: 'gomoku-15x15',
+  aiProviders: rustEngines,
+  ai: { engine: 'alphabeta-rust', difficulty: 'custom', custom: { maxDepth: 6, mistakeRate: 0 } },
+});
+```
+
+- Set `mistakeRate: 0` for the strongest play: the default of the custom
+  difficulty is 0.15.
+- Each level takes several times longer than the one before. At depth 6 on
+  `gomoku-15x15`, nine moves in ten took under 0.1 s on a laptop, but the slowest
+  took almost a second, and a phone is slower. Depth 5 stayed under 0.1 s.
+- Read the range from `customParameters` in `getCapabilities()`. When a player
+  switches to `alphabeta`, lower a saved `maxDepth` to that engine's `max`:
+  a value outside the range throws `RangeError`.
 
 ## Let the player choose TypeScript or Rust
 

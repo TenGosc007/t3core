@@ -4,10 +4,10 @@ import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { AIProvider } from "@/ai/providers/types";
 
 import { AI_DIFFICULTIES } from "@/ai/difficulty";
-import { ALPHA_BETA_VARIANT_PARAMETERS } from "@/ai/engines/alphabeta/config";
+import { ALPHA_BETA_VARIANT_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
 import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateLeveled } from "@/ai/providers/engineOptions";
 import { BUILTIN_ENGINE } from "@/ai/providers/players";
-import { VARIANT_IDS } from "@/game/constants";
+import { VARIANT, VARIANT_IDS } from "@/game/constants";
 
 import { RustAlphaBetaStrategy } from "./RustAlphaBetaStrategy";
 
@@ -34,7 +34,24 @@ export function isRustEngineId(value: unknown): value is RustEngineId {
   return typeof value === "string" && engineIds.has(value);
 }
 
-/** Configuration of `engine: "alphabeta-rust"`: the same options as the built-in alphabeta. */
+/**
+ * The ranges of the TypeScript engine with a deeper search on the larger
+ * boards. On an Apple M1 Pro the slowest of 800 measured moves took about 0.2 s
+ * on 5x5 and 7x7. On 15x15, depth 6 stays under 0.1 s for nine moves in ten but
+ * reached 0.9 s; it is allowed because it clearly beats every preset there.
+ */
+const CUSTOM_PARAMETERS = Object.freeze({
+  ...ALPHA_BETA_VARIANT_PARAMETERS,
+  [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5, 12),
+  [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7, 7),
+  [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15, 6),
+});
+
+/**
+ * Configuration of `engine: "alphabeta-rust"`: the options of the built-in
+ * alphabeta. Only the range of custom.maxDepth differs: up to 12 on
+ * four-in-row-5x5, 7 on five-in-row-7x7 and 6 on gomoku-15x15.
+ */
 export type RustAlphaBetaOptions =
   | {
     /** Search preset, easiest to strongest: easy, normal (default), hard, expert. */
@@ -76,7 +93,7 @@ export const rustAlphaBeta: AIProvider<typeof RUST_ENGINE.ALPHA_BETA, AlphaBetaS
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,
-    customParameters: ALPHA_BETA_VARIANT_PARAMETERS,
+    customParameters: CUSTOM_PARAMETERS,
     validateOptions: (input: unknown) => validateLeveled(input, readAlphaBetaCustom),
     create: (options: AlphaBetaStrategyOptions) => adaptStrategy(new RustAlphaBetaStrategy(options)),
   });

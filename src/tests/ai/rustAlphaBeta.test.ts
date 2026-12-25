@@ -123,8 +123,26 @@ test("capabilities list the Rust engine next to the TypeScript one, on every var
     expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
     expect(rust).toMatchObject({ id: "alphabeta-rust", implementation: "rust", acceptsSeed: true });
     expect(rust?.difficulties).toEqual(typescript?.difficulties);
-    expect(rust?.customParameters).toEqual(typescript?.customParameters);
+    // Only the deepest custom search differs.
+    const maxDepth = { "classic-3x3": 9, "four-in-row-5x5": 12, "five-in-row-7x7": 7, "gomoku-15x15": 6 }[variant];
+    expect(rust?.customParameters).toEqual({
+      ...typescript?.customParameters, maxDepth: { ...typescript?.customParameters?.maxDepth, max: maxDepth },
+    });
   }
+});
+
+test("a custom Rust search goes deeper than the TypeScript one, but not past its own limit", async () => {
+  const create = (engine: "alphabeta" | "alphabeta-rust", maxDepth: number) => new TicTacToe({
+    mode: "singleplayer", variant: "gomoku-15x15", humanSymbol: "X", aiProviders: rustEngines,
+    ai: engine === "alphabeta"
+      ? { engine, difficulty: "custom", custom: { maxDepth } }
+      : { engine, difficulty: "custom", custom: { maxDepth } },
+  });
+  const game = create("alphabeta-rust", 6);
+  expect(await game.start()).toMatchObject({ status: "success" });
+  game.dispose();
+  expect(() => create("alphabeta", 5)).toThrow("maxDepth");
+  expect(() => create("alphabeta-rust", 7)).toThrow("maxDepth");
 });
 
 test("the ID list, the guard and the providers agree", () => {
