@@ -3,7 +3,7 @@
 // application and the work TypeScript does to check code that uses it.
 import { build } from "esbuild";
 import { Buffer } from "node:buffer";
-import { copyFileSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
@@ -56,16 +56,18 @@ async function bundle(consumerDirectory, contents) {
 /**
  * Measures the archive and the package installed in `consumerDirectory`.
  * Returns metrics with a stable `id`, a readable `label`, a `value` and its
- * `unit`; ids are the keys of the limits file.
+ * `unit`; ids are the keys of the limits file. A published version without
+ * `t3core/rust` has no metrics for it.
  */
 export async function measurePackageSize({ archive, consumerDirectory }) {
   const installedRoot = path.join(consumerDirectory, "node_modules/t3core");
+  const hasRust = existsSync(path.join(installedRoot, "dist/rust.mjs"));
   const metrics = [
     { id: "archive", label: "npm archive (.tgz)", value: statSync(archive).size, unit: "bytes" },
     { id: "unpacked", label: "Installed package files", value: directorySize(installedRoot), unit: "bytes" },
   ];
 
-  for (const filename of ["index.mjs", "index.js", "rust.mjs"]) {
+  for (const filename of ["index.mjs", "index.js", ...(hasRust ? ["rust.mjs"] : [])]) {
     const file = readFileSync(path.join(installedRoot, "dist", filename));
     const { gzip, brotli } = compressed(file);
     metrics.push(
@@ -87,7 +89,7 @@ export async function measurePackageSize({ archive, consumerDirectory }) {
     { id: "bundle:TicTacToe", name: "TicTacToe", from: "t3core" },
     { id: "bundle:isVariantId", name: "isVariantId", from: "t3core" },
     // The Rust engines alone, with their WebAssembly inlined as base64.
-    { id: "bundle:rustEngines", name: "rustEngines", from: "t3core/rust" },
+    ...(hasRust ? [{ id: "bundle:rustEngines", name: "rustEngines", from: "t3core/rust" }] : []),
   ];
   for (const { id, name, from } of imports) {
     const code = await bundle(consumerDirectory, `export { ${name} } from "${from}";`);

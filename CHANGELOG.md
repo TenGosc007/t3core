@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.0](https://github.com/TenGosc007/t3core/compare/v3.1.0...v3.2.0) (2026-12-25)
+
+### Features
+
+* **ai:** add a Rust alpha-beta engine and exports for choosing an engine ([#83](https://github.com/TenGosc007/t3core/issues/83)) ([8d2dbf9](https://github.com/TenGosc007/t3core/commit/8d2dbf93886fba103aa9982c6a97ac68d4fac6ea))
+* **ai:** allow deeper custom searches in Rust and speed up AI replies ([#86](https://github.com/TenGosc007/t3core/issues/86)) ([764635d](https://github.com/TenGosc007/t3core/commit/764635d430755f12681d8c225eec8ad31b7eadde))
+* **ai:** support every board in the Rust alpha-beta engine ([#85](https://github.com/TenGosc007/t3core/issues/85)) ([4b06d02](https://github.com/TenGosc007/t3core/commit/4b06d02584445d656b248b6023f7e0dba22ea3b5))
+
+### Performance Improvements
+
+* **ai:** start the Rust engine without loading fetch and benchmark it against TypeScript ([#84](https://github.com/TenGosc007/t3core/issues/84)) ([612278b](https://github.com/TenGosc007/t3core/commit/612278b0cde0dd8bfd94108e1604e0338cc8d4c7))
+
 ## [3.1.0](https://github.com/TenGosc007/t3core/compare/v3.0.0...v3.1.0) (2026-12-20)
 
 ### Features
