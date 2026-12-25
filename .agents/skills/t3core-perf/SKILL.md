@@ -18,6 +18,7 @@ the suites and their options.
 | Public types or exports in `src/index.ts` | `yarn size:check` |
 | Dependencies, `tsup.config.ts`, `package.json` `files` or `exports` | `yarn size:check`, `yarn bench:lib` |
 | `src/ai/` | `yarn bench:ai --baseline <release>`, `yarn bench:lib` |
+| `rust/`, `src/ai/engines/rust/`, or a TypeScript engine with a Rust version | `yarn bench:engines --rounds 3` |
 | Release preparation | The steps in [Publishing to npm](../../../.github/PUBLISHING.md#create-a-stable-release) |
 
 `--filter <text>` limits a suite to scenarios whose ID contains the text, for
@@ -53,7 +54,8 @@ Never raise a budget or a limit only to make a check pass.
 ## 4. Add a scenario
 
 Add it to the suite in `benchmarks/suites/` that matches what it measures:
-cost to applications (`library`, `memory`) or engine speed (`ai`). Use only
+cost to applications (`library`, `memory`), engine speed (`ai`) or Rust next to
+TypeScript (`engines`). Use only
 exports of `t3core`, and read variants and engines from the measured version
 (`VARIANT_IDS`, `TicTacToe.getCapabilities()`), so older releases run what
 they support. Keep scenario IDs stable: reports and budgets refer to them.

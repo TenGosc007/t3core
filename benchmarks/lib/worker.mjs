@@ -7,10 +7,16 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 import { createAIScenarios } from "../suites/ai.mjs";
+import { createEngineScenarios } from "../suites/engines.mjs";
 import { createLibraryScenarios } from "../suites/library.mjs";
 import { createMemoryScenarios } from "../suites/memory.mjs";
 
-const suites = { ai: createAIScenarios, library: createLibraryScenarios, memory: createMemoryScenarios };
+const suites = {
+  ai: createAIScenarios,
+  engines: createEngineScenarios,
+  library: createLibraryScenarios,
+  memory: createMemoryScenarios,
+};
 const [suiteName, entryFile, filter = ""] = process.argv.slice(2);
 const createScenarios = suites[suiteName];
 if (!createScenarios || !entryFile) {
@@ -20,13 +26,14 @@ if (!createScenarios || !entryFile) {
 const entryUrl = pathToFileURL(entryFile).href;
 const t3core = await import(entryUrl);
 const results = [];
-for (const scenario of createScenarios(t3core, { entryUrl })) {
+for (const scenario of await createScenarios(t3core, { entryUrl })) {
   if (!scenario.id.includes(filter)) continue;
   process.stderr.write(`  ${scenario.id}\n`);
   const samples = await scenario.run();
   // A scenario without samples does not apply to this version, e.g. a
   // position the game never reaches.
   if (samples.length === 0) continue;
-  results.push({ id: scenario.id, label: scenario.label, unit: scenario.unit ?? "ms", samples });
+  const { id, label, unit = "ms", comparison } = scenario;
+  results.push({ id, label, unit, comparison, samples });
 }
 process.stdout.write(JSON.stringify(results));

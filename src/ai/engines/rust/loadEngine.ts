@@ -1,21 +1,32 @@
 import { AIProviderError } from "@/ai/providers/AIProviderError";
 
-import init, { classicBestMoves } from "./generated/engine";
+import * as bindings from "./generated/engine_bg";
 import { WASM_BASE64 } from "./generated/wasmBase64";
+
+// TypeScript declares WebAssembly only together with the DOM, which the library
+// does not depend on. This is the part used here.
+declare const WebAssembly: {
+  instantiate(bytes: Uint8Array, imports: Readonly<Record<string, object>>): Promise<{
+    readonly instance: { readonly exports: { readonly __wbindgen_start: () => void } };
+  }>;
+};
 
 /** The search functions of the Rust module, callable once it is instantiated. */
 export type RustEngine = {
-  readonly classicBestMoves: typeof classicBestMoves;
+  readonly classicBestMoves: typeof bindings.classicBestMoves;
 };
 
-const engine: RustEngine = Object.freeze({ classicBestMoves });
+const engine: RustEngine = Object.freeze({ classicBestMoves: bindings.classicBestMoves });
 
 let loading: Promise<RustEngine> | null = null;
 
 async function instantiate(): Promise<RustEngine> {
   try {
     const bytes = Uint8Array.from(atob(WASM_BASE64), (character) => character.charCodeAt(0));
-    await init({ module_or_path: bytes });
+    // The module imports the functions of its bindings under their file name.
+    const { instance } = await WebAssembly.instantiate(bytes, { "./engine_bg.js": bindings });
+    bindings.__wbg_set_wasm(instance.exports);
+    instance.exports.__wbindgen_start();
     return engine;
   } catch (error) {
     // Let the next calculation try again.

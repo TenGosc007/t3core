@@ -16,12 +16,10 @@ fn main() -> Result<()> {
     Bindgen::new()
         .input_path(input)
         .out_name("engine")
-        // An ES module whose init function takes the bytes of the module.
-        .web(true)?
-        // t3core always passes the bytes. The default path would add
-        // `new URL("engine_bg.wasm", import.meta.url)`, which bundlers of
-        // applications try to resolve.
-        .omit_default_module_path(true)
+        // Only the bindings: t3core instantiates the module itself. The loader of
+        // the `web` target handles URLs too, and its check for `Response` makes
+        // Node.js load its fetch implementation, which delays the first move.
+        .bundler(true)?
         .typescript(true)
         .generate(output)
 }

@@ -15,8 +15,9 @@ const NOISE_PERCENT = 10;
 function combine(roundResults) {
   const combined = new Map();
   for (const results of roundResults) {
-    for (const { id, label, unit, samples } of results) {
-      const entry = combined.get(id) ?? { id, label, unit, samples: [] };
+    for (const { samples, ...scenario } of results) {
+      const { id } = scenario;
+      const entry = combined.get(id) ?? { ...scenario, samples: [] };
       entry.samples.push(...samples);
       combined.set(id, entry);
     }
@@ -60,6 +61,37 @@ export function comparisonTable(baseline, current, { statistic = "median", label
     return [label, old === undefined ? "—" : formatValue(old, unit), formatValue(value, unit), change];
   });
   return markdownTable(["Scenario", labels[0], labels[1], "Change"], rows);
+}
+
+/**
+ * Markdown table comparing the TypeScript and Rust engines that ran the same
+ * scenario, by median. Returns null when no scenario has both.
+ */
+export function implementationTable(results) {
+  const groups = new Map();
+  for (const { comparison, unit, stats } of results) {
+    if (!comparison) continue;
+    const group = groups.get(comparison.group) ?? { label: comparison.label, unit };
+    group[comparison.implementation] = stats;
+    groups.set(comparison.group, group);
+  }
+  const rows = [...groups.values()]
+    .filter(({ typescript, rust }) => typescript && rust)
+    .map(({ label, unit, typescript, rust }) => [
+      label,
+      formatValue(typescript.median, unit),
+      formatValue(rust.median, unit),
+      formatSpeedup(typescript.median, rust.median),
+    ]);
+  return rows.length === 0 ? null : markdownTable(["Scenario", "TypeScript", "Rust", "Rust is"], rows);
+}
+
+/** How many times faster or slower `after` is than `before`. */
+function formatSpeedup(before, after) {
+  if (before === after) return "equal";
+  const ratio = before > after ? before / after : after / before;
+  const change = `${ratio.toFixed(1)}× ${before > after ? "faster" : "slower"}`;
+  return (ratio - 1) * 100 < NOISE_PERCENT ? `${change} (noise)` : change;
 }
 
 const { budgets } = JSON.parse(readFileSync(new URL("../budgets.json", import.meta.url), "utf8"));
