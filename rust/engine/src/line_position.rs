@@ -53,9 +53,13 @@ pub struct Geometry {
     windows: Vec<Vec<usize>>,
     /// Indices of the windows through each cell.
     cell_windows: Vec<Vec<u16>>,
+    /// The up to eight cells around each cell.
+    neighbors: Vec<Vec<u8>>,
     /// Weight of an open window by the number of one player's symbols in it;
     /// grows tenfold per symbol.
     weights: Vec<Score>,
+    /// A random number for each side's symbol on each cell; see `Totals::hash`.
+    hashes: Vec<[u64; 2]>,
 }
 
 impl Geometry {
@@ -89,12 +93,43 @@ impl Geometry {
             windows,
             cell_windows,
             weights,
+            neighbors: neighbors(rows, columns),
+            hashes: random_numbers(rows * columns),
         })
     }
 
     pub fn is_for(&self, rows: usize, columns: usize, win_length: usize) -> bool {
         (self.rows, self.columns, self.win_length) == (rows, columns, win_length)
     }
+}
+
+/// The up to eight cells around each cell.
+fn neighbors(rows: usize, columns: usize) -> Vec<Vec<u8>> {
+    let around = |center: usize, size: usize| center.saturating_sub(1)..(center + 2).min(size);
+    (0..rows * columns)
+        .map(|cell| {
+            around(cell / columns, rows)
+                .flat_map(|row| {
+                    around(cell % columns, columns).map(move |column| row * columns + column)
+                })
+                .filter(|&neighbor| neighbor != cell)
+                .map(|neighbor| neighbor as u8)
+                .collect()
+        })
+        .collect()
+}
+
+/// The same pseudorandom numbers on every run (SplitMix64).
+fn random_numbers(cells: usize) -> Vec<[u64; 2]> {
+    let mut state: u64 = 0;
+    let mut next = || {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut value = state;
+        value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        value ^ (value >> 31)
+    };
+    (0..cells).map(|_| [next(), next()]).collect()
 }
 
 /// Every run of `length` cells: rows, columns and both diagonals.
@@ -125,6 +160,9 @@ fn line_windows(rows: usize, columns: usize, length: usize) -> Vec<Vec<usize>> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Totals {
     stones: usize,
+    /// Identifies the symbols on the board: the numbers of all of them combined
+    /// with XOR, so the order in which they were placed does not matter.
+    hash: u64,
     /// Sum of the window values from the AI's point of view.
     score: Score,
     /// Windows without a symbol of the other side.
@@ -137,6 +175,8 @@ pub struct Totals {
 pub struct LinePosition<'a> {
     geometry: &'a Geometry,
     cells: Vec<Cell>,
+    /// Symbols next to each cell.
+    nearby: Vec<u8>,
     /// Symbols of each side in every window.
     counts: Vec<[u8; 2]>,
     totals: Totals,
@@ -152,9 +192,11 @@ impl<'a> LinePosition<'a> {
         let mut position = LinePosition {
             geometry,
             cells: vec![Cell::Empty; expected],
+            nearby: vec![0; expected],
             counts: vec![[0, 0]; windows],
             totals: Totals {
                 stones: 0,
+                hash: 0,
                 score: 0,
                 open: [windows as i32; 2],
                 threats: [0, 0],
@@ -172,6 +214,10 @@ impl<'a> LinePosition<'a> {
 
     pub fn score(&self) -> Score {
         self.totals.score
+    }
+
+    pub fn hash(&self) -> u64 {
+        self.totals.hash
     }
 
     pub fn is_full(&self) -> bool {
@@ -197,7 +243,11 @@ impl<'a> LinePosition<'a> {
         let mut won = false;
 
         self.cells[cell] = side.cell();
+        for &neighbor in &self.geometry.neighbors[cell] {
+            self.nearby[usize::from(neighbor)] += 1;
+        }
         totals.stones += 1;
+        totals.hash ^= self.geometry.hashes[cell][own];
         for &window in &cell_windows[cell] {
             let counts = &mut self.counts[usize::from(window)];
             let before = usize::from(counts[own]);
@@ -231,6 +281,9 @@ impl<'a> LinePosition<'a> {
     /// so only the windows have to be corrected.
     pub fn remove(&mut self, cell: usize, side: Side, before: Totals) {
         self.cells[cell] = Cell::Empty;
+        for &neighbor in &self.geometry.neighbors[cell] {
+            self.nearby[usize::from(neighbor)] -= 1;
+        }
         for &window in &self.geometry.cell_windows[cell] {
             self.counts[usize::from(window)][side as usize] -= 1;
         }
@@ -271,17 +324,32 @@ impl<'a> LinePosition<'a> {
         if self.totals.threats[side as usize] < 2 {
             return false;
         }
-        let mut winning_cells = self
-            .counts
+        let mut winning_cells = self.winning_cells(side);
+        let first = winning_cells.next();
+        winning_cells.any(|cell| Some(cell) != first)
+    }
+
+    /// A cell that completes a window of `side`, if there is one.
+    pub fn winning_cell(&self, side: Side) -> Option<usize> {
+        if !self.has_threat(side) {
+            return None;
+        }
+        self.winning_cells(side).next()
+    }
+
+    /// The empty cell of every threat of `side`; a cell can appear twice.
+    fn winning_cells(&self, side: Side) -> impl Iterator<Item = usize> {
+        self.counts
             .iter()
             .zip(&self.geometry.windows)
-            .filter(|(counts, _)| {
+            .filter(move |(counts, _)| {
                 usize::from(counts[side as usize]) + 1 == self.geometry.win_length
                     && counts[side.other() as usize] == 0
             })
-            .filter_map(|(_, window)| window.iter().find(|&&cell| self.cells[cell] == Cell::Empty));
-        let first = winning_cells.next();
-        winning_cells.any(|cell| Some(cell) != first)
+            .filter_map(|(_, window)| {
+                let mut cells = window.iter().copied();
+                cells.find(|&cell| self.cells[cell] == Cell::Empty)
+            })
     }
 
     /// Empty cells within `radius` of a symbol, the most promising first. On an
@@ -329,6 +397,9 @@ impl<'a> LinePosition<'a> {
 
     /// Whether a symbol lies within `radius` cells of `cell`, in any direction.
     fn has_neighbor(&self, cell: usize, radius: usize) -> bool {
+        if radius == 1 {
+            return self.nearby[cell] > 0;
+        }
         let Geometry { rows, columns, .. } = *self.geometry;
         let (row, column) = (cell / columns, cell % columns);
         let near = |center: usize, size: usize| {
@@ -374,6 +445,7 @@ mod tests {
         let state = |position: &LinePosition| {
             (
                 position.cells.clone(),
+                position.nearby.clone(),
                 position.counts.clone(),
                 position.totals,
             )
@@ -394,12 +466,20 @@ mod tests {
     fn recount(position: &LinePosition) -> Totals {
         let mut totals = Totals {
             stones: 0,
+            hash: 0,
             score: 0,
             open: [0, 0],
             threats: [0, 0],
         };
         let occupied = position.cells.iter().filter(|&&cell| cell != Cell::Empty);
         totals.stones = occupied.count();
+        for (cell, hashes) in position.geometry.hashes.iter().enumerate() {
+            for side in Side::BOTH {
+                if position.cells[cell] == side.cell() {
+                    totals.hash ^= hashes[side as usize];
+                }
+            }
+        }
         for window in &position.geometry.windows {
             let count = |side: Side| {
                 let cells = window.iter().map(|&cell| position.cells[cell]);

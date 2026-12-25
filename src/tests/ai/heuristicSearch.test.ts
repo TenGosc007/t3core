@@ -7,6 +7,9 @@ import { expect, test } from "vitest";
 import { AI_DIFFICULTIES } from "@/ai/difficulty";
 import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
 import { HEURISTIC_CONFIG } from "@/ai/engines/alphabeta/config";
+import { chooseHeuristicMove } from "@/ai/engines/alphabeta/heuristicSearch";
+import { AI, getLineGeometry, LinePosition, OPPONENT, type Side } from "@/ai/engines/linePosition";
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
 import { TicTacToe } from "@/index";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy } from "@/strategies/variants/nInRow";
@@ -161,4 +164,58 @@ test("the presets get stronger with each level", () => {
     }
     expect(presets.expert.mistakeRate).toBe(0);
   }
+});
+
+/**
+ * Every best move by plain negamax: no pruning, no forced moves, no table. The
+ * engines take shortcuts that must not change what they find.
+ */
+function bestMovesWithoutShortcuts(board: readonly BoardField[], maxDepth: number): number[] {
+  const position = new LinePosition(getLineGeometry(fourInRow5x5Strategy.descriptor), board, "X");
+  const win = 1_000_000_000;
+  const score = (depth: number, side: Side): number => {
+    if (position.stones === board.length || position.isDrawn(side)) return 0;
+    const waiting: Side = side === AI ? OPPONENT : AI;
+    if (depth >= maxDepth) {
+      if (position.threatsOf(side) > 0) return win - depth;
+      if (position.hasDoubleThreat(waiting)) return depth + 1 - win;
+      return side === AI ? position.score : -position.score;
+    }
+    return Math.max(...position.candidates(1).map((cell) => play(cell, depth, side)));
+  };
+  const play = (cell: number, depth: number, side: Side): number => {
+    const won = position.place(cell, side);
+    const result = won ? win - Math.max(depth, 1) : -score(depth + 1, side === AI ? OPPONENT : AI);
+    position.remove(cell, side);
+    return result;
+  };
+  const scored = position.candidates(1).map((cell) => ({ cell, score: play(cell, 0, AI) }));
+  const best = Math.max(...scored.map(({ score: value }) => value));
+  return scored.filter(({ score: value }) => value === best).map(({ cell }) => cell);
+}
+
+test("the shortcuts of the search keep every best move", () => {
+  const variant = fourInRow5x5Strategy.descriptor;
+  const random = mulberry32(5);
+  let compared = 0;
+  for (let game = 0; game < 40; game++) {
+    let board: BoardField[] = Array.from({ length: 25 }, (_, cell) => cell + 1);
+    for (let turn = 0; fourInRow5x5Strategy.getStatus(board).status === "running"; turn++) {
+      const symbol = turn % 2 === 0 ? "O" : "X";
+      // Late enough for a search without pruning, early enough for threats.
+      if (symbol === "X" && turn >= 13) {
+        const maxDepth = 5;
+        const expected = bestMovesWithoutShortcuts(board, maxDepth);
+        const settings = { maxDepth, mistakeRate: 0, deterministicTieBreak: false, radius: 1, threats: true };
+        // The draw for the tie-break decides which of the best moves is returned.
+        const actual = expected.map((_, index) =>
+          chooseHeuristicMove(board, variant, "X", settings, () => (index + 0.5) / expected.length));
+        expect(actual).toEqual(expected);
+        compared++;
+      }
+      board = [...board];
+      board[pickRandom(fourInRow5x5Strategy.getLegalMoves(board, symbol), random)] = symbol;
+    }
+  }
+  expect(compared).toBeGreaterThan(50);
 });

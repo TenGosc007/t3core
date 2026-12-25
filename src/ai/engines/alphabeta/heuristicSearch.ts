@@ -25,23 +25,23 @@ export type HeuristicSettings = {
 /** Far above any heuristic total, so a found win or loss always dominates. */
 const WIN_SCORE = 1_000_000_000;
 
-/** Score of a win by `side` reached `depth` plies after the AI's root move was placed. */
-function winFor(side: Side, depth: number): number {
-  return side === AI ? WIN_SCORE - depth : depth - WIN_SCORE;
+/**
+ * Score for `side`, the player to move, when lines one symbol short decide the
+ * game: `side` completes its own with this ply, and otherwise loses to a double
+ * threat one ply later. Null when neither is the case.
+ */
+function scoreThreats(position: LinePosition, depth: number, side: Side, waiting: Side): number | null {
+  if (position.threatsOf(side) > 0) return WIN_SCORE - depth;
+  return position.hasDoubleThreat(waiting) ? depth + 1 - WIN_SCORE : null;
 }
 
 /**
- * Scores a position at the depth limit. With threats, the player to move
- * completes a one-short line with this ply, and otherwise loses to a double
- * threat one ply later; both are scored as wins found by the search.
+ * Moves worth searching when no threat decides the game. Any move but the block
+ * of a single threat loses with the next ply, so only the block is searched.
  */
-function evaluate(position: LinePosition, settings: HeuristicSettings, depth: number, toMove: Side): number {
-  if (settings.threats) {
-    const waiting: Side = toMove === AI ? OPPONENT : AI;
-    if (position.threatsOf(toMove) > 0) return winFor(toMove, depth);
-    if (position.hasDoubleThreat(waiting)) return winFor(waiting, depth + 1);
-  }
-  return position.score;
+function movesToSearch(position: LinePosition, settings: HeuristicSettings, waiting: Side): readonly number[] {
+  const block = settings.threats ? position.threatCell(waiting) : -1;
+  return block === -1 ? position.candidates(settings.radius) : [block];
 }
 
 /**
@@ -53,11 +53,12 @@ function search(
   depth: number, alpha: number, beta: number, side: Side,
 ): number {
   if (position.stones === position.cells.length || position.isDrawn(side)) return 0;
-  const sign = side === AI ? 1 : -1;
-  if (depth >= settings.maxDepth) return sign * evaluate(position, settings, depth, side);
   const next: Side = side === AI ? OPPONENT : AI;
+  const decided = settings.threats ? scoreThreats(position, depth, side, next) : null;
+  if (decided !== null) return decided;
+  if (depth >= settings.maxDepth) return side === AI ? position.score : -position.score;
   let best = -Infinity;
-  for (const cell of position.candidates(settings.radius)) {
+  for (const cell of movesToSearch(position, settings, next)) {
     const won = position.place(cell, side);
     const score = won ? WIN_SCORE - depth : -search(position, settings, depth + 1, -beta, -alpha, next);
     position.remove(cell, side);
@@ -97,7 +98,7 @@ export function chooseHeuristicMove(
     // Scores are integers, so a window just below the best keeps ties exact
     // while still pruning moves that cannot reach it.
     const alpha = bestScore === -Infinity ? -Infinity : bestScore - 1;
-    const score = won ? winFor(AI, 1) : -search(position, settings, 1, -Infinity, -alpha, OPPONENT);
+    const score = won ? WIN_SCORE - 1 : -search(position, settings, 1, -Infinity, -alpha, OPPONENT);
     position.remove(cell, AI);
     if (score > bestScore) {
       bestScore = score;

@@ -73,7 +73,7 @@ export type HeuristicVariantId = Exclude<VariantId, typeof VARIANT.CLASSIC_3X3>;
  * Lower levels also score positions more simply: easy and normal count only
  * line weights, hard and expert also read threats. Depth and the one-cell field
  * of view bound the work of a calculation to a few tens of milliseconds, and
- * to about 0.2 s for expert on 15x15.
+ * to about 0.1 s for expert on 15x15.
  */
 export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Record<AIDifficulty, HeuristicSettings>>>> =
   Object.freeze({
@@ -115,10 +115,12 @@ const HEURISTIC_MAX_DEPTH: Readonly<Record<HeuristicVariantId, number>> = Object
 });
 
 /** Custom difficulty ranges on a larger board, with defaults from the normal preset. */
-export function heuristicCustomParameters(variant: HeuristicVariantId): AICustomParameters {
+export function heuristicCustomParameters(
+  variant: HeuristicVariantId, maxDepth = HEURISTIC_MAX_DEPTH[variant],
+): AICustomParameters {
   const { normal } = HEURISTIC_CONFIG[variant];
   return Object.freeze({
-    maxDepth: Object.freeze({ type: "integer", min: 1, max: HEURISTIC_MAX_DEPTH[variant], default: normal.maxDepth }),
+    maxDepth: Object.freeze({ type: "integer", min: 1, max: maxDepth, default: normal.maxDepth }),
     mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: normal.mistakeRate }),
   });
 }

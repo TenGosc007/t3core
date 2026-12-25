@@ -18,9 +18,26 @@ export type Geometry = {
   readonly windows: readonly (readonly number[])[];
   /** Indices of the windows through each cell. */
   readonly cellWindows: readonly (readonly number[])[];
+  /** Cells next to each cell, in any direction. */
+  readonly neighbors: readonly (readonly number[])[];
   /** Weight of an open window by the number of one player's symbols; grows tenfold per symbol. */
   readonly weights: readonly number[];
 };
+
+/** The up to eight cells around each cell of a board. */
+function createNeighbors(rows: number, columns: number): readonly (readonly number[])[] {
+  return Array.from({ length: rows * columns }, (_, cell) => {
+    const row = Math.floor(cell / columns);
+    const column = cell % columns;
+    const neighbors: number[] = [];
+    for (let r = Math.max(0, row - 1); r <= Math.min(rows - 1, row + 1); r++) {
+      for (let c = Math.max(0, column - 1); c <= Math.min(columns - 1, column + 1); c++) {
+        if (r !== row || c !== column) neighbors.push(r * columns + c);
+      }
+    }
+    return neighbors;
+  });
+}
 
 const geometries = new Map<string, Geometry>();
 
@@ -33,7 +50,10 @@ export function getLineGeometry(variant: VariantDescriptor): Geometry {
     const cellWindows: number[][] = Array.from({ length: variant.rows * variant.columns }, () => []);
     windows.forEach((window, index) => window.forEach((cell) => cellWindows[cell]?.push(index)));
     const weights = Array.from({ length: variant.winLength + 1 }, (_, count) => count === 0 ? 0 : 10 ** (count - 1));
-    geometry = { rows: variant.rows, columns: variant.columns, winLength: variant.winLength, windows, cellWindows, weights };
+    geometry = {
+      rows: variant.rows, columns: variant.columns, winLength: variant.winLength, windows, cellWindows, weights,
+      neighbors: createNeighbors(variant.rows, variant.columns),
+    };
     geometries.set(key, geometry);
   }
   return geometry;
@@ -49,6 +69,8 @@ export class LinePosition {
   /** Sum of window values from the AI's point of view. */
   score = 0;
   stones = 0;
+  /** Symbols next to each cell. */
+  private readonly _nearby: Uint8Array;
   /** Symbols of each side in every window. */
   private readonly _aiCounts: Uint8Array;
   private readonly _opponentCounts: Uint8Array;
@@ -62,6 +84,7 @@ export class LinePosition {
   constructor(private readonly _geometry: Geometry, board: BoardSnapshot, aiSymbol: PlayerSymbol) {
     const windowCount = _geometry.windows.length;
     this.cells = new Uint8Array(board.length);
+    this._nearby = new Uint8Array(board.length);
     this._aiCounts = new Uint8Array(windowCount);
     this._opponentCounts = new Uint8Array(windowCount);
     this._openToAI = windowCount;
@@ -94,6 +117,9 @@ export class LinePosition {
     let won = false;
     this.cells[cell] = change > 0 ? side : EMPTY;
     this.stones += change;
+    for (const neighbor of this._geometry.neighbors[cell] ?? []) {
+      this._nearby[neighbor] = (this._nearby[neighbor] ?? 0) + change;
+    }
     for (const window of this._geometry.cellWindows[cell] ?? []) {
       this._tally(window, -1);
       const count = (counts[window] ?? 0) + change;
@@ -141,10 +167,11 @@ export class LinePosition {
   hasDoubleThreat(side: Side): boolean {
     if (this.threatsOf(side) < 2) return false;
     const [own, other] = side === AI ? [this._aiCounts, this._opponentCounts] : [this._opponentCounts, this._aiCounts];
+    const short = this._geometry.winLength - 1;
     let first = -1;
-    for (const [index, window] of this._geometry.windows.entries()) {
-      if (own[index] !== this._geometry.winLength - 1 || other[index] !== 0) continue;
-      const cell = window.find((candidate) => this.cells[candidate] === EMPTY) ?? -1;
+    for (let window = 0; window < own.length; window++) {
+      if (own[window] !== short || other[window] !== 0) continue;
+      const cell = this._emptyCell(window);
       if (first === -1) first = cell;
       else if (cell !== first) return true;
     }
@@ -155,12 +182,17 @@ export class LinePosition {
   threatCell(side: Side): number {
     if (this.threatsOf(side) === 0) return -1;
     const [own, other] = side === AI ? [this._aiCounts, this._opponentCounts] : [this._opponentCounts, this._aiCounts];
-    for (const [index, window] of this._geometry.windows.entries()) {
-      if (own[index] !== this._geometry.winLength - 1 || other[index] !== 0) continue;
-      const cell = window.find((candidate) => this.cells[candidate] === EMPTY);
-      if (cell !== undefined) return cell;
+    const short = this._geometry.winLength - 1;
+    // An index loop: this scan of every window runs for most moves of a playout.
+    for (let window = 0; window < own.length; window++) {
+      if (own[window] === short && other[window] === 0) return this._emptyCell(window);
     }
     return -1;
+  }
+
+  /** The first empty cell of a window, or -1 when it is full. */
+  private _emptyCell(window: number): number {
+    return this._geometry.windows[window]?.find((cell) => this.cells[cell] === EMPTY) ?? -1;
   }
 
   /**
@@ -195,6 +227,7 @@ export class LinePosition {
 
   /** Whether an occupied cell lies within `radius` cells of `cell`. */
   hasNeighbor(cell: number, radius: number): boolean {
+    if (radius === 1) return this._nearby[cell] !== 0;
     const { rows, columns } = this._geometry;
     const row = Math.floor(cell / columns);
     const column = cell % columns;
