@@ -8,10 +8,13 @@ minor release.
 
 | Engine | Same algorithm as | Variants | Options |
 | --- | --- | --- | --- |
-| `alphabeta-rust` | `alphabeta` | `classic-3x3` | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md) |
+| `alphabeta-rust` | `alphabeta` | All | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md) |
 
-On `classic-3x3`, `alphabeta-rust` plays the same moves as `alphabeta` from the
-same difficulty and seed.
+On every variant, `alphabeta-rust` plays the same moves as `alphabeta` from the
+same difficulty and seed; it only finds them faster. The difference matters at
+`hard` and `expert`. At `easy` and `normal` both answer in well under a
+millisecond, and the first move of the Rust engine takes a few milliseconds
+longer, because it compiles the module.
 
 ## Play against it
 
@@ -43,7 +46,7 @@ language:
 import { TicTacToe } from 't3core';
 import { rustEngines } from 't3core/rust';
 
-const { aiEngines } = TicTacToe.getCapabilities({ variant: 'classic-3x3', aiProviders: rustEngines });
+const { aiEngines } = TicTacToe.getCapabilities({ variant: 'gomoku-15x15', aiProviders: rustEngines });
 for (const { id, algorithm, implementation } of aiEngines) {
   console.log(id, algorithm, implementation);
 }
@@ -53,8 +56,8 @@ for (const { id, algorithm, implementation } of aiEngines) {
 // alphabeta-rust alphabeta rust
 ```
 
-A variant that a Rust engine doesn't support yet doesn't list it, so a screen
-built from capabilities offers it only where it works.
+A Rust engine added later may not support every variant. `getCapabilities()`
+lists an engine only where it works, so build the choice from it.
 
 `RUST_ENGINE_IDS` lists the IDs, and `isRustEngineId(value)` checks a saved or
 typed one. `AI_ENGINE_IDS` and `isAIEngineId()` from `t3core` cover only the
@@ -86,7 +89,8 @@ create a new one with the built-in `alphabeta`.
   `provider`, and don't include its difficulty. Keep the selected options
   yourself if a result screen needs them.
 - The search is synchronous, like the one of `alphabeta`: WebAssembly doesn't
-  move it off the main thread.
+  move it off the main thread. On `gomoku-15x15` at `expert`, a move can still
+  block it for tens of milliseconds.
 
 ## Next steps
 

@@ -4,10 +4,10 @@ import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { AIProvider } from "@/ai/providers/types";
 
 import { AI_DIFFICULTIES } from "@/ai/difficulty";
-import { ALPHA_BETA_CUSTOM_PARAMETERS } from "@/ai/engines/alphabeta/config";
+import { ALPHA_BETA_VARIANT_PARAMETERS } from "@/ai/engines/alphabeta/config";
 import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateLeveled } from "@/ai/providers/engineOptions";
 import { BUILTIN_ENGINE } from "@/ai/providers/players";
-import { VARIANT } from "@/game/constants";
+import { VARIANT_IDS } from "@/game/constants";
 
 import { RustAlphaBetaStrategy } from "./RustAlphaBetaStrategy";
 
@@ -54,10 +54,10 @@ export type RustAlphaBetaOptions =
   };
 
 /**
- * Alpha-beta search written in Rust and compiled to WebAssembly. Experimental:
- * it supports classic-3x3 only, where it plays the same moves as the built-in
- * alphabeta from the same seed. Register it with aiProviders and select it
- * with `engine: "alphabeta-rust"`. The module loads during the first
+ * Alpha-beta search written in Rust and compiled to WebAssembly. Experimental.
+ * On every variant it plays the same moves as the built-in alphabeta from the
+ * same difficulty and seed. Register it with aiProviders and select it with
+ * `engine: "alphabeta-rust"`. The module loads during the first
  * calculation; when it cannot, the action reports ai_initialization_failed.
  * @example
  * new TicTacToe({
@@ -72,11 +72,11 @@ export const rustAlphaBeta: AIProvider<typeof RUST_ENGINE.ALPHA_BETA, AlphaBetaS
     algorithm: BUILTIN_ENGINE.ALPHA_BETA,
     implementation: "rust",
     version: "0.1.0",
-    supportedVariants: Object.freeze([VARIANT.CLASSIC_3X3]),
+    supportedVariants: VARIANT_IDS,
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,
-    customParameters: Object.freeze({ [VARIANT.CLASSIC_3X3]: ALPHA_BETA_CUSTOM_PARAMETERS }),
+    customParameters: ALPHA_BETA_VARIANT_PARAMETERS,
     validateOptions: (input: unknown) => validateLeveled(input, readAlphaBetaCustom),
     create: (options: AlphaBetaStrategyOptions) => adaptStrategy(new RustAlphaBetaStrategy(options)),
   });

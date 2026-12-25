@@ -1,12 +1,15 @@
-import type { AIProvider, AIStrategy, BoardField, BoardSnapshot, PlayerSymbol } from "@/index";
+import type { AIProvider, AIStrategy, AivsAiInstance, BoardField, BoardSnapshot, PlayerSymbol } from "@/index";
 import type { RustEngineId } from "@/rust";
+import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { AI_DIFFICULTIES, TicTacToe, VARIANT_IDS } from "@/index";
 import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/rust";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
+import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
 
 const EMPTY: BoardSnapshot = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -32,11 +35,40 @@ function strategy(provider: AIProvider | undefined, options: object): AIStrategy
   return provider.create(provider.validateOptions(options));
 }
 
-function chooseMove(engine: AIStrategy, board: BoardSnapshot, aiSymbol: PlayerSymbol, signal = new AbortController().signal) {
+function chooseMove(
+  engine: AIStrategy, board: BoardSnapshot, aiSymbol: PlayerSymbol,
+  { rules = classic3x3Strategy, signal = new AbortController().signal }: { rules?: GameStrategy; signal?: AbortSignal } = {},
+) {
   return engine.calculateMove({
     board, aiSymbol, opponentSymbol: aiSymbol === "O" ? "X" : "O",
-    gameStatus: { status: "running" }, variant: classic3x3Strategy.descriptor, rules: classic3x3Strategy,
+    gameStatus: { status: "running" }, variant: rules.descriptor, rules,
   }, { signal });
+}
+
+/**
+ * Every position of `games` seeded random games, from the empty board to the
+ * end. Half of the moves go next to a symbol, so lines and threats appear.
+ */
+function randomPositions(rules: GameStrategy, games: number): { board: BoardSnapshot; toMove: PlayerSymbol }[] {
+  const { rows, columns } = rules.descriptor;
+  const random = mulberry32(1);
+  const positions: { board: BoardSnapshot; toMove: PlayerSymbol }[] = [];
+  for (let game = 0; game < games; game++) {
+    let board: BoardField[] = Array.from({ length: rows * columns }, (_, cell) => cell + 1);
+    let toMove: PlayerSymbol = "O";
+    while (rules.getStatus(board).status === "running") {
+      positions.push({ board, toMove });
+      const current = board;
+      const legal = rules.getLegalMoves(board, toMove);
+      const nearby = legal.filter((move) => current.some((field, cell) => typeof field === "string" &&
+        Math.abs(Math.floor(cell / columns) - Math.floor(move / columns)) <= 1 && Math.abs(cell % columns - move % columns) <= 1));
+      const move = pickRandom(random() < 0.5 && nearby.length > 0 ? nearby : legal, random);
+      board = [...board];
+      board[move] = toMove;
+      toMove = toMove === "O" ? "X" : "O";
+    }
+  }
+  return positions;
 }
 
 const typescriptAlphaBeta = BUILTIN_PROVIDERS.find(({ id }) => id === "alphabeta");
@@ -58,16 +90,40 @@ test.each([...presets, ...custom])("plays the moves of the TypeScript engine in 
   expect(different).toEqual([]);
 });
 
-test("capabilities list the Rust engine next to the TypeScript one, on its variants only", () => {
-  const list = (variant: (typeof VARIANT_IDS)[number]) =>
-    TicTacToe.getCapabilities({ variant, aiProviders: rustEngines }).aiEngines;
-  const [typescript, rust] = list("classic-3x3").filter(({ algorithm }) => algorithm === "alphabeta");
-  expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
-  expect(rust).toMatchObject({ id: "alphabeta-rust", implementation: "rust", acceptsSeed: true });
-  expect(rust?.difficulties).toEqual(typescript?.difficulties);
-  expect(rust?.customParameters).toEqual(typescript?.customParameters);
+const custom3 = { difficulty: "custom", custom: { maxDepth: 3, mistakeRate: 0.2 }, seed: 7 };
+// A deep search on 15x15 takes TypeScript up to half a second, so it gets fewer positions.
+const largeBoards = [
+  ...[fourInRow5x5Strategy, fiveInRow7x7Strategy].flatMap((rules) =>
+    [...presets, custom3].map((options) => ({ rules, options, limit: 200 }))),
+  ...[...presets, custom3].map((options) => ({
+    rules: gomoku15x15Strategy, options, limit: { easy: 200, normal: 100, hard: 30, expert: 10 }[options.difficulty] ?? 30,
+  })),
+];
+
+test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descriptor.id: $options", async ({ rules, options, limit }) => {
+  const typescript = strategy(typescriptAlphaBeta, options);
+  const rust = strategy(rustAlphaBeta, options);
+  const all = randomPositions(rules, 12);
+  const positions = all.filter((_, index) => index % Math.ceil(all.length / limit) === 0);
+  const different: string[] = [];
+  for (const { board, toMove } of positions) {
+    const [expected, actual] = await Promise.all([
+      chooseMove(typescript, board, toMove, { rules }), chooseMove(rust, board, toMove, { rules }),
+    ]);
+    if (actual !== expected) different.push(`${board.join()}: ${actual} instead of ${expected}`);
+  }
+  expect(positions.length).toBeGreaterThan(5);
+  expect(different).toEqual([]);
+}, 30_000);
+
+test("capabilities list the Rust engine next to the TypeScript one, on every variant", () => {
   for (const variant of VARIANT_IDS) {
-    expect(list(variant).some(({ id }) => id === "alphabeta-rust")).toBe(variant === "classic-3x3");
+    const { aiEngines } = TicTacToe.getCapabilities({ variant, aiProviders: rustEngines });
+    const [typescript, rust] = aiEngines.filter(({ algorithm }) => algorithm === "alphabeta");
+    expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
+    expect(rust).toMatchObject({ id: "alphabeta-rust", implementation: "rust", acceptsSeed: true });
+    expect(rust?.difficulties).toEqual(typescript?.difficulties);
+    expect(rust?.customParameters).toEqual(typescript?.customParameters);
   }
 });
 
@@ -90,10 +146,29 @@ test("a whole game runs through the facade", async () => {
   game.dispose();
 });
 
+test.each(VARIANT_IDS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
+  const finish = async (game: AivsAiInstance) => {
+    const result = await game.run();
+    const { moves } = game.snapshot;
+    game.dispose();
+    return { result, moves };
+  };
+  const rust = await finish(new TicTacToe({
+    mode: "aivsai", variant, aiProviders: rustEngines,
+    aiPlayers: [{ engine: "alphabeta-rust", seed: 1 }, { engine: "alphabeta-rust", seed: 2 }],
+  }));
+  expect(rust.result).toMatchObject({ status: "success" });
+  expect(rust).toEqual(await finish(new TicTacToe({ mode: "aivsai", variant, aiPlayers: [{ seed: 1 }, { seed: 2 }] })));
+});
+
 test("rejects boards it cannot search", async () => {
   const engine = strategy(rustAlphaBeta, {});
   await expect(chooseMove(engine, [1, 2, 3, 4], "O")).rejects.toThrow(RangeError);
   await expect(chooseMove(engine, ["X", "O", "X", "X", "O", "X", "O", "X", "O"], "O")).rejects.toThrow("no legal moves");
+  const rules = fourInRow5x5Strategy;
+  await expect(chooseMove(engine, EMPTY, "O", { rules })).rejects.toThrow(RangeError);
+  const full: BoardSnapshot = Array.from({ length: 25 }, (_, cell) => cell % 2 === 0 ? "O" : "X");
+  await expect(chooseMove(engine, full, "O", { rules })).rejects.toThrow("no legal moves");
 });
 
 afterEach(() => {
@@ -108,7 +183,7 @@ test("a request cancelled while the module loads keeps the random sequence", asy
   const options = { difficulty: "normal", seed: 3 };
   const engine = strategy(fresh, options);
   const controller = new AbortController();
-  const cancelled = chooseMove(engine, EMPTY, "O", controller.signal);
+  const cancelled = chooseMove(engine, EMPTY, "O", { signal: controller.signal });
   controller.abort();
   await expect(cancelled).rejects.toThrow("aborted");
 

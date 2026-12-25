@@ -13,11 +13,11 @@ import { aiConfig } from "../lib/engines.mjs";
 import { centralMove } from "../lib/games.mjs";
 import { time } from "../lib/harness.mjs";
 
-// Replies before the samples, so both engines run optimized code.
-const WARMUP = 50;
-const REPLIES = 100;
-const GAMES = 30;
-const COLD_STARTS = 15;
+// Samples per scenario. Warm-up runs come first, so both engines run optimized
+// code. A deep search on the larger boards takes up to half a second, so they
+// get fewer samples; the number never depends on the engine.
+const SMALL_BOARD = { warmup: 50, replies: 100, gameWarmup: 5, games: 30, coldStarts: 15 };
+const LARGE_BOARD = { warmup: 5, replies: 15, gameWarmup: 1, games: 4, coldStarts: 5 };
 
 /** Pairs of a TypeScript and a Rust engine with the same algorithm on a variant. */
 function enginePairs(TicTacToe, variant, rustEngines) {
@@ -43,7 +43,7 @@ async function sampleWarm(measure, count, warmup) {
 }
 
 /** Times the first move of an AI that opens the game on an empty board. */
-function sampleOpeningMove(TicTacToe, options, configure) {
+function sampleOpeningMove(TicTacToe, options, configure, counts) {
   return sampleWarm(async (index) => {
     const game = new TicTacToe({ ...options, mode: "singleplayer", humanSymbol: "X", ai: configure(index + 1) });
     try {
@@ -53,14 +53,14 @@ function sampleOpeningMove(TicTacToe, options, configure) {
     } finally {
       game.dispose();
     }
-  }, REPLIES, WARMUP);
+  }, counts.replies, counts.warmup);
 }
 
 /**
  * Times the reply to the human's next move after `prefix` human moves; undo()
  * restores the position. Returns no samples when the game ends before that.
  */
-async function sampleReply(TicTacToe, options, configure, prefix) {
+async function sampleReply(TicTacToe, options, configure, counts, prefix) {
   const game = new TicTacToe({ ...options, mode: "singleplayer", ai: configure(1) });
   try {
     await game.start();
@@ -76,14 +76,14 @@ async function sampleReply(TicTacToe, options, configure, prefix) {
       const answered = game.getSnapshot().movesCount === snapshot.movesCount + 2;
       if (!answered || game.undo().status !== "success") throw new Error("The AI did not answer the move");
       return duration;
-    }, REPLIES, WARMUP);
+    }, counts.replies, counts.warmup);
   } finally {
     game.dispose();
   }
 }
 
 /** Times whole games of an engine against itself, each with new seeds. */
-function sampleGames(TicTacToe, options, configure) {
+function sampleGames(TicTacToe, options, configure, counts) {
   return sampleWarm(async (index) => {
     const aiPlayers = [configure(index * 2 + 1), configure(index * 2 + 2)];
     const game = new TicTacToe({ ...options, mode: "aivsai", aiPlayers });
@@ -95,14 +95,14 @@ function sampleGames(TicTacToe, options, configure) {
     } finally {
       game.dispose();
     }
-  }, GAMES, 5);
+  }, counts.games, counts.gameWarmup);
 }
 
 /**
  * Times a fresh process from importing t3core to the first AI move. A Rust
  * engine also imports its entry and compiles the WebAssembly module.
  */
-function sampleColdStart(entryUrl, rustUrl, variant, ai) {
+function sampleColdStart(entryUrl, rustUrl, variant, ai, count) {
   const providers = rustUrl ? `(await import(${JSON.stringify(rustUrl)})).rustEngines` : "[]";
   const options = JSON.stringify({ mode: "singleplayer", humanSymbol: "X", variant, ai });
   const code = `const started = performance.now();
@@ -112,7 +112,7 @@ function sampleColdStart(entryUrl, rustUrl, variant, ai) {
     const duration = performance.now() - started;
     if (game.getSnapshot().movesCount !== 1) throw new Error("The AI did not open the game");
     process.stdout.write(String(duration));`;
-  return Array.from({ length: COLD_STARTS }, () => {
+  return Array.from({ length: count }, () => {
     const result = spawnSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8" });
     if (result.status !== 0) throw new Error(result.stderr);
     return Number(result.stdout);
@@ -127,7 +127,7 @@ export async function createEngineScenarios({ TicTacToe, VARIANT_IDS }, { entryU
 
   const scenarios = [];
   for (const variant of VARIANT_IDS) {
-    const prefix = variant === "classic-3x3" ? 2 : 4;
+    const [prefix, counts] = variant === "classic-3x3" ? [2, SMALL_BOARD] : [4, LARGE_BOARD];
     for (const pair of enginePairs(TicTacToe, variant, rustEngines)) {
       /** Adds one scenario per engine; the shared group puts them in one row. */
       const compare = (name, label, run) => {
@@ -146,15 +146,17 @@ export async function createEngineScenarios({ TicTacToe, VARIANT_IDS }, { entryU
       for (const difficulty of pair.rust.difficulties) {
         const configure = (engine) => (seed) => aiConfig(engine, difficulty, seed);
         compare(`first-move:${difficulty}`, `First move on an empty board, ${difficulty}`,
-          (engine, options) => sampleOpeningMove(TicTacToe, options, configure(engine)));
+          (engine, options) => sampleOpeningMove(TicTacToe, options, configure(engine), counts));
         compare(`reply:${difficulty}`, `Reply to the first move, ${difficulty}`,
-          (engine, options) => sampleReply(TicTacToe, options, configure(engine), 0));
+          (engine, options) => sampleReply(TicTacToe, options, configure(engine), counts, 0));
         compare(`middle:${difficulty}`, `Reply after ${prefix} moves each, ${difficulty}`,
-          (engine, options) => sampleReply(TicTacToe, options, configure(engine), prefix));
+          (engine, options) => sampleReply(TicTacToe, options, configure(engine), counts, prefix));
         compare(`game:${difficulty}`, `Whole AI-vs-AI game, ${difficulty}`,
-          (engine, options) => sampleGames(TicTacToe, options, configure(engine)));
+          (engine, options) => sampleGames(TicTacToe, options, configure(engine), counts));
         compare(`cold-start:${difficulty}`, `Cold start: import and first move, ${difficulty}`,
-          (engine) => sampleColdStart(entryUrl, engine === pair.rust ? rustUrl : null, variant, aiConfig(engine, difficulty, 1)));
+          (engine) => sampleColdStart(
+            entryUrl, engine === pair.rust ? rustUrl : null, variant, aiConfig(engine, difficulty, 1), counts.coldStarts,
+          ));
       }
     }
   }

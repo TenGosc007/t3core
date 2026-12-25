@@ -4,13 +4,7 @@
 //! scores: `src/tests/ai/rustAlphaBeta.test.ts` compares them on every
 //! reachable position.
 
-/// One cell of the board.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Cell {
-    Empty,
-    Ai,
-    Opponent,
-}
+use crate::board::{Cell, parse_cells};
 
 pub const CELLS: usize = 9;
 
@@ -39,19 +33,9 @@ const LINES: [[usize; 3]; 8] = [
 
 /// Reads a board from the numbers JavaScript sends: 0 empty, 1 AI, 2 opponent.
 pub fn parse_board(values: &[u8]) -> Result<Board, String> {
-    if values.len() != CELLS {
-        return Err(format!("expected {CELLS} cells, got {}", values.len()));
-    }
-    let mut board = [Cell::Empty; CELLS];
-    for (cell, value) in board.iter_mut().zip(values) {
-        *cell = match value {
-            0 => Cell::Empty,
-            1 => Cell::Ai,
-            2 => Cell::Opponent,
-            other => return Err(format!("unknown cell value {other}")),
-        };
-    }
-    Ok(board)
+    parse_cells(values)?
+        .try_into()
+        .map_err(|cells: Vec<Cell>| format!("expected {CELLS} cells, got {}", cells.len()))
 }
 
 /// Every move with the best score, in `MOVE_ORDER`.
@@ -138,19 +122,10 @@ fn winner(board: &Board) -> Option<Cell> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::board::draw;
 
-    /// Parses a drawing such as `"XX. OO. ..."`: X is the AI, O its opponent.
     fn board(drawing: &str) -> Board {
-        let values: Vec<u8> = drawing
-            .chars()
-            .filter(|character| !character.is_whitespace())
-            .map(|character| match character {
-                'X' => 1,
-                'O' => 2,
-                _ => 0,
-            })
-            .collect();
-        parse_board(&values).unwrap()
+        draw(drawing).try_into().unwrap()
     }
 
     #[test]

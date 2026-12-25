@@ -510,17 +510,18 @@ does not contain it. The work is split at one call per move:
 
 | Part | Responsibility |
 | --- | --- |
-| [`rust/engine`](rust/engine/src/lib.rs) | The search. `lib.rs` converts JavaScript values; the search modules are plain Rust, tested with `cargo test`. It returns every best move and holds no state between calls. |
+| [`rust/engine`](rust/engine/src/lib.rs) | The search. `lib.rs` converts JavaScript values; the search modules are plain Rust, tested with `cargo test`. `classic.rs` searches 3x3 completely; `lines.rs` searches the larger boards to a limited depth on a `LinePosition`, like `heuristicSearch.ts`. A call returns every best move and leaves only the line layout of its board size for the next one. |
 | [`RustAlphaBetaStrategy`](src/ai/engines/rust/RustAlphaBetaStrategy.ts) | Levels, mistakes, tie-breaks and the seeded generator, used in the same order as in `AlphaBetaStrategy`. |
 | [`loadEngine`](src/ai/engines/rust/loadEngine.ts) | One lazily created module instance for all games; a failure becomes `ai_initialization_failed` and the next calculation tries again. |
 | [`provider`](src/ai/engines/rust/provider.ts) | Provider metadata, engine IDs and the guard. |
 
 Option validation is shared with the built-in engines in
 [`engineOptions.ts`](src/ai/providers/engineOptions.ts). `alphabeta-rust`
-supports `classic-3x3`, where
-[a test](src/tests/ai/rustAlphaBeta.test.ts) compares it with the TypeScript
-engine on every reachable position. A variant is added to `supportedVariants`
-together with its Rust search and the same comparison.
+supports every variant and reads its levels from the configuration of the
+TypeScript engine.
+[A test](src/tests/ai/rustAlphaBeta.test.ts) compares the moves of both engines
+on every reachable 3x3 position and on positions from random games on the larger
+boards. A change to one search needs the same change to the other.
 
 ## Build and verification boundaries
 

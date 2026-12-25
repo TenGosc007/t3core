@@ -21,5 +21,7 @@ fn main() -> Result<()> {
         // Node.js load its fetch implementation, which delays the first move.
         .bundler(true)?
         .typescript(true)
+        // Function names help only in a debugger and are a fifth of the module.
+        .remove_name_section(true)
         .generate(output)
 }

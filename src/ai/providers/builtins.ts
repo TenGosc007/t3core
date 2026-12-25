@@ -5,11 +5,11 @@ import type { MCTSCustomSettings } from "@/ai/engines/mcts/config";
 
 import { AI_DIFFICULTIES, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import { AlphaBetaStrategy } from "@/ai/engines/alphabeta/AlphaBetaStrategy";
-import { ALPHA_BETA_CUSTOM_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
+import { ALPHA_BETA_VARIANT_PARAMETERS } from "@/ai/engines/alphabeta/config";
 import { mctsCustomParameters } from "@/ai/engines/mcts/config";
 import { MCTSStrategy, type MCTSStrategyOptions } from "@/ai/engines/mcts/MCTSStrategy";
 import { RandomStrategy } from "@/ai/engines/random/RandomStrategy";
-import { VARIANT, VARIANT_IDS } from "@/game/constants";
+import { VARIANT_IDS } from "@/game/constants";
 
 import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateCommon, validateLeveled } from "./engineOptions";
 import { BUILTIN_ENGINE } from "./players";
@@ -63,12 +63,7 @@ const alphaBetaProvider: BuiltinProvider<typeof BUILTIN_ENGINE.ALPHA_BETA, Alpha
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,
-    customParameters: Object.freeze({
-      [VARIANT.CLASSIC_3X3]: ALPHA_BETA_CUSTOM_PARAMETERS,
-      [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5),
-      [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7),
-      [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15),
-    }),
+    customParameters: ALPHA_BETA_VARIANT_PARAMETERS,
     validateOptions: (input: unknown) => validateLeveled(input, readAlphaBetaCustom),
     create: (options: AlphaBetaStrategyOptions) => adaptStrategy(new AlphaBetaStrategy(options)),
     describe: (options: AlphaBetaStrategyOptions) => Object.freeze({

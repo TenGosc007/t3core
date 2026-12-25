@@ -97,6 +97,11 @@ export const HEURISTIC_CONFIG: Readonly<Record<HeuristicVariantId, Readonly<Reco
     }),
   });
 
+/** Whether a variant is searched with {@link HEURISTIC_CONFIG}. */
+export function isHeuristicVariant(id: string | undefined): id is HeuristicVariantId {
+  return id !== undefined && Object.prototype.hasOwnProperty.call(HEURISTIC_CONFIG, id);
+}
+
 /**
  * Deepest custom search per larger board. The search is synchronous and cannot
  * be interrupted, so each limit is the deepest level whose slowest measured
@@ -117,6 +122,14 @@ export function heuristicCustomParameters(variant: HeuristicVariantId): AICustom
     mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: normal.mistakeRate }),
   });
 }
+
+/** Custom difficulty ranges by variant, published as provider metadata. */
+export const ALPHA_BETA_VARIANT_PARAMETERS: Readonly<Record<VariantId, AICustomParameters>> = Object.freeze({
+  [VARIANT.CLASSIC_3X3]: ALPHA_BETA_CUSTOM_PARAMETERS,
+  [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5),
+  [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7),
+  [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15),
+});
 
 /** Custom settings on a larger board: random tie-breaks, a one-cell field of view and threat reading. */
 export function customHeuristicSettings({ maxDepth, mistakeRate }: AlphaBetaCustomSettings): HeuristicSettings {

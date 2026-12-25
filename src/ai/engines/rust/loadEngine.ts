@@ -14,9 +14,15 @@ declare const WebAssembly: {
 /** The search functions of the Rust module, callable once it is instantiated. */
 export type RustEngine = {
   readonly classicBestMoves: typeof bindings.classicBestMoves;
+  readonly lineBestMoves: typeof bindings.lineBestMoves;
+  readonly lineNearbyMoves: typeof bindings.lineNearbyMoves;
 };
 
-const engine: RustEngine = Object.freeze({ classicBestMoves: bindings.classicBestMoves });
+const engine: RustEngine = Object.freeze({
+  classicBestMoves: bindings.classicBestMoves,
+  lineBestMoves: bindings.lineBestMoves,
+  lineNearbyMoves: bindings.lineNearbyMoves,
+});
 
 let loading: Promise<RustEngine> | null = null;
 
@@ -38,8 +44,9 @@ async function instantiate(): Promise<RustEngine> {
 
 /**
  * Compiles and instantiates the WebAssembly module on the first call. Every
- * game shares the one instance: a search is synchronous and leaves no state in
- * it, so games cannot affect each other and there is nothing to dispose.
+ * game shares the one instance: a search is synchronous and leaves nothing in it
+ * but the line layout of the board sizes seen so far, so games cannot affect
+ * each other and there is nothing to dispose.
  * @throws {AIProviderError} ai_initialization_failed when WebAssembly is
  *   missing or a Content Security Policy blocks it.
  */
