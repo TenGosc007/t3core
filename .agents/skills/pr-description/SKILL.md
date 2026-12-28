@@ -16,7 +16,9 @@ and leave no template comments in the output.
 
 ## Arguments
 
-- Optional base branch. Default: `main`.
+- Optional base branch. Default: `main`, or `release/<VERSION>` for a change that
+  belongs to the next major version; see
+  [Where changes go](../../../CONTRIBUTING.md#where-changes-go).
 - `--run-checks`: run the project verification commands before writing the
   Verification section. Without it, do not run them.
 - Accept the same options when requested in prose. If the base does not
