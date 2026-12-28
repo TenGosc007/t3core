@@ -16,6 +16,8 @@ export type MoveContext = {
   variant?: VariantDescriptor;
   /** The move that produced the position; ultimate-9x9 needs it to know where the next one may go. */
   lastMove?: GameMove | null;
+  /** Every move that produced the position, oldest first. */
+  moves?: readonly GameMove[];
   /** Rules of the variant; provider inputs always carry them. Without them every empty cell is legal. */
   rules?: GameRules;
 };

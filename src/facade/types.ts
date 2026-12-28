@@ -41,7 +41,7 @@ type InstanceAccessors<Mode extends SessionMode> = {
    * @returns A frozen snapshot suitable for an external store subscription.
    */
   getSnapshot(): SnapshotFor<Mode>;
-  /** Number of occupied cells in the current position, including after undo. */
+  /** Number of moves that produced the current position, including after undo. */
   readonly movesCount: number;
   /**
    * Milliseconds spent in the current turn so far, for a running clock; null

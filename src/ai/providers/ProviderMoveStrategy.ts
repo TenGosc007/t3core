@@ -1,8 +1,10 @@
 import type { AIStrategy } from "./types";
 import type { MoveContext, MoveStrategy } from "@/ai/types";
-import type { VariantDescriptor } from "@/game/contracts";
+import type { GameMove, VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameRules } from "@/strategies/strategies.types";
+
+const NO_MOVES: readonly GameMove[] = Object.freeze([]);
 
 /** Adapts a provider to the internal board/context move-selection interface. */
 export class ProviderMoveStrategy implements MoveStrategy {
@@ -33,6 +35,7 @@ export class ProviderMoveStrategy implements MoveStrategy {
       board, aiSymbol, opponentSymbol,
       gameStatus: Object.freeze({ ...context.gameStatus }),
       lastMove: context.lastMove ?? null,
+      moves: context.moves ?? NO_MOVES,
       variant: this._variant,
       rules: this._rules,
     }), Object.freeze({ signal: request.signal }));

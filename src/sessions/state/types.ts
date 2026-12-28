@@ -91,7 +91,7 @@ type SnapshotBase = {
   readonly ultimate: UltimateState | null;
   /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
-  /** Occupied cell count in the current position, including after undo. */
+  /** Number of moves that produced the current position, `moves.length`, including after undo. */
   readonly movesCount: number;
   /**
    * Whether a prior decision can be restored; an AI opening alone is not
