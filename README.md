@@ -14,14 +14,14 @@ a game, publishes its state and runs human and AI turns.
 
 - **Three modes**: local PvP, human vs AI, and AI vs AI move by move or as
   paced autoplay.
-- **Four boards**: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
-  Gomoku on 15×15. The larger boards end in a draw as soon as nobody can
-  complete a line.
+- **Five boards**: classic 3×3, four in a row on 5×5, five in a row on 7×7,
+  Gomoku on 15×15 and Ultimate Tic Tac Toe on 9×9. The larger boards end in a draw as soon as nobody can
+  win any more.
 - **AI engines**: alpha-beta search and Monte Carlo tree search (plain and
   hybrid MCTS), each with `easy`, `normal`, `hard` and `expert` presets or
   custom parameters, a random engine, and your own providers.
 - **Rust engine** (experimental): alpha-beta compiled to WebAssembly from the
-  separate `t3core/rust` entry, with the same moves as the TypeScript one on every board.
+  separate `t3core/rust` entry, with the same moves as the TypeScript one on every board except Ultimate.
 - **Setup discovery**: frozen lists, type guards and capability queries for
   building a pre-game screen without casts.
 - **Observable state**: frozen, cached snapshots and a `subscribe`/`getSnapshot`

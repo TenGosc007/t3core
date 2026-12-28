@@ -36,7 +36,7 @@ engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-mi
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
 | [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types and `replayBoard`, which rebuilds a position from its moves, are public. |
-| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards. |
+| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards and Ultimate Tic Tac Toe on 9×9. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations; enforces the undo and pause settings, measures time and summarizes finished snapshots. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
 | [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves game settings and per-instance provider catalogs, describes AI players, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
@@ -110,12 +110,23 @@ That check is sound, so it never ends a game that could still be won, and
 because it lives in `getStatus`, Game, snapshots, undo and AI simulations all
 see the same draw.
 
+[`ultimateStrategy`](src/strategies/variants/ultimate.ts) keeps the flat board of
+81 cells; [`ultimateBoard.ts`](src/strategies/variants/ultimateBoard.ts) maps
+them to small boards. Its legal moves depend on the last move, which `Game`
+passes from the history and the rules demand for a position with symbols:
+guessing would return illegal moves. `getStatus` needs only the board, and a
+draw is reported as soon as no line of small boards is winnable, so a running
+game always has a legal move. The optional `getUltimateState` fills
+`snapshot.ultimate`, and `isCellInPlay` lets `replayBoard` check the small board
+without evaluating the status twice.
+
 Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
 `VARIANT` object, the game variant registry and its tests. Alpha-beta dispatches on the variant ID:
 the full search handles only classic 3×3, and
 [the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
 presets in `HEURISTIC_CONFIG` and a custom depth limit in
-`HEURISTIC_MAX_DEPTH` for every other variant it supports.
+`HEURISTIC_MAX_DEPTH` for every n-in-a-row variant it supports. Ultimate has a
+search of its own with presets in `ULTIMATE_CONFIG`.
 
 ## State, snapshots, and history
 
@@ -460,13 +471,13 @@ session restart does not recreate its strategies or rewind their RNGs;
 recreate them (or the facade) to replay the original sequence.
 
 Built-in provider behavior versions are independent of the package version.
-Alpha-beta is at `2.1.0`: `2.0.0` added `easy` and `expert` and changed
-`normal`, and `2.1.0` added the larger boards without changing 3×3 play;
-random and MCTS are at `1.0.0`. Every built-in engine supports every ID in
+Alpha-beta is at `2.2.0`: `2.0.0` added `easy` and `expert` and changed
+`normal`, `2.1.0` added the larger boards without changing 3×3 play, and `2.2.0`
+added `ultimate-9x9`, as did `1.1.0` of random and MCTS. Every built-in engine supports every ID in
 `VARIANT_IDS`; `BUILTIN_PROVIDERS` lists alpha-beta, MCTS and random in the
 order capabilities report them, and `BUILTIN_ENGINE` names their IDs for
 internal code.
-On the larger boards alpha-beta searches to a depth limit with an incremental
+On the n-in-a-row boards alpha-beta searches to a depth limit with an incremental
 line heuristic, considers only cells within a field of view of occupied ones,
 and on stronger levels scores one-short lines and unblockable double threats
 as wins. Its presets per variant live in `HEURISTIC_CONFIG`, and the custom depth
@@ -474,7 +485,16 @@ limits, chosen to keep the slowest move near a quarter of a second, in
 `HEURISTIC_MAX_DEPTH`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type; `ALPHA_BETA_CONFIG`,
-`HEURISTIC_CONFIG` and `MCTS_CONFIG` must define every level.
+`HEURISTIC_CONFIG`, `ULTIMATE_CONFIG` and `MCTS_CONFIG` must define every level.
+
+On `ultimate-9x9` both searches share
+[`UltimatePosition`](src/ai/engines/ultimatePosition.ts), which keeps each small
+board as two bit masks and undoes moves in reverse order. Its score counts the
+lines of small boards each player can still win. The threat rules of the line
+search do not apply: a line one small board short may never be completed, because
+the opponent decides where its owner plays. The
+[alpha-beta search](src/ai/engines/alphabeta/ultimateSearch.ts) therefore counts
+only a legal winning move as a win.
 
 The [MCTS tree](src/ai/engines/mcts/mctsSearch.ts) plays a
 [`SearchGame`](src/ai/engines/mcts/searchGame.ts), which chooses the candidate and
@@ -486,7 +506,8 @@ and returns the most visited root move. Easy and normal run plain MCTS with
 random playouts; hard, expert and custom run hybrid MCTS. Its tree keeps only a
 winning move, or else the block of the opponent's win, when one exists, and its
 playouts take a win, block a loss and otherwise pick the most promising of a
-few nearby cells.
+few nearby cells. [`ultimateGame.ts`](src/ai/engines/mcts/ultimateGame.ts) does the
+same with every legal move of an `UltimatePosition`, and plays to the end of the game.
 The budget is a number of simulations, never time, so a seed reproduces the
 moves on any machine. Each calculation builds a fresh tree; a tree is never
 reused across moves, because strategies survive restart and undo.
@@ -520,7 +541,7 @@ does not contain it. The work is split at one call per move:
 
 Option validation is shared with the built-in engines in
 [`engineOptions.ts`](src/ai/providers/engineOptions.ts). `alphabeta-rust`
-supports every variant and reads its levels from the configuration of the
+supports every variant except `ultimate-9x9` and reads its levels from the configuration of the
 TypeScript engine.
 [A test](src/tests/ai/rustAlphaBeta.test.ts) compares the moves of both engines
 on every reachable 3x3 position and on positions from random games on the larger

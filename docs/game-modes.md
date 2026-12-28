@@ -23,6 +23,7 @@ built-in AI engine.
 | `four-in-row-5x5` | 5×5 | 4 in a row | As soon as no line can be completed |
 | `five-in-row-7x7` | 7×7 | 5 in a row | As soon as no line can be completed |
 | `gomoku-15x15` | 15×15 | 5 in a row (Gomoku) | As soon as no line can be completed |
+| `ultimate-9x9` | 9×9, nine small 3×3 boards | 3 small boards in a row ([rules](#ultimate-tic-tac-toe)) | As soon as nobody can win 3 small boards in a row |
 
 A row, a column or either diagonal counts, and a longer run also wins. On
 `gomoku-15x15` this is freestyle Gomoku: six or more in a row win too, and
@@ -42,6 +43,8 @@ On the larger boards, players would often fill the last cells although nobody
 can win any more. These variants end in a draw as soon as neither player can still
 complete a line:
 
+On the n-in-a-row boards:
+
 - A line is still possible for a player while it holds none of the
   opponent's symbols and its empty cells do not exceed that player's remaining
   moves. With `n` empty cells, the player to move has `ceil(n / 2)` moves left
@@ -56,6 +59,35 @@ complete a line:
 `'no-winnable-line'`. To pick a board on a setup screen, see
 [Build a setup screen](build-a-setup-screen.md); for the AI on the larger
 boards, see [Configure the AI](configure-the-ai.md#on-the-larger-boards).
+
+## Ultimate Tic Tac Toe
+
+`ultimate-9x9` is a 9×9 board made of nine small 3×3 boards. Three in a row
+wins a small board, and three small boards in a row win the game.
+
+- The first move goes anywhere. After that, the position of a move inside its
+  small board names the small board of the next one: a move in the top right cell
+  of any small board sends the opponent to the top right small board.
+- When that small board is already won or full, the opponent may play in any
+  small board that is still open.
+- A won small board accepts no more moves, even if it has empty cells. A full
+  one without a winner counts for nobody.
+- The game is drawn as soon as neither player can still win three small boards
+  in a row. The number of small boards won doesn't decide it.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'pvp', variant: 'ultimate-9x9' });
+await game.start();
+await game.playMove(10); // The center cell of the top left small board.
+console.log(game.snapshot.ultimate?.activeBoard); // 4, the center small board.
+console.log(game.snapshot.legalMoves); // [30, 31, 32, 39, 40, 41, 48, 49, 50]
+console.log(await game.playMove(0)); // { status: 'rejected', reason: 'illegal_move' }
+```
+
+Cells keep one index from 0 to 80, row by row across the whole board. To show the
+small boards, see [Render a game](render-a-game.md#small-boards).
 
 ## Player vs player
 

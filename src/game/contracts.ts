@@ -11,10 +11,11 @@ export type GameMove = { readonly player: PlayerSymbol; readonly position: numbe
 
 /**
  * Implemented variant identifier: classic-3x3 (three in a row on 3×3),
- * four-in-row-5x5 (four in a row on 5×5), five-in-row-7x7 (five in a row on 7×7)
- * or gomoku-15x15 (five in a row on 15×15).
+ * four-in-row-5x5 (four in a row on 5×5), five-in-row-7x7 (five in a row on 7×7),
+ * gomoku-15x15 (five in a row on 15×15) or ultimate-9x9 (nine small 3×3 boards,
+ * three won boards in a line).
  */
-export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15";
+export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15" | "ultimate-9x9";
 
 /** Resolved metadata, not a configuration object accepted by the constructor. */
 export type VariantDescriptor = {
@@ -24,7 +25,11 @@ export type VariantDescriptor = {
   readonly rows: number;
   /** Number of board columns. */
   readonly columns: number;
-  /** Required number of consecutive matching symbols in a winning line. */
+  /**
+   * Required number of consecutive matching symbols in a winning line. With
+   * smallBoards, both the symbols that win a small board and the won small
+   * boards that win the game.
+   */
   readonly winLength: number;
   /** Whether longer lines also win (at-least) or only exact-length lines count (exact). */
   readonly lineRule: "at-least" | "exact";
@@ -32,8 +37,31 @@ export type VariantDescriptor = {
    * When a position without a winner is a draw: full-board only once every cell
    * is occupied; no-winnable-line as soon as neither player can complete a line,
    * counting each player's remaining moves, so play ends without filling dead cells.
+   * With smallBoards, the line is one of small boards: play ends once every such
+   * line holds a board that each player can no longer win.
    */
   readonly drawRule: "full-board" | "no-winnable-line";
+  /**
+   * Size of the small boards that make up the board, or null for a single
+   * board. When set, a win takes small boards in a line instead of cells, and
+   * the last move decides where the next one goes; see SessionSnapshot.ultimate.
+   */
+  readonly smallBoards: { readonly rows: number; readonly columns: number } | null;
+};
+
+/** Result of a small board: its winner, a draw once it is full, or null while it is open. */
+export type SmallBoardResult = PlayerSymbol | "draw" | null;
+
+/** Small boards of an ultimate-9x9 position, numbered from 0 to 8 in row-major order. */
+export type UltimateState = {
+  /**
+   * The small board the next move must be played in. Null when every open
+   * board is allowed (at the start, or after a move that points to a closed
+   * one) and once the game is won or drawn.
+   */
+  readonly activeBoard: number | null;
+  /** Result of each of the nine small boards. */
+  readonly boards: readonly SmallBoardResult[];
 };
 
 /** Position without a winner or draw; session phase determines whether play is enabled. */
@@ -47,6 +75,8 @@ export type FinishedGameStatus =
     /**
      * Every completed line of the winner, each as zero-based row-major cell
      * indices. One move can complete two lines at once; highlight `lines.flat()`.
+     * With small boards, these are the lines that won the small boards of the
+     * winning line, so three or more lines of three cells.
      */
     readonly lines: readonly (readonly number[])[];
   }

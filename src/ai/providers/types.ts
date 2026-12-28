@@ -15,7 +15,7 @@ export type AIInput = {
   readonly gameStatus: Readonly<GameStatus>;
   /**
    * The move that produced the position, or null on an empty board. Pass it to
-   * the rules: in some variants it decides where the next move may go.
+   * the rules, which need it on ultimate-9x9: it decides where the next move goes.
    */
   readonly lastMove: GameMove | null;
   /** Resolved board dimensions and winning-line rules. */

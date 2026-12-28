@@ -1,4 +1,4 @@
-import type { GameMove } from "@/game/contracts";
+import type { GameMove, UltimateState } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol, PlayerSymbols } from "@/game/types/Symbol.types";
 import type { GameRules, GameStrategy } from "@/strategies";
@@ -234,6 +234,10 @@ export class Game implements IGame {
 
   get variant() { return this._strategy.descriptor; }
   get rules(): GameRules { return this._strategy; }
+  /** A new object on every read; the session snapshot keeps one per position. */
+  get ultimate(): UltimateState | null {
+    return this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
+  }
 
   /**
    * Restores the game to a previous state by index.

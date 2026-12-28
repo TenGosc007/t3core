@@ -171,6 +171,10 @@ The session validates the returned move through the same Game rules as human
 input. A rule-specific human refusal is `rejected/illegal_move`; an invalid AI
 answer produces `error/illegal_ai_move`.
 
+On `ultimate-9x9` the last move decides where the next one may go. There,
+`isLegalMove` and `getLegalMoves` throw `TypeError` for a position with symbols
+when you omit `lastMove`; during a simulation, pass the move simulated last.
+
 Each calculation receives a distinct `AbortSignal`. Stop, restart, valid undo
 and disposal abort the active request and settle the old action as
 `aborted`. A completed request's signal is not subsequently aborted. Remove

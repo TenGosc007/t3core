@@ -16,7 +16,8 @@ export type AlphaBetaSettings = {
  * Parameters of the custom alpha-beta difficulty, selected with
  * `difficulty: "custom"`. Omitted values use the variant's normal preset.
  * maxDepth is an integer from 1 to 9 on classic-3x3 (9 is a full search), 1 to 9
- * on four-in-row-5x5, 1 to 6 on five-in-row-7x7 and 1 to 4 on gomoku-15x15.
+ * on four-in-row-5x5, 1 to 6 on five-in-row-7x7, 1 to 4 on gomoku-15x15 and
+ * 1 to 6 on ultimate-9x9.
  * mistakeRate is the
  * probability of a random move, from 0 to 1.
  */
@@ -66,7 +67,7 @@ export function customAlphaBetaSettings({ maxDepth, mistakeRate }: AlphaBetaCust
 }
 
 /** Variants searched with a depth limit and a line heuristic instead of a full search. */
-export type HeuristicVariantId = Exclude<VariantId, typeof VARIANT.CLASSIC_3X3>;
+export type HeuristicVariantId = Exclude<VariantId, typeof VARIANT.CLASSIC_3X3 | typeof VARIANT.ULTIMATE_9X9>;
 
 /**
  * Per-difficulty knobs on the larger boards, where a full search is impossible.
@@ -125,12 +126,34 @@ export function heuristicCustomParameters(
   });
 }
 
+/**
+ * Per-difficulty knobs on ultimate-9x9. Most moves have at most nine replies,
+ * but a move that points to a closed small board allows every open one, so the
+ * slowest positions of a game decide the depth.
+ */
+export const ULTIMATE_CONFIG: Readonly<Record<AIDifficulty, AlphaBetaSettings>> = Object.freeze({
+  easy: { maxDepth: 1, mistakeRate: 0.3, deterministicTieBreak: false },
+  normal: { maxDepth: 2, mistakeRate: 0.15, deterministicTieBreak: false },
+  hard: { maxDepth: 4, mistakeRate: 0.1, deterministicTieBreak: true },
+  expert: { maxDepth: 6, mistakeRate: 0, deterministicTieBreak: false },
+});
+
+/** Custom difficulty ranges on ultimate-9x9, with defaults from the normal preset. */
+export function ultimateCustomParameters(maxDepth: number): AICustomParameters {
+  const { normal } = ULTIMATE_CONFIG;
+  return Object.freeze({
+    maxDepth: Object.freeze({ type: "integer", min: 1, max: maxDepth, default: normal.maxDepth }),
+    mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: normal.mistakeRate }),
+  });
+}
+
 /** Custom difficulty ranges by variant, published as provider metadata. */
 export const ALPHA_BETA_VARIANT_PARAMETERS: Readonly<Record<VariantId, AICustomParameters>> = Object.freeze({
   [VARIANT.CLASSIC_3X3]: ALPHA_BETA_CUSTOM_PARAMETERS,
   [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5),
   [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7),
   [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15),
+  [VARIANT.ULTIMATE_9X9]: ultimateCustomParameters(6),
 });
 
 /** Custom settings on a larger board: random tie-breaks, a one-cell field of view and threat reading. */

@@ -85,6 +85,13 @@ position, or `restart()`; after a failed AI opening, or in a game created with
 `undo: false`, only `restart()` helps. See
 [Handle results and errors](handle-results-and-errors.md#ai-failures).
 
+## A move on an empty cell is refused with `illegal_move`
+
+On `ultimate-9x9` the previous move names the small board to play in, and a won
+small board is closed even when it has empty cells. Accept input only on
+`snapshot.legalMoves`, and highlight `snapshot.ultimate.activeBoard`; see
+[Render a game](render-a-game.md#small-boards).
+
 ## An uncaught error comes from my subscriber or event handler
 
 Callback exceptions are reported as uncaught errors instead of reaching the

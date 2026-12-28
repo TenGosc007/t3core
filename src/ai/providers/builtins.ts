@@ -30,10 +30,11 @@ export type BuiltinProvider<Id extends AIEngineId = AIEngineId, Options extends 
  * easy and expert and made normal block immediate threats. The custom difficulty
  * adds a configuration without changing any preset, so the version stayed.
  * 2.1.0 adds the heuristic search of the larger boards; classic-3x3 play is unchanged.
+ * 2.2.0, and 1.1.0 of the other engines, add ultimate-9x9 without changing play elsewhere.
  */
-const ALPHA_BETA_VERSION = "2.1.0";
-const RANDOM_VERSION = "1.0.0";
-const MCTS_VERSION = "1.0.0";
+const ALPHA_BETA_VERSION = "2.2.0";
+const RANDOM_VERSION = "1.1.0";
+const MCTS_VERSION = "1.1.0";
 /** Language of every built-in engine. */
 const IMPLEMENTATION = "typescript";
 

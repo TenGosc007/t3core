@@ -19,7 +19,7 @@ any compatible AI engine supports only `pvp`.
 
 `TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
 variants with a compatible engine for the AI modes. Each entry is the frozen
-variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`, `drawRule`), and its
+variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`, `drawRule`, `smallBoards`), and its
 `id` is typed as `VariantId`, so it needs no guard:
 
 ```js
@@ -31,8 +31,9 @@ for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
 }
 ```
 
-Every mode lists `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7` and
-`gomoku-15x15`, in that order. Size the board from `rows` and `columns`, and read the AI options
+Every mode lists `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7`,
+`gomoku-15x15` and `ultimate-9x9`, in that order. `smallBoards` is `null` except on
+`ultimate-9x9`, whose `winLength` counts both cells and small boards. Size the board from `rows` and `columns`, and read the AI options
 per variant, because their ranges differ; the lists let a screen pick up future
 variants without code changes.
 

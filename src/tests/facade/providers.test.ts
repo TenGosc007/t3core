@@ -16,14 +16,14 @@ test("capabilities are frozen metadata and never validate options or create engi
     modes: ["pvp", "singleplayer", "aivsai"], defaultAIEngine: "alphabeta",
     aiEngines: [
       {
-        id: "alphabeta", version: "2.1.0",
+        id: "alphabeta", version: "2.2.0",
         difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
       {
-        id: "mcts", version: "1.0.0",
+        id: "mcts", version: "1.1.0",
         difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
-      { id: "random", version: "1.0.0", difficulties: [], defaultDifficulty: null },
+      { id: "random", version: "1.1.0", difficulties: [], defaultDifficulty: null },
       { id: "choice", version: "1.0.0", difficulties: [], defaultDifficulty: null },
     ],
   });

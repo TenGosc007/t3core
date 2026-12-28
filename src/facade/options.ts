@@ -128,8 +128,8 @@ export type GameSettingsOptions =
 
 type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {
   /**
-   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7 or gomoku-15x15.
-   * The larger boards end in a draw as soon as no line can be completed.
+   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7, gomoku-15x15
+   * or ultimate-9x9. The larger boards end in a draw as soon as nobody can win.
    */
   readonly variant?: VariantId;
   /** Additional providers local to this game; IDs must be unique, including built-ins. */

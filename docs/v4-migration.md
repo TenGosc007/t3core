@@ -1,7 +1,8 @@
 # Migrating to 4.0
 
-t3core 4.0 tells AI providers which move produced a position, for rules in
-which the last move decides where the next one may go. Upgrading from 2.x?
+t3core 4.0 adds Ultimate Tic Tac Toe, the `ultimate-9x9` variant, and tells AI
+providers which move produced a position, because in that game it decides where
+the next one may go. Upgrading from 2.x?
 Follow [Migrating to 3.0](v3-migration.md) first.
 
 ## Who is affected
@@ -9,9 +10,28 @@ Follow [Migrating to 3.0](v3-migration.md) first.
 | Change | Affects | Required step |
 | --- | --- | --- |
 | `AIInput` has a new required field, `lastMove` | Code that builds an `AIInput` by hand, for example in a provider's tests | [Pass the last move](#pass-the-last-move) |
+| `VariantId`, `VARIANT_IDS` and `getVariants()` include `ultimate-9x9` | An exhaustive `switch` or `Record<VariantId, …>`, and a setup screen that lists every variant | [Handle the new variant](#handle-the-new-variant) |
+| A variant descriptor has a new required field, `smallBoards` | Code that builds a `VariantDescriptor` by hand, for example in tests | Add `smallBoards: null` |
+| `GameSnapshot` has a new required field, `ultimate` | Code that builds a snapshot by hand, for example in component tests | Add `ultimate: null` |
+| A provider with `supportedVariants: VARIANT_IDS` now also supports `ultimate-9x9` | Your own AI providers | List the variants the engine can play, or [pass the last move](#pass-the-last-move) |
 
 The games on the existing boards, including the moves of the built-in engines
 from the same seed, are unchanged.
+
+## Handle the new variant
+
+A `switch` or a `Record` over `VariantId` stops compiling until it covers
+`ultimate-9x9`. The game is playable on the whole 9×9 grid with the code you
+have, because `legalMoves` already follows its rules, but players need to see the
+small board to play in. Draw it from `snapshot.ultimate` as in
+[Render a game](render-a-game.md#small-boards), or leave the variant out of your
+list until you do:
+
+```js
+import { TicTacToe } from 't3core';
+
+const variants = TicTacToe.getVariants().filter(({ smallBoards }) => smallBoards === null);
+```
 
 ## Pass the last move
 
@@ -28,11 +48,14 @@ const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastM
 ```
 
 - `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7` and `gomoku-15x15` ignore
-  the argument, so a provider for these variants keeps working without it.
+  the argument, so a provider for these variants keeps working without it. On
+  `ultimate-9x9` both methods throw `TypeError` when a position has symbols and
+  the argument is missing.
 - When a provider simulates moves, pass the move it simulated last.
 - Where you build an `AIInput` yourself, add `lastMove`; it is `null` on an
   empty board.
 
 ## Next steps
 
+- [Play in each mode](game-modes.md#ultimate-tic-tac-toe): the rules of Ultimate Tic Tac Toe.
 - [AI providers](ai-providers.md): the input of a calculation and its rules.

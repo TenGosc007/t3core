@@ -79,6 +79,7 @@ export function createSnapshot(
   const common = {
     board,
     variant: game.variant,
+    ultimate: unchanged ? previous.ultimate : game.ultimate,
     currentPlayer,
     movesCount,
     legalMoves,
