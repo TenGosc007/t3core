@@ -60,7 +60,7 @@ const choice: AIProvider<'choice', { prefer: 'first' | 'last' }> = {
     return {
       async calculateMove(input, { signal }) {
         if (signal.aborted) throw new Error('Request cancelled');
-        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol);
+        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
         const index = prefer === 'first' ? moves[0] : moves[moves.length - 1];
         if (index === undefined) throw new Error('No legal moves');
         return index;
@@ -163,7 +163,7 @@ Declare the caller input type, for example
 
 `calculateMove(input, request)` returns `Promise<number>` with a zero-based legal
 move index. The frozen input contains the board, O/X symbols, current status,
-variant descriptor and stateless `GameRules`. Simulate on a private board copy,
+variant descriptor, `lastMove` and stateless `GameRules`. Simulate on a private board copy,
 using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
 `getStatus` applies the variant's `drawRule`, so on the larger boards it reports
 a draw before the board is full.
@@ -286,7 +286,7 @@ export function createControlledAI() {
     /** Answers the oldest request with its first legal move. */
     async respond() {
       const { input, resolve } = await next();
-      const [cell] = input.rules.getLegalMoves(input.board, input.aiSymbol);
+      const [cell] = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
       if (cell === undefined) throw new Error('No legal moves');
       resolve(cell);
     },

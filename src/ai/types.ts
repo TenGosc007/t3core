@@ -1,7 +1,8 @@
-import type { VariantDescriptor } from "@/game/contracts";
+import type { GameMove, VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
+import type { GameRules } from "@/strategies/strategies.types";
 
 /** Context passed to a {@link MoveStrategy} alongside the board snapshot. */
 export type MoveContext = {
@@ -13,6 +14,10 @@ export type MoveContext = {
   gameStatus: GameStatus;
   /** Resolved variant; provider inputs always carry it. Without it a nine-cell board is classic-3x3. */
   variant?: VariantDescriptor;
+  /** The move that produced the position; rules in which it decides the next one need it. */
+  lastMove?: GameMove | null;
+  /** Rules of the variant; provider inputs always carry them. Without them every empty cell is legal. */
+  rules?: GameRules;
 };
 
 /**

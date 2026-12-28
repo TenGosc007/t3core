@@ -339,3 +339,24 @@ test("provider generics retain engine-specific configuration", () => {
   };
   expect(invalid).toBeTypeOf("function");
 });
+
+test("a calculation receives the move that produced its position, also after undo and restart", async () => {
+  const custom = createProvider("choice");
+  const game = new TicTacToe({
+    mode: "aivsai", aiProviders: [custom.provider],
+    aiPlayers: [{ engine: "choice", prefer: "first" }, { engine: "choice", prefer: "last" }],
+  });
+  await game.step();
+  await game.step();
+  await game.step();
+  expect(custom.inputs.map(({ lastMove }) => lastMove)).toEqual([
+    null, { player: "O", position: 0 }, { player: "X", position: 8 },
+  ]);
+  game.undoTo(1);
+  await game.step();
+  expect(custom.inputs[3]?.lastMove).toEqual({ player: "O", position: 0 });
+  await game.restart();
+  await game.step();
+  expect(custom.inputs[4]?.lastMove).toBeNull();
+  game.dispose();
+});

@@ -5,7 +5,8 @@
 A framework-independent TypeScript engine for Tic Tac Toe. One facade creates
 a game, publishes its state and runs human and AI turns.
 
-> Upgrading from 2.x? Follow [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md);
+> Upgrading from 3.x? Follow [Migrating to 4.0](https://github.com/TenGosc007/t3core/blob/main/docs/v4-migration.md);
+> from 2.x, continue from [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md);
 > from 1.x, start with [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md).
 > Looking for a terminal game? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
 

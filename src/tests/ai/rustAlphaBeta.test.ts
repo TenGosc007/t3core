@@ -1,4 +1,4 @@
-import type { AIProvider, AIStrategy, AivsAiInstance, BoardField, BoardSnapshot, PlayerSymbol } from "@/index";
+import type { AIProvider, AIStrategy, AivsAiInstance, BoardField, BoardSnapshot, GameMove, PlayerSymbol } from "@/index";
 import type { RustEngineId } from "@/rust";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
@@ -37,11 +37,13 @@ function strategy(provider: AIProvider | undefined, options: object): AIStrategy
 
 function chooseMove(
   engine: AIStrategy, board: BoardSnapshot, aiSymbol: PlayerSymbol,
-  { rules = classic3x3Strategy, signal = new AbortController().signal }: { rules?: GameStrategy; signal?: AbortSignal } = {},
+  { rules = classic3x3Strategy, signal = new AbortController().signal, lastMove = null }: {
+    rules?: GameStrategy; signal?: AbortSignal; lastMove?: GameMove | null;
+  } = {},
 ) {
   return engine.calculateMove({
     board, aiSymbol, opponentSymbol: aiSymbol === "O" ? "X" : "O",
-    gameStatus: { status: "running" }, variant: rules.descriptor, rules,
+    gameStatus: { status: "running" }, lastMove, variant: rules.descriptor, rules,
   }, { signal });
 }
 

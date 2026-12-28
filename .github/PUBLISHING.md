@@ -160,7 +160,7 @@ out of the commits it reads, so each release writes a single section.
 A major release, and the first stable release after prereleases, also need:
 
 - Before publishing the draft, add a summary of the whole major version and
-  link its migration guide ([3.0](../docs/v3-migration.md), [2.0](../docs/v2-migration.md)). Check that the
+  link its migration guide ([4.0](../docs/v4-migration.md), [3.0](../docs/v3-migration.md), [2.0](../docs/v2-migration.md)). Check that the
   generated entries are descriptive, for example the `difficulty levels`
   entry from #46.
 - After a prerelease cycle, npm leaves the `next` dist-tag on the last

@@ -48,7 +48,7 @@ const firstMove: AIProvider<"first-move", { reverse: boolean }> = {
     return {
       async calculateMove(input, { signal }) {
         if (signal.aborted) throw new Error("Request cancelled");
-        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol);
+        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
         const index = reverse ? moves[moves.length - 1] : moves[0];
         if (index === undefined) throw new Error("No legal moves");
         return index;

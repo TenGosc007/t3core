@@ -32,6 +32,7 @@ export class ProviderMoveStrategy implements MoveStrategy {
     return await this._strategy.calculateMove(Object.freeze({
       board, aiSymbol, opponentSymbol,
       gameStatus: Object.freeze({ ...context.gameStatus }),
+      lastMove: context.lastMove ?? null,
       variant: this._variant,
       rules: this._rules,
     }), Object.freeze({ signal: request.signal }));

@@ -144,6 +144,12 @@ export class Game implements IGame {
     return this._moves;
   }
 
+  /** The move that produced the current position, or null on an empty board. */
+  get lastMove(): GameMove | null {
+    const moves = this.moves;
+    return moves[moves.length - 1] ?? null;
+  }
+
   /**
    * Returns the number of moves retained in history, including future moves
    * after a history restore. Sessions count occupied fields instead.
@@ -213,7 +219,7 @@ export class Game implements IGame {
     if (!this._isBoardIndexValid(index)) return PlayerMoveStatus.INVALID_INDEX;
     if (this.isFieldSelectedByIndex(index)) return PlayerMoveStatus.ALREADY_SELECTED;
     if (this._gameStatus.status !== "running") return PlayerMoveStatus.GAME_NOT_RUNNING;
-    return this._strategy.isLegalMove(this.board, index, this._currentPlayer)
+    return this._strategy.isLegalMove(this.board, index, this._currentPlayer, this.lastMove)
       ? PlayerMoveStatus.SUCCESS
       : PlayerMoveStatus.ILLEGAL_MOVE;
   }
@@ -223,7 +229,7 @@ export class Game implements IGame {
   }
 
   getLegalMoves(): readonly number[] {
-    return this._strategy.getLegalMoves(this.board, this._currentPlayer);
+    return this._strategy.getLegalMoves(this.board, this._currentPlayer, this.lastMove);
   }
 
   get variant() { return this._strategy.descriptor; }
