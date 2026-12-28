@@ -8,7 +8,7 @@ import type {
   GameStatus,
   PlayerSymbol,
   RunningGameStatus,
-  UltimateState,
+  UltimateState, VanishingState,
   VariantDescriptor,
 } from "@/game/contracts";
 
@@ -89,6 +89,12 @@ type SnapshotBase = {
    * Null for every other variant. Keeps its reference until a move, undo or restart.
    */
   readonly ultimate: UltimateState | null;
+  /**
+   * The cell of each player's symbol that their next move removes, on a variant
+   * with a markLimit: `vanishing?.[currentPlayer]` is the one to fade out now.
+   * Null for every other variant. Keeps its reference until a move, undo or restart.
+   */
+  readonly vanishing: VanishingState | null;
   /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
   /** Number of moves that produced the current position, `moves.length`, including after undo. */

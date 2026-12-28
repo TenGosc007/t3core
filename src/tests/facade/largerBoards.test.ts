@@ -12,6 +12,9 @@ test("the larger boards are listed for every mode with alpha-beta as the default
     ["five-in-row-7x7", 7, 5, "no-winnable-line"],
     ["gomoku-15x15", 15, 5, "no-winnable-line"],
     ["ultimate-9x9", 9, 3, "no-winnable-line"],
+    ["vanishing-3x3", 3, 3, "repetition"],
+    ["vanishing-5x5", 5, 4, "repetition"],
+    ["vanishing-7x7", 7, 5, "repetition"],
   ]);
   for (const [variant, maxDepth] of [["four-in-row-5x5", 9], ["five-in-row-7x7", 6], ["gomoku-15x15", 4]] as const) {
     const capabilities = TicTacToe.getCapabilities({ variant });

@@ -92,6 +92,13 @@ small board is closed even when it has empty cells. Accept input only on
 `snapshot.legalMoves`, and highlight `snapshot.ultimate.activeBoard`; see
 [Render a game](render-a-game.md#small-boards).
 
+## A cell is refused with `already_selected` although its symbol is vanishing
+
+On the vanishing variants the oldest symbol leaves the board with the move, not
+before it, so its cell is taken until the turn is over. Accept input only on
+`snapshot.legalMoves`, and fade out `snapshot.vanishing[currentPlayer]`; see
+[Render a game](render-a-game.md#vanishing-symbols).
+
 ## An uncaught error comes from my subscriber or event handler
 
 Callback exceptions are reported as uncaught errors instead of reaching the

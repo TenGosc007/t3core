@@ -122,7 +122,7 @@ export class AIGame extends BaseSession {
     this._clock.recordAIMove(player, selected.calculationMs);
     const finished = this._game.gameStatus.status !== "running";
     if (!this._publish(operation, finished ? "finished" : next, finished || release)) return { status: "aborted" };
-    this._emit("move", { player, position: selected.value });
+    this._emit("move", { player, position: selected.value, removed: this._game.removedCell });
     if (!this._isCurrent(operation)) return { status: "aborted" };
     if (finished) this._emit("finished", { result: this._game.gameStatus });
     else this._emit("turn", { player: this._game.currentPlayer });

@@ -12,10 +12,14 @@ export type GameMove = { readonly player: PlayerSymbol; readonly position: numbe
 /**
  * Implemented variant identifier: classic-3x3 (three in a row on 3×3),
  * four-in-row-5x5 (four in a row on 5×5), five-in-row-7x7 (five in a row on 7×7),
- * gomoku-15x15 (five in a row on 15×15) or ultimate-9x9 (nine small 3×3 boards,
- * three won boards in a line).
+ * gomoku-15x15 (five in a row on 15×15), ultimate-9x9 (nine small 3×3 boards,
+ * three won boards in a line), or vanishing-3x3, vanishing-5x5 and vanishing-7x7
+ * (three, four and five in a row, where a player keeps at most three, five and
+ * eight symbols on the board).
  */
-export type VariantId = "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15" | "ultimate-9x9";
+export type VariantId =
+  | "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15" | "ultimate-9x9"
+  | "vanishing-3x3" | "vanishing-5x5" | "vanishing-7x7";
 
 /** Resolved metadata, not a configuration object accepted by the constructor. */
 export type VariantDescriptor = {
@@ -39,14 +43,22 @@ export type VariantDescriptor = {
    * counting each player's remaining moves, so play ends without filling dead cells.
    * With smallBoards, the line is one of small boards: play ends once every such
    * line holds a board that each player can no longer win.
+   * repetition when the same position occurs for the third time: the same symbols,
+   * placed in the same order, with the same player to move.
    */
-  readonly drawRule: "full-board" | "no-winnable-line";
+  readonly drawRule: "full-board" | "no-winnable-line" | "repetition";
   /**
    * Size of the small boards that make up the board, or null for a single
    * board. When set, a win takes small boards in a line instead of cells, and
    * the last move decides where the next one goes; see SessionSnapshot.ultimate.
    */
   readonly smallBoards: { readonly rows: number; readonly columns: number } | null;
+  /**
+   * How many symbols a player keeps on the board, or null without a limit. A
+   * player who has that many removes the oldest one with the next move; see
+   * SessionSnapshot.vanishing.
+   */
+  readonly markLimit: number | null;
 };
 
 /** Result of a small board: its winner, a draw once it is full, or null while it is open. */
@@ -63,6 +75,15 @@ export type UltimateState = {
   /** Result of each of the nine small boards. */
   readonly boards: readonly SmallBoardResult[];
 };
+
+/**
+ * The symbols that vanish next on a board with a markLimit, for each player.
+ * The next move of a player places a symbol and removes the one on this
+ * zero-based cell. Until then the symbol still occupies its cell, so no player
+ * can place another one there. Null while the player is below the limit, and
+ * for both players once the game is won or drawn.
+ */
+export type VanishingState = { readonly O: number | null; readonly X: number | null };
 
 /** Position without a winner or draw; session phase determines whether play is enabled. */
 export type RunningGameStatus = { readonly status: "running" };

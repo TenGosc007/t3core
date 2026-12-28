@@ -17,7 +17,7 @@ renderGame(); // Registration does not notify.
   until the state changes, and a phase-only change keeps the board,
   legal-moves, moves and undo-target arrays. Disposal is the exception: it
   replaces `undoTargets` with an empty array even though the board is unchanged.
-  `ultimate` keeps its reference together with the board.
+  `ultimate` and `vanishing` keep their references together with the board.
   `settings` and `players` are the same objects for the whole game, and
   `timing` changes only with a move or a restart.
 - `subscribe()` notifies after every change, including phase changes without a
@@ -35,6 +35,7 @@ renderGame(); // Registration does not notify.
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
 | `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
 | `ultimate` | On `ultimate-9x9`, the small board to play in and the result of each; otherwise `null`. See [Small boards](#small-boards) |
+| `vanishing` | On the vanishing variants, the cell of each player's symbol that vanishes next; otherwise `null`. See [Vanishing symbols](#vanishing-symbols) |
 | `movesCount`, `moves` | Moves in the current position, and the `{ player, position }` list that produced it |
 | `canUndo`, `undoTargets` | Undo availability and the positions `undoTo()` can restore; see [Control a game](control-a-game.md) |
 | `settings` | The game's `undo`, `pause` and `timing` options, with defaults applied |
@@ -97,6 +98,29 @@ if (ultimate !== null && variant.smallBoards !== null) {
 `gameStatus.lines` of a win lists the completed lines of the winning small
 boards, usually three lines of three cells, so `lines.flat()` highlights them.
 
+### Vanishing symbols
+
+On a variant with a `variant.markLimit`, `snapshot.vanishing` is `{ O, X }`:
+for each player the zero-based cell of the symbol that their next move removes,
+or `null` while they have fewer symbols than the limit and once the game has finished.
+Fade out the one of the player to move:
+
+```js
+const { board, currentPlayer, vanishing } = game.getSnapshot();
+const fading = vanishing?.[currentPlayer] ?? null; // null on the other variants.
+board.forEach((field, index) => {
+  drawCell(index, {
+    symbol: typeof field === 'string' ? field : null,
+    fading: index === fading, // This symbol vanishes with the current turn.
+  });
+});
+```
+
+The other entry tells which symbol the opponent loses next, which helps players
+plan. The snapshot after a move already shows the new symbol without the
+vanished one. To animate the removal, read its cell from the `removed` field of
+the `move` event.
+
 ## Phases
 
 | Phase | Meaning | Modes |
@@ -124,7 +148,7 @@ game.off('move', onMove);
 
 | Event | Payload | When |
 | --- | --- | --- |
-| `move` | `{ player, position }` | A move was applied |
+| `move` | `{ player, position, removed }` | A move was applied. `removed` is the cell of the symbol that vanished with it, or `null` |
 | `turn` | `{ player }` | Control passes to the next player, including the opening human turn |
 | `ai-thinking` | `{ player }` | An AI calculation is about to start |
 | `finished` | `{ result }` | The game was won or drawn |

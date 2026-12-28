@@ -24,6 +24,9 @@ built-in AI engine.
 | `five-in-row-7x7` | 7×7 | 5 in a row | As soon as no line can be completed |
 | `gomoku-15x15` | 15×15 | 5 in a row (Gomoku) | As soon as no line can be completed |
 | `ultimate-9x9` | 9×9, nine small 3×3 boards | 3 small boards in a row ([rules](#ultimate-tic-tac-toe)) | As soon as nobody can win 3 small boards in a row |
+| `vanishing-3x3` | 3×3, at most 3 symbols per player | 3 in a row ([rules](#vanishing-symbols)) | When a position occurs for the third time |
+| `vanishing-5x5` | 5×5, at most 5 symbols per player | 4 in a row | When a position occurs for the third time |
+| `vanishing-7x7` | 7×7, at most 8 symbols per player | 5 in a row | When a position occurs for the third time |
 
 A row, a column or either diagonal counts, and a longer run also wins. On
 `gomoku-15x15` this is freestyle Gomoku: six or more in a row win too, and
@@ -55,8 +58,8 @@ On the n-in-a-row boards:
 - The rule never ends a game that some order of the remaining moves could
   still win. Undo returns to a running position as usual.
 
-`snapshot.variant.drawRule` reports the rule of a variant: `'full-board'` or
-`'no-winnable-line'`. To pick a board on a setup screen, see
+`snapshot.variant.drawRule` reports the rule of a variant: `'full-board'`,
+`'no-winnable-line'` or, for vanishing symbols, `'repetition'`. To pick a board on a setup screen, see
 [Build a setup screen](build-a-setup-screen.md); for the AI on the larger
 boards, see [Configure the AI](configure-the-ai.md#on-the-larger-boards).
 
@@ -88,6 +91,37 @@ console.log(await game.playMove(0)); // { status: 'rejected', reason: 'illegal_m
 
 Cells keep one index from 0 to 80, row by row across the whole board. To show the
 small boards, see [Render a game](render-a-game.md#small-boards).
+
+## Vanishing symbols
+
+On `vanishing-3x3`, `vanishing-5x5` and `vanishing-7x7` a player keeps only
+`variant.markLimit` symbols on the board: 3, 5 and 8. Once a player has that many, each
+new symbol makes their oldest one vanish.
+
+- Both happen in one move: the new symbol appears, the oldest one vanishes, and
+  only then is the win checked. A line that needs the vanishing symbol doesn't win.
+- A symbol goes to a cell that is empty at the start of the turn. The vanishing
+  symbol still holds its cell, so its owner can't play there in the same turn;
+  the opponent is the first who can.
+- The board never fills up. The game is drawn when the same position occurs for the third
+  time: the same symbols, placed in the same order, with the same player to move.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'pvp', variant: 'vanishing-3x3' });
+await game.start();
+for (const cell of [0, 3, 1, 4, 5, 2]) await game.playMove(cell);
+console.log(game.snapshot.vanishing); // { O: 0, X: 3 }
+console.log(await game.playMove(0)); // { status: 'rejected', reason: 'already_selected' }
+await game.playMove(6); // O's symbol on cell 0 vanishes.
+console.log(game.snapshot.board[0]); // 1, an empty cell.
+console.log(game.snapshot.movesCount); // 7, although the board holds 6 symbols.
+```
+
+With perfect play `O` wins `vanishing-3x3`, but only by opening in the middle
+of an edge, so let the players take turns at opening. To show which symbol
+vanishes next, see [Render a game](render-a-game.md#vanishing-symbols).
 
 ## Player vs player
 

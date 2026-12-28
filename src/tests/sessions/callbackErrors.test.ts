@@ -52,7 +52,7 @@ test("a throwing event handler is reported while later handlers still run", asyn
   game.on("move", () => { throw error; });
   game.on("move", later);
   expect(await game.playMove(4)).toEqual(success);
-  expect(later).toHaveBeenCalledWith({ player: "O", position: 4 });
+  expect(later).toHaveBeenCalledWith({ player: "O", position: 4, removed: null });
   expect(reported).toHaveBeenCalledExactlyOnceWith(error);
 });
 

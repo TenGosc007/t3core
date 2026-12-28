@@ -14,7 +14,7 @@ export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.f
 
 const descriptor = Object.freeze({
   id: VARIANT.CLASSIC_3X3, rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const, drawRule: "full-board" as const,
-  smallBoards: null,
+  smallBoards: null, markLimit: null,
 });
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {

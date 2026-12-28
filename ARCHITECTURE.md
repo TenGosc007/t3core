@@ -36,7 +36,7 @@ engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-mi
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
 | [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types and `replayBoard`, which rebuilds a position from its moves, are public. |
-| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards and Ultimate Tic Tac Toe on 9×9. |
+| [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards, Ultimate Tic Tac Toe on 9×9 and vanishing symbols on 3×3, 5×5 and 7×7. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations; enforces the undo and pause settings, measures time and summarizes finished snapshots. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
 | [`facade`](src/facade/TicTacToe.ts) | Validates mode/configuration, resolves game settings and per-instance provider catalogs, describes AI players, constructs sessions and exposes capability metadata. | `TicTacToe` exposes mode-specific facades and static `getCapabilities` and `getVariants`. Wrappers, catalog and construction helpers are internal. |
@@ -120,13 +120,25 @@ game always has a legal move. The optional `getUltimateState` fills
 `snapshot.ultimate`, and `isCellInPlay` lets `replayBoard` check the small board
 without evaluating the status twice.
 
+[`createVanishingStrategy`](src/strategies/variants/vanishing.ts) builds the rules
+of the boards where a player keeps `markLimit` symbols. The board alone doesn't
+say which symbol is the oldest, so everything that needs the order reads the
+list of moves: `getVanishing` returns the symbols that vanish next, and `Board`
+clears the cell in the same history entry as the new symbol. Legality needs
+only the board. `getStatus` finds a repeated position from the
+optional `moves`: once both players are at the limit, the last `2 * markLimit`
+moves are the position, so no other history is kept. Undo, `replayBoard` and
+snapshots therefore see the same draw. `replayBoard` checks the status before every
+move here, because a later move can break up a completed line.
+
 Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
 `VARIANT` object, the game variant registry and its tests. Alpha-beta dispatches on the variant ID:
 the full search handles only classic 3×3, and
 [the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
 presets in `HEURISTIC_CONFIG` and a custom depth limit in
 `HEURISTIC_MAX_DEPTH` for every n-in-a-row variant it supports. Ultimate has a
-search of its own with presets in `ULTIMATE_CONFIG`.
+search of its own with presets in `ULTIMATE_CONFIG`, and so do the vanishing variants
+with `VANISHING_CONFIG`.
 
 ## State, snapshots, and history
 
@@ -208,7 +220,7 @@ Session events carry these payloads, without a `type` field:
 
 | Event | Payload | Meaning |
 | --- | --- | --- |
-| `move` | `{ player, position }` | A move has been applied. |
+| `move` | `{ player, position, removed }` | A move has been applied; `removed` is the cell whose symbol vanished with it, or `null`. |
 | `turn` | `{ player }` | Control passes to the next player; human-driven `start()` also announces the opening human turn. |
 | `ai-thinking` | `{ player }` | An AI calculation is about to start. |
 | `finished` | `{ result }` | The session reached a win or draw. |
@@ -473,7 +485,7 @@ recreate them (or the facade) to replay the original sequence.
 Built-in provider behavior versions are independent of the package version.
 Alpha-beta is at `2.2.0`: `2.0.0` added `easy` and `expert` and changed
 `normal`, `2.1.0` added the larger boards without changing 3×3 play, and `2.2.0`
-added `ultimate-9x9`, as did `1.1.0` of random and MCTS. Every built-in engine supports every ID in
+added `ultimate-9x9` and the vanishing variants, as did `1.1.0` of random and MCTS. Every built-in engine supports every ID in
 `VARIANT_IDS`; `BUILTIN_PROVIDERS` lists alpha-beta, MCTS and random in the
 order capabilities report them, and `BUILTIN_ENGINE` names their IDs for
 internal code.
@@ -485,7 +497,7 @@ limits, chosen to keep the slowest move near a quarter of a second, in
 `HEURISTIC_MAX_DEPTH`. `AI_DIFFICULTIES` in `ai/difficulty.ts`
 orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type; `ALPHA_BETA_CONFIG`,
-`HEURISTIC_CONFIG`, `ULTIMATE_CONFIG` and `MCTS_CONFIG` must define every level.
+`HEURISTIC_CONFIG`, `ULTIMATE_CONFIG`, `VANISHING_CONFIG` and `MCTS_CONFIG` must define every level.
 
 On `ultimate-9x9` both searches share
 [`UltimatePosition`](src/ai/engines/ultimatePosition.ts), which keeps each small
@@ -495,6 +507,17 @@ search do not apply: a line one small board short may never be completed, becaus
 the opponent decides where its owner plays. The
 [alpha-beta search](src/ai/engines/alphabeta/ultimateSearch.ts) therefore counts
 only a legal winning move as a win.
+
+On the vanishing variants both searches share
+[`VanishingPosition`](src/ai/engines/vanishingPosition.ts), which wraps the
+`LinePosition` of the n-in-a-row boards with each side's moves in order. Placing
+a symbol lifts the oldest one, and undo puts it back. A one-short line is a
+threat only without its owner's oldest symbol, and it can't be blocked when the
+missing cell holds the defender's own oldest symbol; `defense` reports both cases.
+The early-draw check of `LinePosition` must not be used there, because blocked
+lines reopen. On 3x3 the
+[alpha-beta search](src/ai/engines/alphabeta/vanishingSearch.ts) of `expert` is
+deep enough for the longest forced win, which a test checks against an independent solver.
 
 The [MCTS tree](src/ai/engines/mcts/mctsSearch.ts) plays a
 [`SearchGame`](src/ai/engines/mcts/searchGame.ts), which chooses the candidate and
@@ -508,6 +531,7 @@ winning move, or else the block of the opponent's win, when one exists, and its
 playouts take a win, block a loss and otherwise pick the most promising of a
 few nearby cells. [`ultimateGame.ts`](src/ai/engines/mcts/ultimateGame.ts) does the
 same with every legal move of an `UltimatePosition`, and plays to the end of the game.
+[`vanishingGame.ts`](src/ai/engines/mcts/vanishingGame.ts) plays a `VanishingPosition` with short playouts.
 The budget is a number of simulations, never time, so a seed reproduces the
 moves on any machine. Each calculation builds a fresh tree; a tree is never
 reused across moves, because strategies survive restart and undo.

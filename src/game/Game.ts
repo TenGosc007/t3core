@@ -1,4 +1,4 @@
-import type { GameMove, UltimateState } from "@/game/contracts";
+import type { GameMove, UltimateState, VanishingState } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol, PlayerSymbols } from "@/game/types/Symbol.types";
 import type { GameRules, GameStrategy } from "@/strategies";
@@ -19,6 +19,8 @@ import {
 import { resolveGameStrategy } from "@/strategies";
 
 import { Board } from "./Board";
+
+const NOTHING_VANISHES: VanishingState = Object.freeze({ O: null, X: null });
 
 /**
  * Internal game state, rules and history used by sessions.
@@ -78,7 +80,7 @@ export class Game implements IGame {
   }
 
   private _updateGameStatus() {
-    const status = this._strategy.getStatus(this._board.fields);
+    const status = this._strategy.getStatus(this._board.fields, this.moves);
     if (status.status !== "running" || this._gameStatus.status !== "running") {
       this._gameStatus = status;
     }
@@ -89,8 +91,8 @@ export class Game implements IGame {
    * `STATE_CHANGE`.
    */
   private _updateGameState() {
-    this._updateGameStatus();
     this._moves = null;
+    this._updateGameStatus();
     this._snapshot = {
       board: this._board.fields,
       currentPlayer: this._currentPlayer,
@@ -207,7 +209,8 @@ export class Game implements IGame {
     const status = this.validateMove(index);
     if (status !== PlayerMoveStatus.SUCCESS) return status;
 
-    this._board.setFieldByIndex(index, this._currentPlayer);
+    const oldest = this._strategy.getVanishing?.(this.moves)[this._currentPlayer] ?? null;
+    this._board.setFieldByIndex(index, this._currentPlayer, oldest);
     this._togglePlayer();
     this._updateGameState();
 
@@ -237,6 +240,19 @@ export class Game implements IGame {
   /** A new object on every read; the session snapshot keeps one per position. */
   get ultimate(): UltimateState | null {
     return this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
+  }
+
+  /** A new object on every read; the session snapshot keeps one per position. */
+  get vanishing(): VanishingState | null {
+    const { getVanishing } = this._strategy;
+    if (getVanishing === undefined) return null;
+    return this._gameStatus.status === "running" ? getVanishing(this.moves) : NOTHING_VANISHES;
+  }
+
+  /** The cell that the last move emptied, or null when it removed no symbol. */
+  get removedCell(): number | null {
+    const last = this.lastMove;
+    return last === null ? null : this._strategy.getVanishing?.(this.moves.slice(0, -1))[last.player] ?? null;
   }
 
   /**

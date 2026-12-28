@@ -94,9 +94,10 @@ export class Board implements IBoard {
    * Invalidates the cached snapshot so the next `fields` access returns a new reference.
    * @param index The index of the field to set.
    * @param symbol The symbol to set.
+   * @param cleared The index of a field the same move empties, or null.
    * @throws {RangeError} When `index` is out of range or not an integer.
    */
-  setFieldByIndex(index: number, symbol: PlayerSymbol) {
+  setFieldByIndex(index: number, symbol: PlayerSymbol, cleared: number | null = null) {
     if (!this._isIndexValid(index)) {
       throw new RangeError(
         `index must be an integer in [0, ${this._size - 1}], got: ${index}`,
@@ -104,6 +105,7 @@ export class Board implements IBoard {
     }
 
     const newFields = [...this._currentFields];
+    if (cleared !== null) newFields[cleared] = fillFields(0, cleared);
     newFields[index] = symbol;
 
     if (this._currentSnapshotIndex != null) {

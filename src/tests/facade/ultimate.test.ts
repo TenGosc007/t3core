@@ -26,7 +26,7 @@ test("the descriptor names the small boards, which the other variants lack", () 
   const variants = TicTacToe.getVariants();
   expect(variants.find(({ id }) => id === variant)).toEqual({
     id: variant, rows: 9, columns: 9, winLength: 3, lineRule: "at-least", drawRule: "no-winnable-line",
-    smallBoards: { rows: 3, columns: 3 },
+    smallBoards: { rows: 3, columns: 3 }, markLimit: null,
   });
   expect(variants.filter(({ smallBoards }) => smallBoards !== null)).toHaveLength(1);
   const { modes, aiEngines } = TicTacToe.getCapabilities({ variant });

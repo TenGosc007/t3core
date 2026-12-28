@@ -62,7 +62,7 @@ export class SinglePlayerGame extends BaseSession implements GameSession {
       if (!this._publish(operation, finished ? "finished" : "ai-thinking", finished)) {
         return { status: "aborted" };
       }
-      this._emit("move", { player: this._humanSymbol, position: index });
+      this._emit("move", { player: this._humanSymbol, position: index, removed: this._game.removedCell });
       if (!this._isCurrent(operation)) return { status: "aborted" };
       if (finished) {
         this._emit("finished", { result: this._game.gameStatus });
@@ -91,7 +91,7 @@ export class SinglePlayerGame extends BaseSession implements GameSession {
     this._clock.recordAIMove(this._aiSymbol, selected.calculationMs);
     const finished = this._game.gameStatus.status !== "running";
     if (!this._publish(operation, finished ? "finished" : "human-turn", true)) return { status: "aborted" };
-    this._emit("move", { player: this._aiSymbol, position: selected.value });
+    this._emit("move", { player: this._aiSymbol, position: selected.value, removed: this._game.removedCell });
     if (!this._isCurrent(operation)) return { status: "aborted" };
     if (finished) this._emit("finished", { result: this._game.gameStatus });
     else this._emit("turn", { player: this._humanSymbol });

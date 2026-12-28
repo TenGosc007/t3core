@@ -159,6 +159,11 @@ export class LinePosition {
     return true;
   }
 
+  /** Symbols of `side` in a window. */
+  countOf(window: number, side: Side): number {
+    return (side === AI ? this._aiCounts : this._opponentCounts)[window] ?? 0;
+  }
+
   threatsOf(side: Side): number {
     return side === AI ? this._aiThreats : this._opponentThreats;
   }

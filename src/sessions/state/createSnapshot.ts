@@ -80,6 +80,7 @@ export function createSnapshot(
     board,
     variant: game.variant,
     ultimate: unchanged ? previous.ultimate : game.ultimate,
+    vanishing: unchanged ? previous.vanishing : game.vanishing,
     currentPlayer,
     movesCount: moves.length,
     legalMoves,
