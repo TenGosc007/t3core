@@ -1,4 +1,4 @@
-import type { GameMove, UltimateState, VariantDescriptor } from "@/game/contracts";
+import type { GameMove, UltimateState, VanishingState, VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -29,9 +29,13 @@ export type GameRules = {
   /**
    * Evaluates a live or simulated position without changing it.
    * @param fields - Position using the selected variant's dimensions.
+   * @param moves - Every move that produced the position, oldest first, such as
+   *   `AIInput.moves` with the simulated moves added. The vanishing variants need
+   *   it to report a draw by repetition; without it they report only a win.
+   *   The other variants ignore it.
    * @returns Read-only running, win or draw result.
    */
-  readonly getStatus: (fields: BoardSnapshot) => Readonly<GameStatus>;
+  readonly getStatus: (fields: BoardSnapshot, moves?: readonly GameMove[]) => Readonly<GameStatus>;
 };
 
 /** Internal rule strategy; board construction remains owned by Game. */
@@ -45,4 +49,6 @@ export type GameStrategy = GameRules & {
   readonly isCellInPlay?: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) => boolean;
   /** Frozen small-board state; absent for variants with a single board. */
   readonly getUltimateState?: (fields: BoardSnapshot, lastMove: GameMove | null) => UltimateState;
+  /** Frozen cells of the symbols that vanish next; absent for variants without a symbol limit. */
+  readonly getVanishing?: (moves: readonly GameMove[]) => VanishingState;
 };

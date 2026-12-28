@@ -6,7 +6,7 @@ import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
 import { mulberry32, pickRandom } from "@/ai/rng";
-import { AI_DIFFICULTIES, TicTacToe, VARIANT_IDS } from "@/index";
+import { AI_DIFFICULTIES, TicTacToe } from "@/index";
 import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/rust";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
@@ -123,8 +123,12 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   expect(different).toEqual([]);
 }, 30_000);
 
-test("capabilities list the Rust engine next to the TypeScript one, on every variant", () => {
-  for (const variant of VARIANT_IDS) {
+/** The variants the Rust engine plays. */
+const RUST_VARIANTS = ["classic-3x3", "four-in-row-5x5", "five-in-row-7x7", "gomoku-15x15", "ultimate-9x9"] as const;
+
+test("capabilities list the Rust engine next to the TypeScript one, on every variant it plays", () => {
+  expect(rustAlphaBeta.supportedVariants).toEqual(RUST_VARIANTS);
+  for (const variant of RUST_VARIANTS) {
     const { aiEngines } = TicTacToe.getCapabilities({ variant, aiProviders: rustEngines });
     const [typescript, rust] = aiEngines.filter(({ algorithm }) => algorithm === "alphabeta");
     expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
@@ -189,7 +193,7 @@ test("a whole game runs through the facade", async () => {
   game.dispose();
 });
 
-test.each(VARIANT_IDS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
+test.each(RUST_VARIANTS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
   const finish = async (game: AivsAiInstance) => {
     const result = await game.run();
     const { moves } = game.snapshot;

@@ -16,7 +16,7 @@ const NO_MOVES: readonly number[] = Object.freeze([]);
 const descriptor = Object.freeze({
   id: VARIANT.ULTIMATE_9X9, rows: 9, columns: 9, winLength: 3,
   lineRule: "at-least" as const, drawRule: "no-winnable-line" as const,
-  smallBoards: Object.freeze({ rows: 3, columns: 3 }),
+  smallBoards: Object.freeze({ rows: 3, columns: 3 }), markLimit: null,
 });
 
 /** The winner of a small board, a draw once it is full, or null while it is open. */

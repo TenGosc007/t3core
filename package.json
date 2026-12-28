@@ -1,7 +1,7 @@
 {
   "name": "t3core",
   "version": "3.2.0",
-  "description": "Framework-independent TypeScript engine for Tic Tac Toe and n-in-a-row boards up to Gomoku 15x15 and Ultimate Tic Tac Toe, with PvP, human vs AI and AI vs AI modes",
+  "description": "Framework-independent TypeScript engine for Tic Tac Toe and n-in-a-row boards up to Gomoku 15x15, Ultimate Tic Tac Toe and vanishing symbols, with PvP, human vs AI and AI vs AI modes",
   "scripts": {
     "build": "rm -rf dist && yarn build:rust && tsup && node scripts/postbuild.mjs",
     "build:rust": "node scripts/build-rust.mjs",

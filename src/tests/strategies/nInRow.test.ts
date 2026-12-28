@@ -64,7 +64,7 @@ describe.each([
 ] as const)("%s", (id, rules, size, length) => {
   test("describes its board, line rule and early draws", () => {
     expect(rules.descriptor).toEqual({
-      id, rows: size, columns: size, winLength: length, lineRule: "at-least", drawRule: "no-winnable-line", smallBoards: null,
+      id, rows: size, columns: size, winLength: length, lineRule: "at-least", drawRule: "no-winnable-line", smallBoards: null, markLimit: null,
     });
     expect(rules.boardSize).toBe(size * size);
     expect(Object.isFrozen(rules) && Object.isFrozen(rules.descriptor)).toBe(true);

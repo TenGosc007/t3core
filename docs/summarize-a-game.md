@@ -108,6 +108,8 @@ The times depend on the players and the machine.
 - Ratios and times are not rounded; format them in your UI.
 - The larger boards end in a draw as soon as no line can be completed, so a
   draw can leave cells empty and `fillRatio` below 1.
+- On the vanishing variants `moves` and `totalMoves` count every move, while
+  `cells`, `boardShare` and `board` describe the symbols left at the end.
 - The move order stays in `snapshot.moves`; `cells` are sorted.
 
 ## AI players

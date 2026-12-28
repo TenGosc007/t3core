@@ -38,7 +38,7 @@ release.
 
 ## Search deeper
 
-The presets are the same as in `alphabeta`. The custom difficulty accepts a
+The presets are the same as in `alphabeta`. The vanishing variants are not supported yet. The custom difficulty accepts a
 higher `maxDepth` on the larger boards, where it makes the engine stronger than
 `expert`, above all on `gomoku-15x15` and `ultimate-9x9`:
 

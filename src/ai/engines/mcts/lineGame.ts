@@ -14,7 +14,7 @@ const SMART_SAMPLES = 3;
 const other = (side: Side): Side => (side === AI ? OPPONENT : AI);
 
 /** A random empty cell; with `near`, only cells next to a symbol qualify when one is found. */
-function sampleCell(position: LinePosition, rng: () => number, near: boolean): number {
+export function sampleCell(position: LinePosition, rng: () => number, near: boolean): number {
   const size = position.cells.length;
   for (let attempt = 0; attempt < SAMPLE_TRIES; attempt++) {
     const cell = Math.floor(rng() * size);
@@ -33,7 +33,11 @@ function smartMove(position: LinePosition, toMove: Side, rng: () => number): num
   const win = position.threatCell(toMove);
   if (win !== -1) return win;
   const block = position.threatCell(other(toMove));
-  if (block !== -1) return block;
+  return block !== -1 ? block : promisingCell(position, rng);
+}
+
+/** The most promising of a few random empty cells near the symbols. */
+export function promisingCell(position: LinePosition, rng: () => number): number {
   let best = sampleCell(position, rng, true);
   let bestPriority = position.priority(best);
   for (let sample = 1; sample < SMART_SAMPLES; sample++) {
@@ -48,6 +52,11 @@ function smartMove(position: LinePosition, toMove: Side, rng: () => number): num
   return best;
 }
 
+/** The expected result for the AI of a capped playout; the heuristic total of an open one-short line maps to about 0.88. */
+export function estimateLines(position: LinePosition, winLength: number): number {
+  return 0.5 + 0.5 * Math.tanh(position.score / 10 ** (winLength - 2));
+}
+
 /**
  * MCTS on the boards where cells in a line win. Hybrid MCTS keeps only a win,
  * or else the block of the opponent's win, when one exists; plain MCTS keeps
@@ -56,10 +65,7 @@ function smartMove(position: LinePosition, toMove: Side, rng: () => number): num
 export function createLineGame(
   board: BoardSnapshot, variant: VariantDescriptor, aiSymbol: PlayerSymbol, settings: MCTSSettings, rng: () => number,
 ): SearchGame {
-  const geometry = getLineGeometry(variant);
-  const position = new LinePosition(geometry, board, aiSymbol);
-  /** Heuristic total that maps to a result of about 0.88 for a capped playout. */
-  const scale = geometry.weights[variant.winLength - 1] ?? 1;
+  const position = new LinePosition(getLineGeometry(variant), board, aiSymbol);
   return {
     treeMoves(side) {
       if (settings.smartPlayouts) {
@@ -74,6 +80,6 @@ export function createLineGame(
     place: (cell, side) => position.place(cell, side),
     remove: (cell, side) => position.remove(cell, side),
     isDrawn: (side) => position.isDrawn(side),
-    estimate: () => 0.5 + 0.5 * Math.tanh(position.score / scale),
+    estimate: () => estimateLines(position, variant.winLength),
   };
 }

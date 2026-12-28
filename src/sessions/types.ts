@@ -44,8 +44,11 @@ export type {
  * Events describe effects; subscribe() supplies complete render state first.
  */
 export type GameSessionEvent =
-  /** A move has been applied and its snapshot published. */
-  | ({ type: "move" } & GameMove)
+  /**
+   * A move has been applied and its snapshot published. `removed` is the
+   * zero-based cell whose symbol vanished with this move, or null.
+   */
+  | ({ type: "move"; readonly removed: number | null } & GameMove)
   /** AI calculation is about to begin, after the thinking snapshot is published. */
   | { type: "ai-thinking"; player: PlayerSymbol }
   /** Control passes to the next player, or start() announces the human opening. */
@@ -58,8 +61,8 @@ export type GameSessionEventType = GameSessionEvent["type"];
 
 /**
  * Maps an event type to its payload **without** the `type` field. Used by
- * `on`/`off` so a handler for `move` receives `{ player, position }`, not
- * `{ type: 'move', player, position }`.
+ * `on`/`off` so a handler for `move` receives `{ player, position, removed }`,
+ * without `type`.
  */
 export type GameSessionEventPayload<K extends GameSessionEventType> = Omit<
   Extract<GameSessionEvent, { type: K }>,

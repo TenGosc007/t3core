@@ -15,6 +15,9 @@ export const VARIANT = Object.freeze({
   FIVE_IN_ROW_7X7: "five-in-row-7x7",
   GOMOKU_15X15: "gomoku-15x15",
   ULTIMATE_9X9: "ultimate-9x9",
+  VANISHING_3X3: "vanishing-3x3",
+  VANISHING_5X5: "vanishing-5x5",
+  VANISHING_7X7: "vanishing-7x7",
 } as const satisfies Record<string, VariantId>);
 
 /**
@@ -24,7 +27,7 @@ export const VARIANT = Object.freeze({
  */
 export const VARIANT_IDS = Object.freeze([
   VARIANT.CLASSIC_3X3, VARIANT.FOUR_IN_ROW_5X5, VARIANT.FIVE_IN_ROW_7X7, VARIANT.GOMOKU_15X15,
-  VARIANT.ULTIMATE_9X9,
+  VARIANT.ULTIMATE_9X9, VARIANT.VANISHING_3X3, VARIANT.VANISHING_5X5, VARIANT.VANISHING_7X7,
 ] as const satisfies readonly VariantId[]);
 
 const symbols: ReadonlySet<string> = new Set(PLAYER_SYMBOLS);

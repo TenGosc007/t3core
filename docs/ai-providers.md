@@ -175,6 +175,12 @@ On `ultimate-9x9` the last move decides where the next one may go. There,
 `isLegalMove` and `getLegalMoves` throw `TypeError` for a position with symbols
 when you omit `lastMove`; during a simulation, pass the move simulated last.
 
+On the vanishing variants a simulated move also removes a symbol: when the
+player already has `variant.markLimit` symbols, clear the cell of the oldest one, which
+is their `markLimit`-th latest move in `moves`, and then place the new symbol.
+`replayBoard(variant, [...input.moves, move])` does both. `getStatus` reports a draw by
+repetition only when you pass it the whole list of moves as the second argument.
+
 Each calculation receives a distinct `AbortSignal`. Stop, restart, valid undo
 and disposal abort the active request and settle the old action as
 `aborted`. A completed request's signal is not subsequently aborted. Remove

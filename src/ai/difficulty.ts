@@ -38,7 +38,8 @@ export const AIDifficulty = Object.freeze({
   /**
    * Strongest level, without random moves. Searches without a depth limit on
    * 3x3, where it is unbeatable, six plies on 5x5 and ultimate-9x9, five on
-   * 7x7 and four on 15x15.
+   * 7x7 and four on 15x15. Where symbols vanish it plays perfectly on 3x3 and
+   * searches five plies on 5x5 and four on 7x7.
    */
   EXPERT: "expert",
 } as const satisfies Record<string, AIDifficulty>);
