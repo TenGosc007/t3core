@@ -8,9 +8,9 @@ minor release.
 
 | Engine | Same algorithm as | Variants | Options |
 | --- | --- | --- | --- |
-| `alphabeta-rust` | `alphabeta` | All except `ultimate-9x9` | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md), with a [deeper custom search](#search-deeper) |
+| `alphabeta-rust` | `alphabeta` | All | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md), with a [deeper custom search](#search-deeper) |
 
-On these variants, `alphabeta-rust` plays the same moves as `alphabeta` from the
+On every variant, `alphabeta-rust` plays the same moves as `alphabeta` from the
 same difficulty and seed; it only finds them faster. The difference matters at
 `hard` and `expert`. At `easy` and `normal` both answer in well under a
 millisecond, and the first move of the Rust engine takes a few milliseconds
@@ -40,7 +40,7 @@ release.
 
 The presets are the same as in `alphabeta`. The custom difficulty accepts a
 higher `maxDepth` on the larger boards, where it makes the engine stronger than
-`expert`, above all on `gomoku-15x15`:
+`expert`, above all on `gomoku-15x15` and `ultimate-9x9`:
 
 | Variant | Deepest `alphabeta` | Deepest `alphabeta-rust` | Search depth of `expert` |
 | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ higher `maxDepth` on the larger boards, where it makes the engine stronger than
 | `four-in-row-5x5` | 9 | 12 | 6 |
 | `five-in-row-7x7` | 6 | 7 | 5 |
 | `gomoku-15x15` | 4 | 6 | 4 |
+| `ultimate-9x9` | 6 | 8 | 6 |
 
 ```js
 import { TicTacToe } from 't3core';
@@ -65,7 +66,9 @@ const game = new TicTacToe({
   difficulty is 0.15.
 - Each level takes several times longer than the one before. At depth 6 on
   `gomoku-15x15`, nine moves in ten took under 0.1 s on a laptop, but the slowest
-  took almost a second, and a phone is slower. Depth 5 stayed under 0.1 s.
+  took almost a second, and a phone is slower. Depth 5 stayed under 0.1 s. At depth 8 on
+  `ultimate-9x9`, the first move of the game took about 0.3 s and later ones at most
+  0.15 s.
 - Read the range from `customParameters` in `getCapabilities()`. When a player
   switches to `alphabeta`, lower a saved `maxDepth` to that engine's `max`:
   a value outside the range throws `RangeError`.

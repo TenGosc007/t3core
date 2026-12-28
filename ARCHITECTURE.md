@@ -534,14 +534,14 @@ does not contain it. The work is split at one call per move:
 
 | Part | Responsibility |
 | --- | --- |
-| [`rust/engine`](rust/engine/src/lib.rs) | The search. `lib.rs` converts JavaScript values; the search modules are plain Rust, tested with `cargo test`. `classic.rs` searches 3x3 completely; `lines.rs` searches the larger boards to a limited depth on a `LinePosition`, like `heuristicSearch.ts`. A call returns every best move and leaves only the line layout of its board size for the next one. |
+| [`rust/engine`](rust/engine/src/lib.rs) | The search. `lib.rs` converts JavaScript values; the search modules are plain Rust, tested with `cargo test`. `classic.rs` searches 3x3 completely; `lines.rs` searches the larger boards to a limited depth on a `LinePosition`, like `heuristicSearch.ts`; `ultimate.rs` searches an `UltimatePosition`, like `ultimateSearch.ts`. A call returns every best move and leaves only the line layout of its board size for the next one. |
 | [`RustAlphaBetaStrategy`](src/ai/engines/rust/RustAlphaBetaStrategy.ts) | Levels, mistakes, tie-breaks and the seeded generator, used in the same order as in `AlphaBetaStrategy`. |
 | [`loadEngine`](src/ai/engines/rust/loadEngine.ts) | One lazily created module instance for all games; a failure becomes `ai_initialization_failed` and the next calculation tries again. |
 | [`provider`](src/ai/engines/rust/provider.ts) | Provider metadata, engine IDs and the guard. |
 
 Option validation is shared with the built-in engines in
 [`engineOptions.ts`](src/ai/providers/engineOptions.ts). `alphabeta-rust`
-supports every variant except `ultimate-9x9` and reads its levels from the configuration of the
+supports every variant and reads its levels from the configuration of the
 TypeScript engine.
 [A test](src/tests/ai/rustAlphaBeta.test.ts) compares the moves of both engines
 on every reachable 3x3 position and on positions from random games on the larger

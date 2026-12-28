@@ -4,10 +4,10 @@ import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { AIProvider } from "@/ai/providers/types";
 
 import { AI_DIFFICULTIES } from "@/ai/difficulty";
-import { ALPHA_BETA_VARIANT_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
+import { ALPHA_BETA_VARIANT_PARAMETERS, heuristicCustomParameters, ultimateCustomParameters } from "@/ai/engines/alphabeta/config";
 import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateLeveled } from "@/ai/providers/engineOptions";
 import { BUILTIN_ENGINE } from "@/ai/providers/players";
-import { VARIANT } from "@/game/constants";
+import { VARIANT, VARIANT_IDS } from "@/game/constants";
 
 import { RustAlphaBetaStrategy } from "./RustAlphaBetaStrategy";
 
@@ -38,19 +38,22 @@ export function isRustEngineId(value: unknown): value is RustEngineId {
  * The ranges of the TypeScript engine with a deeper search on the larger
  * boards. On an Apple M1 Pro the slowest of 800 measured moves took about 0.2 s
  * on 5x5 and 7x7. On 15x15, depth 6 stays under 0.1 s for nine moves in ten but
- * reached 0.9 s; it is allowed because it clearly beats every preset there.
+ * reached 0.9 s; it is allowed because it clearly beats every preset there. On
+ * ultimate-9x9, depth 8 takes about 0.3 s for the first move and at most 0.15 s
+ * later, and won three games for each one it lost against the depth of expert.
  */
 const CUSTOM_PARAMETERS = Object.freeze({
-  [VARIANT.CLASSIC_3X3]: ALPHA_BETA_VARIANT_PARAMETERS[VARIANT.CLASSIC_3X3],
+  ...ALPHA_BETA_VARIANT_PARAMETERS,
   [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5, 12),
   [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7, 7),
   [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15, 6),
+  [VARIANT.ULTIMATE_9X9]: ultimateCustomParameters(8),
 });
 
 /**
  * Configuration of `engine: "alphabeta-rust"`: the options of the built-in
  * alphabeta. Only the range of custom.maxDepth differs: up to 12 on
- * four-in-row-5x5, 7 on five-in-row-7x7 and 6 on gomoku-15x15.
+ * four-in-row-5x5, 7 on five-in-row-7x7, 6 on gomoku-15x15 and 8 on ultimate-9x9.
  */
 export type RustAlphaBetaOptions =
   | {
@@ -72,7 +75,7 @@ export type RustAlphaBetaOptions =
 
 /**
  * Alpha-beta search written in Rust and compiled to WebAssembly. Experimental.
- * On every variant except ultimate-9x9 it plays the same moves as the built-in alphabeta from the
+ * On every variant it plays the same moves as the built-in alphabeta from the
  * same difficulty and seed. Register it with aiProviders and select it with
  * `engine: "alphabeta-rust"`. The module loads during the first
  * calculation; when it cannot, the action reports ai_initialization_failed.
@@ -88,10 +91,8 @@ export const rustAlphaBeta: AIProvider<typeof RUST_ENGINE.ALPHA_BETA, AlphaBetaS
     id: RUST_ENGINE.ALPHA_BETA,
     algorithm: BUILTIN_ENGINE.ALPHA_BETA,
     implementation: "rust",
-    version: "0.1.0",
-    supportedVariants: Object.freeze([
-      VARIANT.CLASSIC_3X3, VARIANT.FOUR_IN_ROW_5X5, VARIANT.FIVE_IN_ROW_7X7, VARIANT.GOMOKU_15X15,
-    ]),
+    version: "0.2.0",
+    supportedVariants: VARIANT_IDS,
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,

@@ -8,7 +8,7 @@ import type { PlayerSymbol } from "@/game/types/Symbol.types";
 import { AIDifficulty, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
 import {
   ALPHA_BETA_CONFIG, customAlphaBetaSettings, customHeuristicSettings, HEURISTIC_CONFIG, type HeuristicVariantId,
-  isHeuristicVariant,
+  isHeuristicVariant, ULTIMATE_CONFIG,
 } from "@/ai/engines/alphabeta/config";
 import { MOVE_ORDER_3X3 } from "@/ai/engines/alphabeta/moveOrder";
 import { mulberry32, pickRandom } from "@/ai/rng";
@@ -41,12 +41,13 @@ export class RustAlphaBetaStrategy implements MoveStrategy {
 
   async calculateMove(
     board: BoardSnapshot,
-    { aiSymbol, variant }: MoveContext,
+    { aiSymbol, variant, lastMove }: MoveContext,
     request?: { readonly signal: AbortSignal },
   ): Promise<number> {
     const large = variant !== undefined && isHeuristicVariant(variant.id) &&
       board.length === variant.rows * variant.columns ? { variant, id: variant.id } : null;
-    if (large === null && (board.length !== 9 || (variant !== undefined && variant.id !== VARIANT.CLASSIC_3X3))) {
+    const ultimate = variant?.id === VARIANT.ULTIMATE_9X9 && board.length === variant.rows * variant.columns;
+    if (large === null && !ultimate && (board.length !== 9 || (variant !== undefined && variant.id !== VARIANT.CLASSIC_3X3))) {
       throw new RangeError(
         `RustAlphaBetaStrategy does not support this board: ${variant?.id ?? "unknown variant"} with ${board.length} cells.`,
       );
@@ -61,6 +62,7 @@ export class RustAlphaBetaStrategy implements MoveStrategy {
     if (request?.signal.aborted === true) throw new Error("AI request aborted.");
 
     const cells = encodeBoard(board, aiSymbol);
+    if (ultimate) return this._chooseUltimate(engine, cells, lastMove?.position);
     return large === null
       ? this._chooseClassic(engine, cells)
       : this._chooseLarge(engine, cells, large.variant, large.id);
@@ -90,6 +92,20 @@ export class RustAlphaBetaStrategy implements MoveStrategy {
       () => engine.lineNearbyMoves(cells, rows, columns, winLength),
       () => engine.lineBestMoves(cells, rows, columns, winLength, settings.maxDepth, settings.radius, settings.threats),
     );
+  }
+
+  private _chooseUltimate(engine: RustEngine, cells: Uint8Array, lastMove: number | undefined): number {
+    const legal = engine.ultimateLegalMoves(cells, lastMove);
+    if (legal.length === 0) {
+      throw new MoveStrategyError(
+        "no_legal_moves", "RustAlphaBetaStrategy: no legal moves available (every small board is closed).",
+      );
+    }
+    const options = this._options;
+    const settings = options.difficulty === CUSTOM_DIFFICULTY
+      ? customAlphaBetaSettings(options.custom)
+      : ULTIMATE_CONFIG[options.difficulty ?? AIDifficulty.HARD];
+    return this._choose(settings, () => legal, () => engine.ultimateBestMoves(cells, lastMove, settings.maxDepth));
   }
 
   /** Plays a mistake or one of the best moves; draws from the generator only when it has to choose. */
