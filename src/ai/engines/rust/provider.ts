@@ -39,8 +39,8 @@ export function isRustEngineId(value: unknown): value is RustEngineId {
  * boards. On an Apple M1 Pro the slowest of 800 measured moves took about 0.2 s
  * on 5x5 and 7x7. On 15x15, depth 6 stays under 0.1 s for nine moves in ten but
  * reached 0.9 s; it is allowed because it clearly beats every preset there. On
- * ultimate-9x9 the slowest of 4000 moves at depth 8 took about 0.15 s, and it won
- * three games for each one it lost against the depth of expert.
+ * ultimate-9x9, depth 8 takes about 0.3 s for the first move and at most 0.15 s
+ * later, and won three games for each one it lost against the depth of expert.
  */
 const CUSTOM_PARAMETERS = Object.freeze({
   ...ALPHA_BETA_VARIANT_PARAMETERS,

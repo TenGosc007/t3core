@@ -67,7 +67,8 @@ const game = new TicTacToe({
 - Each level takes several times longer than the one before. At depth 6 on
   `gomoku-15x15`, nine moves in ten took under 0.1 s on a laptop, but the slowest
   took almost a second, and a phone is slower. Depth 5 stayed under 0.1 s. At depth 8 on
-  `ultimate-9x9`, nine moves in ten took under 0.07 s, and the slowest about 0.15 s.
+  `ultimate-9x9`, the first move of the game took about 0.3 s and later ones at most
+  0.15 s.
 - Read the range from `customParameters` in `getCapabilities()`. When a player
   switches to `alphabeta`, lower a saved `maxDepth` to that engine's `max`:
   a value outside the range throws `RangeError`.
