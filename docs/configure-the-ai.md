@@ -159,7 +159,8 @@ const game = new TicTacToe({
   them. The page stays responsive and can show a thinking indicator, and
   `stop()`, `restart()`, undo and `dispose()` end the calculation at the next
   slice. One move takes up to about 0.1 s at `expert` on 15×15, and up to about
-  half a second with the maximum custom `iterations` on 15×15.
+  half a second with the maximum custom `iterations` on 15×15. On `ultimate-9x9`
+  the same takes up to about 0.2 s and 0.7 s.
 - The budget is a number of simulations, not time, so a seed reproduces the
   moves on any device.
 

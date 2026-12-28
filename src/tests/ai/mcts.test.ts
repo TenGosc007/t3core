@@ -112,17 +112,20 @@ test("a full board, a missing variant or a mismatched board is refused", async (
   })).rejects.toThrow(RangeError);
 });
 
-test.each(VARIANT_IDS)("expert never loses to a random player on %s", async (variant: VariantId) => {
-  for (let seed = 0; seed < 4; seed++) {
-    const expert: AIConfig = { engine: "mcts", difficulty: "expert", seed };
-    const random: AIConfig = { engine: "random", seed: seed + 100 };
-    const expertIsO = seed % 2 === 0;
-    const game = new TicTacToe({ mode: "aivsai", variant, aiPlayers: expertIsO ? [expert, random] : [random, expert] });
-    const result = await game.run();
-    game.dispose();
-    if (result.status !== "success") throw new Error("Expected a finished game");
-    if (result.value.status === "win") expect(result.value.winner).toBe(expertIsO ? "O" : "X");
-  }
+// Each game is a test of its own, because on ultimate-9x9 one takes several
+// seconds on a slow machine. That variant gets one game per symbol.
+const expertGames = VARIANT_IDS.flatMap((variant: VariantId) =>
+  (variant === "ultimate-9x9" ? [0, 1] : [0, 1, 2, 3]).map((seed) => ({ variant, seed })));
+
+test.each(expertGames)("expert does not lose to a random player on $variant, seed $seed", async ({ variant, seed }) => {
+  const expert: AIConfig = { engine: "mcts", difficulty: "expert", seed };
+  const random: AIConfig = { engine: "random", seed: seed + 100 };
+  const expertIsO = seed % 2 === 0;
+  const game = new TicTacToe({ mode: "aivsai", variant, aiPlayers: expertIsO ? [expert, random] : [random, expert] });
+  const result = await game.run();
+  game.dispose();
+  if (result.status !== "success") throw new Error("Expected a finished game");
+  if (result.value.status === "win") expect(result.value.winner).toBe(expertIsO ? "O" : "X");
 }, 30_000);
 
 test("presets add simulations with each level and switch to hybrid playouts from hard", () => {
