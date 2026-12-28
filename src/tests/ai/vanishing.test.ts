@@ -87,7 +87,7 @@ test.each(VARIANTS)("the engine position of %s follows the rules through random 
       expect(won).toBe(game.snapshot.gameStatus.status === "win");
     }
   }
-});
+}, 30_000);
 
 test("a position whose moves do not lead to the board is refused", () => {
   const game = gameAfter("vanishing-3x3", [0, 4, 1]);

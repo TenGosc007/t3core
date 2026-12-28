@@ -38,7 +38,7 @@ release.
 
 ## Search deeper
 
-The presets are the same as in `alphabeta`. The vanishing variants are not supported yet. The custom difficulty accepts a
+The presets are the same as in `alphabeta`. The custom difficulty accepts a
 higher `maxDepth` on the larger boards, where it makes the engine stronger than
 `expert`, above all on `gomoku-15x15` and `ultimate-9x9`:
 
@@ -49,6 +49,9 @@ higher `maxDepth` on the larger boards, where it makes the engine stronger than
 | `five-in-row-7x7` | 6 | 7 | 5 |
 | `gomoku-15x15` | 4 | 6 | 4 |
 | `ultimate-9x9` | 6 | 8 | 6 |
+| `vanishing-3x3` | 17 | 17 | 17 |
+| `vanishing-5x5` | 6 | 7 | 5 |
+| `vanishing-7x7` | 4 | 5 | 4 |
 
 ```js
 import { TicTacToe } from 't3core';
@@ -68,7 +71,10 @@ const game = new TicTacToe({
   `gomoku-15x15`, nine moves in ten took under 0.1 s on a laptop, but the slowest
   took almost a second, and a phone is slower. Depth 5 stayed under 0.1 s. At depth 8 on
   `ultimate-9x9`, the first move of the game took about 0.3 s and later ones at most
-  0.15 s.
+  0.15 s. On `vanishing-5x5` and `vanishing-7x7` nine moves in ten took under
+  25 ms at the deepest search. The slowest took about a quarter of a second on
+  `vanishing-5x5`. On `vanishing-7x7` a few moves in ten thousand took over half
+  a second and the slowest almost 4 s; depth 4 stayed under 0.1 s there.
 - Read the range from `customParameters` in `getCapabilities()`. When a player
   switches to `alphabeta`, lower a saved `maxDepth` to that engine's `max`:
   a value outside the range throws `RangeError`.

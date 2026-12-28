@@ -6,11 +6,12 @@ import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
 import { mulberry32, pickRandom } from "@/ai/rng";
-import { AI_DIFFICULTIES, TicTacToe } from "@/index";
+import { AI_DIFFICULTIES, replayBoard, TicTacToe, VARIANT_IDS } from "@/index";
 import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/rust";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
 import { ultimateStrategy } from "@/strategies/variants/ultimate";
+import { vanishing3x3Strategy, vanishing5x5Strategy, vanishing7x7Strategy } from "@/strategies/variants/vanishing";
 
 const EMPTY: BoardSnapshot = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -38,17 +39,19 @@ function strategy(provider: AIProvider | undefined, options: object): AIStrategy
 
 function chooseMove(
   engine: AIStrategy, board: BoardSnapshot, aiSymbol: PlayerSymbol,
-  { rules = classic3x3Strategy, signal = new AbortController().signal, lastMove = null }: {
-    rules?: GameStrategy; signal?: AbortSignal; lastMove?: GameMove | null;
+  { rules = classic3x3Strategy, signal = new AbortController().signal, moves = [] }: {
+    rules?: GameStrategy; signal?: AbortSignal; moves?: readonly GameMove[];
   } = {},
 ) {
   return engine.calculateMove({
     board, aiSymbol, opponentSymbol: aiSymbol === "O" ? "X" : "O",
-    gameStatus: { status: "running" }, lastMove, moves: lastMove === null ? [] : [lastMove], variant: rules.descriptor, rules,
+    gameStatus: { status: "running" }, lastMove: moves[moves.length - 1] ?? null, moves, variant: rules.descriptor, rules,
   }, { signal });
 }
 
-type RandomPosition = { board: BoardSnapshot; toMove: PlayerSymbol; lastMove: GameMove | null };
+const MAX_PLIES = 230;
+
+type RandomPosition = { board: BoardSnapshot; toMove: PlayerSymbol; moves: readonly GameMove[] };
 
 /**
  * Every position of `games` seeded random games, from the empty board to the
@@ -61,17 +64,17 @@ function randomPositions(rules: GameStrategy, games: number): RandomPosition[] {
   for (let game = 0; game < games; game++) {
     let board: BoardField[] = Array.from({ length: rows * columns }, (_, cell) => cell + 1);
     let toMove: PlayerSymbol = "O";
-    let lastMove: GameMove | null = null;
-    while (rules.getStatus(board).status === "running") {
-      positions.push({ board, toMove, lastMove });
+    let moves: readonly GameMove[] = [];
+    // Where symbols vanish, a random game can go on for hundreds of moves.
+    while (rules.getStatus(board, moves).status === "running" && moves.length < MAX_PLIES) {
+      positions.push({ board, toMove, moves });
       const current = board;
-      const legal = rules.getLegalMoves(board, toMove, lastMove);
+      const legal = rules.getLegalMoves(board, toMove, moves[moves.length - 1]);
       const nearby = legal.filter((move) => current.some((field, cell) => typeof field === "string" &&
         Math.abs(Math.floor(cell / columns) - Math.floor(move / columns)) <= 1 && Math.abs(cell % columns - move % columns) <= 1));
       const move = pickRandom(random() < 0.5 && nearby.length > 0 ? nearby : legal, random);
-      board = [...board];
-      board[move] = toMove;
-      lastMove = { player: toMove, position: move };
+      moves = [...moves, { player: toMove, position: move }];
+      board = [...replayBoard(rules.descriptor, moves)];
       toMove = toMove === "O" ? "X" : "O";
     }
   }
@@ -102,6 +105,8 @@ const custom3 = { difficulty: "custom", custom: { maxDepth: 3, mistakeRate: 0.2 
 const largeBoards = [
   ...[fourInRow5x5Strategy, fiveInRow7x7Strategy, ultimateStrategy].flatMap((rules) =>
     [...presets, custom3].map((options) => ({ rules, options, limit: 200 }))),
+  ...[vanishing3x3Strategy, vanishing5x5Strategy, vanishing7x7Strategy].flatMap((rules) =>
+    [...presets, custom3].map((options) => ({ rules, options, limit: 150 }))),
   ...[...presets, custom3].map((options) => ({
     rules: gomoku15x15Strategy, options, limit: { easy: 200, normal: 100, hard: 30, expert: 10 }[options.difficulty] ?? 30,
   })),
@@ -113,9 +118,9 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   const all = randomPositions(rules, 12);
   const positions = all.filter((_, index) => index % Math.ceil(all.length / limit) === 0);
   const different: string[] = [];
-  for (const { board, toMove, lastMove } of positions) {
+  for (const { board, toMove, moves } of positions) {
     const [expected, actual] = await Promise.all([
-      chooseMove(typescript, board, toMove, { rules, lastMove }), chooseMove(rust, board, toMove, { rules, lastMove }),
+      chooseMove(typescript, board, toMove, { rules, moves }), chooseMove(rust, board, toMove, { rules, moves }),
     ]);
     if (actual !== expected) different.push(`${board.join()}: ${actual} instead of ${expected}`);
   }
@@ -123,19 +128,18 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   expect(different).toEqual([]);
 }, 30_000);
 
-/** The variants the Rust engine plays. */
-const RUST_VARIANTS = ["classic-3x3", "four-in-row-5x5", "five-in-row-7x7", "gomoku-15x15", "ultimate-9x9"] as const;
-
-test("capabilities list the Rust engine next to the TypeScript one, on every variant it plays", () => {
-  expect(rustAlphaBeta.supportedVariants).toEqual(RUST_VARIANTS);
-  for (const variant of RUST_VARIANTS) {
+test("capabilities list the Rust engine next to the TypeScript one, on every variant", () => {
+  for (const variant of VARIANT_IDS) {
     const { aiEngines } = TicTacToe.getCapabilities({ variant, aiProviders: rustEngines });
     const [typescript, rust] = aiEngines.filter(({ algorithm }) => algorithm === "alphabeta");
     expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
     expect(rust).toMatchObject({ id: "alphabeta-rust", implementation: "rust", acceptsSeed: true });
     expect(rust?.difficulties).toEqual(typescript?.difficulties);
     // Only the deepest custom search differs.
-    const maxDepth = { "classic-3x3": 9, "four-in-row-5x5": 12, "five-in-row-7x7": 7, "gomoku-15x15": 6, "ultimate-9x9": 8 }[variant];
+    const maxDepth = {
+      "classic-3x3": 9, "four-in-row-5x5": 12, "five-in-row-7x7": 7, "gomoku-15x15": 6, "ultimate-9x9": 8,
+      "vanishing-3x3": 17, "vanishing-5x5": 7, "vanishing-7x7": 5,
+    }[variant];
     expect(rust?.customParameters).toEqual({
       ...typescript?.customParameters, maxDepth: { ...typescript?.customParameters?.maxDepth, max: maxDepth },
     });
@@ -193,7 +197,7 @@ test("a whole game runs through the facade", async () => {
   game.dispose();
 });
 
-test.each(RUST_VARIANTS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
+test.each(VARIANT_IDS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
   const finish = async (game: AivsAiInstance) => {
     const result = await game.run();
     const { moves } = game.snapshot;
@@ -206,6 +210,16 @@ test.each(RUST_VARIANTS)("a whole game on %s runs through the facade as with the
   }));
   expect(rust.result).toMatchObject({ status: "success" });
   expect(rust).toEqual(await finish(new TicTacToe({ mode: "aivsai", variant, aiPlayers: [{ seed: 1 }, { seed: 2 }] })));
+});
+
+test("a position without the moves that led to it is refused where symbols vanish", async () => {
+  const engine = strategy(rustAlphaBeta, {});
+  const rules = vanishing3x3Strategy;
+  const moves: GameMove[] = [{ player: "O", position: 0 }, { player: "X", position: 4 }];
+  const board = replayBoard(rules.descriptor, moves);
+  await expect(chooseMove(engine, board, "O", { rules })).rejects.toThrow(TypeError);
+  await expect(chooseMove(engine, board, "O", { rules, moves: moves.slice(1) })).rejects.toThrow(TypeError);
+  expect(await chooseMove(engine, board, "O", { rules, moves })).toBeTypeOf("number");
 });
 
 test("rejects boards it cannot search", async () => {
