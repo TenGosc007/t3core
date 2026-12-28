@@ -10,7 +10,7 @@ const NO_TARGETS: readonly [] = Object.freeze([]);
  * positions where the human is to move, so an AI opening alone is never a target.
  */
 export function getUndoTargets(game: Game, identity: SessionIdentity): readonly number[] {
-  const count = game.board.filter((field) => typeof field === "string").length;
+  const count = game.moves.length;
   const targets: number[] = [];
   for (let ply = 0; ply < count; ply++) {
     const toMove = ply % 2 === 0 ? "O" : "X";

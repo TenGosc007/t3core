@@ -9,7 +9,7 @@ Follow [Migrating to 3.0](v3-migration.md) first.
 
 | Change | Affects | Required step |
 | --- | --- | --- |
-| `AIInput` has a new required field, `lastMove` | Code that builds an `AIInput` by hand, for example in a provider's tests | [Pass the last move](#pass-the-last-move) |
+| `AIInput` has new required fields, `lastMove` and `moves` | Code that builds an `AIInput` by hand, for example in a provider's tests | [Pass the last move](#pass-the-last-move) |
 | `VariantId`, `VARIANT_IDS` and `getVariants()` include `ultimate-9x9` | An exhaustive `switch` or `Record<VariantId, …>`, and a setup screen that lists every variant | [Handle the new variant](#handle-the-new-variant) |
 | A variant descriptor has a new required field, `smallBoards` | Code that builds a `VariantDescriptor` by hand, for example in tests | Add `smallBoards: null` |
 | `GameSnapshot` has a new required field, `ultimate` | Code that builds a snapshot by hand, for example in component tests | Add `ultimate: null` |
@@ -52,8 +52,8 @@ const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastM
   `ultimate-9x9` both methods throw `TypeError` when a position has symbols and
   the argument is missing.
 - When a provider simulates moves, pass the move it simulated last.
-- Where you build an `AIInput` yourself, add `lastMove`; it is `null` on an
-  empty board.
+- Where you build an `AIInput` yourself, add `lastMove` and `moves`, the frozen
+  list of every move so far. On an empty board they are `null` and `[]`.
 
 ## Next steps
 

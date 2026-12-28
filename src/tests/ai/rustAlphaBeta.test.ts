@@ -44,7 +44,7 @@ function chooseMove(
 ) {
   return engine.calculateMove({
     board, aiSymbol, opponentSymbol: aiSymbol === "O" ? "X" : "O",
-    gameStatus: { status: "running" }, lastMove, variant: rules.descriptor, rules,
+    gameStatus: { status: "running" }, lastMove, moves: lastMove === null ? [] : [lastMove], variant: rules.descriptor, rules,
   }, { signal });
 }
 

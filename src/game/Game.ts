@@ -152,7 +152,7 @@ export class Game implements IGame {
 
   /**
    * Returns the number of moves retained in history, including future moves
-   * after a history restore. Sessions count occupied fields instead.
+   * after a history restore. Sessions count `moves` instead.
    */
   get movesCount() {
     return this._board.snapshotCount;

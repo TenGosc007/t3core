@@ -63,10 +63,9 @@ const NO_LINES: readonly (readonly number[])[] = Object.freeze([]);
 
 /** One player's moves, cells, share of the board, time and AI configuration. */
 function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalCells: number): PlayerSummary {
-  const cells = snapshot.moves.filter((move) => move.player === symbol).map((move) => move.position);
-  cells.sort((a, b) => a - b);
+  const cells = snapshot.board.flatMap((field, cell) => field === symbol ? [cell] : []);
   return Object.freeze({
-    moves: cells.length,
+    moves: snapshot.moves.filter((move) => move.player === symbol).length,
     cells: Object.freeze(cells),
     boardShare: cells.length / totalCells,
     timeMs: snapshot.timing === null ? null : snapshot.timing.playerTimeMs[symbol],
@@ -105,7 +104,7 @@ export function summarizeGame(snapshot: SessionSnapshot): GameSummary | null {
     O: summarizePlayer(snapshot, "O", totalCells),
     X: summarizePlayer(snapshot, "X", totalCells),
   });
-  const occupiedCells = snapshot.moves.length;
+  const occupiedCells = players.O.cells.length + players.X.cells.length;
   return Object.freeze({
     schemaVersion: 1,
     mode: snapshot.mode,
@@ -117,7 +116,7 @@ export function summarizeGame(snapshot: SessionSnapshot): GameSummary | null {
     outcome: outcomeFor(snapshot.humanSymbol, winner),
     // The rules return frozen lines; the summary can share them.
     winningLines: gameStatus.status === "win" ? gameStatus.lines : NO_LINES,
-    totalMoves: occupiedCells,
+    totalMoves: snapshot.moves.length,
     movesToWin: winner === null ? null : players[winner].moves,
     gameTimeMs: timing === null ? null : timing.gameTimeMs,
     players,

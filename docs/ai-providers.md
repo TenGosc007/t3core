@@ -163,7 +163,7 @@ Declare the caller input type, for example
 
 `calculateMove(input, request)` returns `Promise<number>` with a zero-based legal
 move index. The frozen input contains the board, O/X symbols, current status,
-variant descriptor, `lastMove` and stateless `GameRules`. Simulate on a private board copy,
+variant descriptor, `lastMove`, the whole `moves` list and stateless `GameRules`. Simulate on a private board copy,
 using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
 `getStatus` applies the variant's `drawRule`, so on the larger boards it reports
 a draw before the board is full.

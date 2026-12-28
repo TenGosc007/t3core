@@ -18,6 +18,12 @@ export type AIInput = {
    * the rules, which need it on ultimate-9x9: it decides where the next move goes.
    */
   readonly lastMove: GameMove | null;
+  /**
+   * Every move that produced the position, oldest first; empty on an empty
+   * board. Frozen and shared with the session snapshot, so copy it before
+   * adding simulated moves.
+   */
+  readonly moves: readonly GameMove[];
   /** Resolved board dimensions and winning-line rules. */
   readonly variant: VariantDescriptor;
   /** Stateless simulation functions; these cannot be structured-cloned into a Worker. */
