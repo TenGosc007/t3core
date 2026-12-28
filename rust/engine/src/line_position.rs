@@ -46,6 +46,7 @@ impl Side {
 }
 
 /// Size, windows and weights of a board, which never change during a search.
+#[cfg_attr(test, derive(PartialEq))]
 pub struct Geometry {
     rows: usize,
     columns: usize,
@@ -96,6 +97,11 @@ impl Geometry {
             neighbors: neighbors(rows, columns),
             hashes: random_numbers(rows * columns),
         })
+    }
+
+    /// Number of cells.
+    pub fn size(&self) -> usize {
+        self.rows * self.columns
     }
 
     pub fn is_for(&self, rows: usize, columns: usize, win_length: usize) -> bool {
@@ -172,6 +178,7 @@ pub struct Totals {
 }
 
 /// A position that moves are placed on and removed from during a search.
+#[cfg_attr(test, derive(Clone, PartialEq))]
 pub struct LinePosition<'a> {
     geometry: &'a Geometry,
     cells: Vec<Cell>,
@@ -184,24 +191,11 @@ pub struct LinePosition<'a> {
 
 impl<'a> LinePosition<'a> {
     pub fn new(geometry: &'a Geometry, board: &[Cell]) -> Result<LinePosition<'a>, String> {
-        let expected = geometry.rows * geometry.columns;
+        let expected = geometry.size();
         if board.len() != expected {
             return Err(format!("expected {expected} cells, got {}", board.len()));
         }
-        let windows = geometry.windows.len();
-        let mut position = LinePosition {
-            geometry,
-            cells: vec![Cell::Empty; expected],
-            nearby: vec![0; expected],
-            counts: vec![[0, 0]; windows],
-            totals: Totals {
-                stones: 0,
-                hash: 0,
-                score: 0,
-                open: [windows as i32; 2],
-                threats: [0, 0],
-            },
-        };
+        let mut position = LinePosition::empty(geometry);
         for (cell, value) in board.iter().enumerate() {
             match value {
                 Cell::Empty => {}
@@ -210,6 +204,29 @@ impl<'a> LinePosition<'a> {
             }
         }
         Ok(position)
+    }
+
+    /// The position without any symbols.
+    pub fn empty(geometry: &'a Geometry) -> LinePosition<'a> {
+        let windows = geometry.windows.len();
+        LinePosition {
+            geometry,
+            cells: vec![Cell::Empty; geometry.size()],
+            nearby: vec![0; geometry.size()],
+            counts: vec![[0, 0]; windows],
+            totals: Totals {
+                stones: 0,
+                hash: 0,
+                score: 0,
+                open: [windows as i32; 2],
+                threats: [0, 0],
+            },
+        }
+    }
+
+    /// Whether the cell exists and has no symbol.
+    pub fn is_free(&self, cell: usize) -> bool {
+        self.cells.get(cell) == Some(&Cell::Empty)
     }
 
     pub fn score(&self) -> Score {
@@ -290,6 +307,62 @@ impl<'a> LinePosition<'a> {
         self.totals = before;
     }
 
+    /// Takes a symbol off the board that is not the latest one, so the totals
+    /// have to be worked out: the reverse of [`place`](Self::place).
+    pub fn lift(&mut self, cell: usize, side: Side) {
+        let Geometry {
+            win_length,
+            ref weights,
+            ref cell_windows,
+            ..
+        } = *self.geometry;
+        let (own, other) = (side as usize, side.other() as usize);
+        let mut totals = self.totals;
+        let mut loss = 0;
+
+        self.cells[cell] = Cell::Empty;
+        for &neighbor in &self.geometry.neighbors[cell] {
+            self.nearby[usize::from(neighbor)] -= 1;
+        }
+        totals.stones -= 1;
+        totals.hash ^= self.geometry.hashes[cell][own];
+        for &window in &cell_windows[cell] {
+            let counts = &mut self.counts[usize::from(window)];
+            counts[own] -= 1;
+            let after = usize::from(counts[own]);
+            let blocked = usize::from(counts[other]);
+            if blocked == 0 {
+                loss += weights[after + 1] - weights[after];
+                if after + 1 == win_length {
+                    totals.threats[own] += 1;
+                } else if after + 2 == win_length {
+                    totals.threats[own] -= 1;
+                }
+            }
+            if after == 0 {
+                // Without a symbol of this side the window is open to the other one again.
+                loss += weights[blocked];
+                totals.open[other] += 1;
+                if blocked + 1 == win_length {
+                    totals.threats[other] += 1;
+                }
+            }
+        }
+        totals.score -= side.sign() * loss;
+        self.totals = totals;
+    }
+
+    /// Puts a lifted symbol back when the totals are already the ones with it.
+    pub fn put_back(&mut self, cell: usize, side: Side) {
+        self.cells[cell] = side.cell();
+        for &neighbor in &self.geometry.neighbors[cell] {
+            self.nearby[usize::from(neighbor)] += 1;
+        }
+        for &window in &self.geometry.cell_windows[cell] {
+            self.counts[usize::from(window)][side as usize] += 1;
+        }
+    }
+
     /// Whether nobody can complete a window any more.
     ///
     /// A window counts only while its empty cells fit its owner's remaining
@@ -339,6 +412,16 @@ impl<'a> LinePosition<'a> {
 
     /// The empty cell of every threat of `side`; a cell can appear twice.
     fn winning_cells(&self, side: Side) -> impl Iterator<Item = usize> {
+        self.winning_cells_without(side, None)
+    }
+
+    /// Like `winning_cells`, but without the windows through the cell `gone`,
+    /// whose symbol vanishes before the window could be completed.
+    pub fn winning_cells_without(
+        &self,
+        side: Side,
+        gone: Option<usize>,
+    ) -> impl Iterator<Item = usize> {
         self.counts
             .iter()
             .zip(&self.geometry.windows)
@@ -346,22 +429,44 @@ impl<'a> LinePosition<'a> {
                 usize::from(counts[side as usize]) + 1 == self.geometry.win_length
                     && counts[side.other() as usize] == 0
             })
+            .filter(move |(_, window)| gone.is_none_or(|gone| !window.contains(&gone)))
             .filter_map(|(_, window)| {
                 let mut cells = window.iter().copied();
                 cells.find(|&cell| self.cells[cell] == Cell::Empty)
             })
     }
 
+    /// Whether taking the symbol of `side` off `cell` opens a window that the
+    /// other side completes there, without the windows through `gone`.
+    pub fn opens_window(&self, cell: usize, side: Side, gone: Option<usize>) -> bool {
+        self.geometry.cell_windows[cell].iter().any(|&window| {
+            let window = usize::from(window);
+            let counts = self.counts[window];
+            usize::from(counts[side.other() as usize]) + 1 == self.geometry.win_length
+                && counts[side as usize] == 1
+                && gone.is_none_or(|gone| !self.geometry.windows[window].contains(&gone))
+        })
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.totals.stones == 0
+    }
+
     /// Empty cells within `radius` of a symbol, the most promising first. On an
     /// empty board, the center.
     pub fn candidates(&self, radius: usize) -> Vec<usize> {
         let Geometry { rows, columns, .. } = *self.geometry;
-        if self.totals.stones == 0 {
+        if self.is_empty() {
             return vec![rows / 2 * columns + columns / 2];
         }
+        self.empty_cells(|cell| self.has_neighbor(cell, radius))
+    }
+
+    /// Empty cells that `allow` accepts, the most promising first.
+    pub fn empty_cells(&self, allow: impl Fn(usize) -> bool) -> Vec<usize> {
         let mut candidates: Vec<(Score, usize)> = Vec::with_capacity(self.cells.len());
         for cell in 0..self.cells.len() {
-            if self.cells[cell] != Cell::Empty || !self.has_neighbor(cell, radius) {
+            if self.cells[cell] != Cell::Empty || !allow(cell) {
                 continue;
             }
             // Insertion sort: fast for a few dozen cells, and the general sort of

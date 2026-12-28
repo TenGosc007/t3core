@@ -18,6 +18,8 @@ export type RustEngine = {
   readonly lineNearbyMoves: typeof bindings.lineNearbyMoves;
   readonly ultimateBestMoves: typeof bindings.ultimateBestMoves;
   readonly ultimateLegalMoves: typeof bindings.ultimateLegalMoves;
+  readonly vanishingBestMoves: typeof bindings.vanishingBestMoves;
+  readonly vanishingNearbyMoves: typeof bindings.vanishingNearbyMoves;
 };
 
 const engine: RustEngine = Object.freeze({
@@ -26,6 +28,8 @@ const engine: RustEngine = Object.freeze({
   lineNearbyMoves: bindings.lineNearbyMoves,
   ultimateBestMoves: bindings.ultimateBestMoves,
   ultimateLegalMoves: bindings.ultimateLegalMoves,
+  vanishingBestMoves: bindings.vanishingBestMoves,
+  vanishingNearbyMoves: bindings.vanishingNearbyMoves,
 });
 
 let loading: Promise<RustEngine> | null = null;

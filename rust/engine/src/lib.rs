@@ -12,12 +12,15 @@ pub mod line_position;
 pub mod lines;
 pub mod ultimate;
 pub mod ultimate_position;
+pub mod vanishing;
+pub mod vanishing_position;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use line_position::{Geometry, LinePosition};
 use ultimate_position::UltimatePosition;
+use vanishing_position::VanishingPosition;
 use wasm_bindgen::prelude::*;
 
 thread_local! {
@@ -131,6 +134,46 @@ fn ultimate_position(board: &[u8], last_move: Option<usize>) -> Result<UltimateP
     board::parse_cells(board)
         .and_then(|cells| UltimatePosition::new(&cells, last_move))
         .map_err(js_error)
+}
+
+/// Finds the best moves of the AI on a square board where a player keeps at
+/// most `limit` symbols and the oldest one vanishes.
+///
+/// `moves` are the cells played so far, oldest first; the opponent made the last
+/// one. Only the latest `2 * limit` matter. The other settings and the result
+/// are those of `lineBestMoves`.
+#[wasm_bindgen(js_name = vanishingBestMoves)]
+pub fn vanishing_best_moves(
+    moves: &[u8],
+    size: usize,
+    win_length: usize,
+    limit: usize,
+    max_depth: u8,
+    radius: usize,
+    threats: bool,
+) -> Result<Vec<u8>, JsError> {
+    let geometry = geometry(size, size, win_length)?;
+    let mut position = VanishingPosition::new(&geometry, limit, moves).map_err(js_error)?;
+    let settings = lines::Settings {
+        max_depth,
+        radius,
+        threats,
+    };
+    Ok(to_js(vanishing::best_moves(&mut position, settings)))
+}
+
+/// Lists the cells a mistake is picked from, the most promising first.
+#[wasm_bindgen(js_name = vanishingNearbyMoves)]
+pub fn vanishing_nearby_moves(
+    moves: &[u8],
+    size: usize,
+    win_length: usize,
+    limit: usize,
+    radius: usize,
+) -> Result<Vec<u8>, JsError> {
+    let geometry = geometry(size, size, win_length)?;
+    let position = VanishingPosition::new(&geometry, limit, moves).map_err(js_error)?;
+    Ok(to_js(position.candidates(radius)))
 }
 
 /// `Geometry` allows at most 256 cells, so every index fits a byte.

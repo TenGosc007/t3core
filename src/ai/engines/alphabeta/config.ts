@@ -190,7 +190,7 @@ export function isVanishingVariant(id: string | undefined): id is VanishingVaria
 }
 
 /** Custom difficulty ranges where symbols vanish, with defaults from the normal preset. */
-function vanishingCustomParameters(variant: VanishingVariantId, maxDepth: number): AICustomParameters {
+export function vanishingCustomParameters(variant: VanishingVariantId, maxDepth: number): AICustomParameters {
   const { normal } = VANISHING_CONFIG[variant];
   return Object.freeze({
     maxDepth: Object.freeze({ type: "integer", min: 1, max: maxDepth, default: normal.maxDepth }),
