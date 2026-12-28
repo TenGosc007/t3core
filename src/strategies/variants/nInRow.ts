@@ -47,11 +47,13 @@ function createNInRowStrategy(descriptor: VariantDescriptor): GameStrategy {
 /** Five-by-five board, four in a row wins; ends in a draw once no line can be completed. */
 export const fourInRow5x5Strategy = createNInRowStrategy(Object.freeze({
   id: VARIANT.FOUR_IN_ROW_5X5, rows: 5, columns: 5, winLength: 4, lineRule: "at-least", drawRule: "no-winnable-line",
+  smallBoards: null,
 }));
 
 /** Seven-by-seven board, five in a row wins; ends in a draw once no line can be completed. */
 export const fiveInRow7x7Strategy = createNInRowStrategy(Object.freeze({
   id: VARIANT.FIVE_IN_ROW_7X7, rows: 7, columns: 7, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
+  smallBoards: null,
 }));
 
 /**
@@ -60,4 +62,5 @@ export const fiveInRow7x7Strategy = createNInRowStrategy(Object.freeze({
  */
 export const gomoku15x15Strategy = createNInRowStrategy(Object.freeze({
   id: VARIANT.GOMOKU_15X15, rows: 15, columns: 15, winLength: 5, lineRule: "at-least", drawRule: "no-winnable-line",
+  smallBoards: null,
 }));

@@ -8,9 +8,9 @@ minor release.
 
 | Engine | Same algorithm as | Variants | Options |
 | --- | --- | --- | --- |
-| `alphabeta-rust` | `alphabeta` | All | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md), with a [deeper custom search](#search-deeper) |
+| `alphabeta-rust` | `alphabeta` | All except `ultimate-9x9` | `difficulty`, `custom` and `seed`, as in [Configure the AI](configure-the-ai.md), with a [deeper custom search](#search-deeper) |
 
-On every variant, `alphabeta-rust` plays the same moves as `alphabeta` from the
+On these variants, `alphabeta-rust` plays the same moves as `alphabeta` from the
 same difficulty and seed; it only finds them faster. The difference matters at
 `hard` and `expert`. At `easy` and `normal` both answer in well under a
 millisecond, and the first move of the Rust engine takes a few milliseconds

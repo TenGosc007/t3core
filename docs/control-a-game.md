@@ -49,7 +49,8 @@ events, because notifications can skip intermediate positions.
 in the same format as `snapshot.board`, so a history preview or a saved game
 needs no knowledge of how empty cells are stored. Pass the snapshot's `variant`,
 or the variant ID stored with a saved game. It throws a `RangeError` for
-an unknown variant or moves that break the rules, and a `TypeError` for
+an unknown variant or moves that break the rules, such as a move outside the
+small board to play in on `ultimate-9x9`, and a `TypeError` for
 malformed moves.
 
 `snapshot.undoTargets` lists the positions that undo can restore, as ascending

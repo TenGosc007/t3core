@@ -11,6 +11,8 @@ import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/r
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
 
+/** The variants the Rust engine plays. */
+const RUST_VARIANTS = VARIANT_IDS.filter((variant) => variant !== "ultimate-9x9");
 const EMPTY: BoardSnapshot = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Every running position reachable by legal play, with the symbol to move. */
@@ -118,8 +120,8 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   expect(different).toEqual([]);
 }, 30_000);
 
-test("capabilities list the Rust engine next to the TypeScript one, on every variant", () => {
-  for (const variant of VARIANT_IDS) {
+test("capabilities list the Rust engine next to the TypeScript one, on every variant it plays", () => {
+  for (const variant of RUST_VARIANTS) {
     const { aiEngines } = TicTacToe.getCapabilities({ variant, aiProviders: rustEngines });
     const [typescript, rust] = aiEngines.filter(({ algorithm }) => algorithm === "alphabeta");
     expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
@@ -166,7 +168,7 @@ test("a whole game runs through the facade", async () => {
   game.dispose();
 });
 
-test.each(VARIANT_IDS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
+test.each(RUST_VARIANTS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
   const finish = async (game: AivsAiInstance) => {
     const result = await game.run();
     const { moves } = game.snapshot;

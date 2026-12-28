@@ -7,7 +7,7 @@ import { AI_DIFFICULTIES } from "@/ai/difficulty";
 import { ALPHA_BETA_VARIANT_PARAMETERS, heuristicCustomParameters } from "@/ai/engines/alphabeta/config";
 import { adaptStrategy, DEFAULT_DIFFICULTY, readAlphaBetaCustom, validateLeveled } from "@/ai/providers/engineOptions";
 import { BUILTIN_ENGINE } from "@/ai/providers/players";
-import { VARIANT, VARIANT_IDS } from "@/game/constants";
+import { VARIANT } from "@/game/constants";
 
 import { RustAlphaBetaStrategy } from "./RustAlphaBetaStrategy";
 
@@ -41,7 +41,7 @@ export function isRustEngineId(value: unknown): value is RustEngineId {
  * reached 0.9 s; it is allowed because it clearly beats every preset there.
  */
 const CUSTOM_PARAMETERS = Object.freeze({
-  ...ALPHA_BETA_VARIANT_PARAMETERS,
+  [VARIANT.CLASSIC_3X3]: ALPHA_BETA_VARIANT_PARAMETERS[VARIANT.CLASSIC_3X3],
   [VARIANT.FOUR_IN_ROW_5X5]: heuristicCustomParameters(VARIANT.FOUR_IN_ROW_5X5, 12),
   [VARIANT.FIVE_IN_ROW_7X7]: heuristicCustomParameters(VARIANT.FIVE_IN_ROW_7X7, 7),
   [VARIANT.GOMOKU_15X15]: heuristicCustomParameters(VARIANT.GOMOKU_15X15, 6),
@@ -72,7 +72,7 @@ export type RustAlphaBetaOptions =
 
 /**
  * Alpha-beta search written in Rust and compiled to WebAssembly. Experimental.
- * On every variant it plays the same moves as the built-in alphabeta from the
+ * On every variant except ultimate-9x9 it plays the same moves as the built-in alphabeta from the
  * same difficulty and seed. Register it with aiProviders and select it with
  * `engine: "alphabeta-rust"`. The module loads during the first
  * calculation; when it cannot, the action reports ai_initialization_failed.
@@ -89,7 +89,9 @@ export const rustAlphaBeta: AIProvider<typeof RUST_ENGINE.ALPHA_BETA, AlphaBetaS
     algorithm: BUILTIN_ENGINE.ALPHA_BETA,
     implementation: "rust",
     version: "0.1.0",
-    supportedVariants: VARIANT_IDS,
+    supportedVariants: Object.freeze([
+      VARIANT.CLASSIC_3X3, VARIANT.FOUR_IN_ROW_5X5, VARIANT.FIVE_IN_ROW_7X7, VARIANT.GOMOKU_15X15,
+    ]),
     difficulties: AI_DIFFICULTIES,
     defaultDifficulty: DEFAULT_DIFFICULTY,
     acceptsSeed: true,

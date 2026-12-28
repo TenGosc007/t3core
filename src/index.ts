@@ -25,6 +25,7 @@ export type {
 } from "./facade/types";
 export type {
   BoardField, BoardSnapshot, GameMove, PlayerSymbol, VariantId, VariantDescriptor,
+  SmallBoardResult, UltimateState,
   GameStatus, RunningGameStatus, FinishedGameStatus,
 } from "./game/contracts";
 export type {

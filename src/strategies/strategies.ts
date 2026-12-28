@@ -4,6 +4,7 @@ import { VARIANT } from "@/game/constants";
 
 import { classic3x3Strategy } from "./variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "./variants/nInRow";
+import { ultimateStrategy } from "./variants/ultimate";
 
 /** Internal immutable catalog; tests may supply an isolated catalog. */
 const GAME_STRATEGIES: ReadonlyMap<string, GameStrategy> = new Map([
@@ -11,6 +12,7 @@ const GAME_STRATEGIES: ReadonlyMap<string, GameStrategy> = new Map([
   [VARIANT.FOUR_IN_ROW_5X5, fourInRow5x5Strategy],
   [VARIANT.FIVE_IN_ROW_7X7, fiveInRow7x7Strategy],
   [VARIANT.GOMOKU_15X15, gomoku15x15Strategy],
+  [VARIANT.ULTIMATE_9X9, ultimateStrategy],
 ]);
 
 /** Rules of every implemented variant in catalog order; tests may supply an isolated catalog. */

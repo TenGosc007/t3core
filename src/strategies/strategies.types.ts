@@ -1,4 +1,4 @@
-import type { GameMove, VariantDescriptor } from "@/game/contracts";
+import type { GameMove, UltimateState, VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -11,8 +11,8 @@ export type GameRules = {
    * @param index - Zero-based row-major candidate cell.
    * @param player - Symbol to place; session turn ownership is validated separately.
    * @param lastMove - The move that produced the position, such as `AIInput.lastMove`
-   *   or the previous simulated move. A variant in which it decides where the
-   *   next move may go needs it; the others ignore it.
+   *   or the previous simulated move. ultimate-9x9 needs it once the board holds a
+   *   symbol; the other variants ignore it.
    * @returns Whether the move is legal for these rules.
    * @throws {TypeError} When a variant needs lastMove and it is missing.
    */
@@ -38,4 +38,11 @@ export type GameRules = {
 export type GameStrategy = GameRules & {
   readonly descriptor: VariantDescriptor;
   readonly boardSize: number;
+  /**
+   * Whether the variant lets the next move go to a cell, apart from occupancy
+   * and the game status. Absent when every empty cell is allowed.
+   */
+  readonly isCellInPlay?: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) => boolean;
+  /** Frozen small-board state; absent for variants with a single board. */
+  readonly getUltimateState?: (fields: BoardSnapshot, lastMove: GameMove | null) => UltimateState;
 };

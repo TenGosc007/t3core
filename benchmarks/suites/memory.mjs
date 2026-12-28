@@ -20,7 +20,11 @@ export function createMemoryScenarios(t3core) {
   if (typeof gc !== "function") throw new Error("The memory suite needs node --expose-gc");
   const { TicTacToe, VARIANT_IDS } = t3core;
   const classic = VARIANT_IDS[0];
-  const largest = VARIANT_IDS[VARIANT_IDS.length - 1];
+  const cells = (variant) => {
+    const { rows, columns } = TicTacToe.getCapabilities({ variant }).variant;
+    return rows * columns;
+  };
+  const largest = VARIANT_IDS.reduce((a, b) => cells(b) > cells(a) ? b : a);
 
   const startedPvp = async (variant) => {
     const game = new TicTacToe({ mode: "pvp", variant });

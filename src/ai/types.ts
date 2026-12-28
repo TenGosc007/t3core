@@ -14,7 +14,7 @@ export type MoveContext = {
   gameStatus: GameStatus;
   /** Resolved variant; provider inputs always carry it. Without it a nine-cell board is classic-3x3. */
   variant?: VariantDescriptor;
-  /** The move that produced the position; rules in which it decides the next one need it. */
+  /** The move that produced the position; ultimate-9x9 needs it to know where the next one may go. */
   lastMove?: GameMove | null;
   /** Rules of the variant; provider inputs always carry them. Without them every empty cell is legal. */
   rules?: GameRules;

@@ -1,14 +1,14 @@
 # t3core documentation
 
-Task-oriented guides for t3core 3.0. Examples import from `t3core`, or from
-`t3core/rust` for the engines written in Rust; source paths and internal modules are not supported imports. Four boards are
-implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
-Gomoku on 15×15; Worker engines and framework adapters are planned.
+Task-oriented guides for t3core 4.0. Examples import from `t3core`, or from
+`t3core/rust` for the engines written in Rust; source paths and internal modules are not supported imports. Five boards are
+implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7, Gomoku on
+15×15 and Ultimate Tic Tac Toe on 9×9; Worker engines and framework adapters are planned.
 
 ## Start here
 
 - [Getting started](getting-started.md): requirements, installation, a first game and core concepts.
-- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, board variants and early draws, and choosing the mode at runtime.
+- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, board variants, early draws and Ultimate Tic Tac Toe, and choosing the mode at runtime.
 
 ## Playing against the computer
 

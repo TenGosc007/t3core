@@ -58,8 +58,8 @@ and would force consumers to import a value where a string works.
    function and give `AIPlayerSummary` its variant; extend the lint
    selector for engine IDs in `eslint.config.mts`.
 5. A new variant: extend the lint selector for variant IDs, the rule
-   catalog, `HEURISTIC_CONFIG`, `HEURISTIC_MAX_DEPTH` and the MCTS board
-   settings; see [ARCHITECTURE.md](../../../ARCHITECTURE.md#public-api-and-internal-modules).
+   catalog, `HEURISTIC_CONFIG` and `HEURISTIC_MAX_DEPTH` (or a search of its
+   own, as `ULTIMATE_CONFIG`) and the MCTS board settings; see [ARCHITECTURE.md](../../../ARCHITECTURE.md#public-api-and-internal-modules).
 6. Every public member is a consumer-visible change: follow the
    [API change checklist](../../../CONTRIBUTING.md#public-api-and-compatibility)
    and document it with the [`t3core-docs`](../t3core-docs/SKILL.md) skill,

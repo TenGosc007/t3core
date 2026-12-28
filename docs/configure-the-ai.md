@@ -60,6 +60,22 @@ considers only empty cells next to an occupied one, and opens in the center.
 - One calculation usually takes a few milliseconds. `expert` takes up to a few
   tens of milliseconds on 5×5 and 7×7, and up to about 0.1 s on 15×15.
 
+### On ultimate-9x9
+
+On [`ultimate-9x9`](game-modes.md#ultimate-tic-tac-toe) alpha-beta searches only
+the small boards the rules allow, and scores the small boards won, the lines
+each player can still complete with them, and a free choice of small board.
+
+| Difficulty | Search | Random moves |
+| --- | --- | --- |
+| `easy` | 1 ply | 30% |
+| `normal` (default) | 2 plies | 15% |
+| `hard` | 4 plies | 10% |
+| `expert` | 6 plies | none |
+
+A random move is any legal one. Each level beats the one below it in most games.
+A move at `expert` usually takes 10 to 20 ms, and the slowest up to about 0.1 s.
+
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
 the levels from capabilities instead; see
@@ -78,13 +94,14 @@ const game = new TicTacToe({
 });
 ```
 
-| Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | `gomoku-15x15` | Default | Meaning |
-| --- | --- | --- | --- | --- | --- | --- |
-| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | integer 1–4 | 2 | Plies searched; 9 is a full search on 3×3 |
-| `mistakeRate` | 0–1 | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
+| Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | `gomoku-15x15` | `ultimate-9x9` | Default | Meaning |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | integer 1–4 | integer 1–6 | 2 | Plies searched; 9 is a full search on 3×3 |
+| `mistakeRate` | 0–1 | 0–1 | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
 
-- Omitted parameters take the values of the `normal` preset. On `classic-3x3`,
-  `custom: {}` therefore plays like `normal`. On the larger boards the other
+- Omitted parameters take the values of the `normal` preset. On `classic-3x3`
+  and `ultimate-9x9`,
+  `custom: {}` therefore plays like `normal`. On the n-in-a-row boards the other
   settings differ: custom search also reads threats, which `normal` does not,
   and breaks ties at random.
 - On the larger boards a deep custom search takes longer than any preset:
@@ -117,12 +134,12 @@ const game = new TicTacToe({
 });
 ```
 
-| Difficulty | Algorithm | Simulations on 3×3 / 5×5 / 7×7 / 15×15 |
+| Difficulty | Algorithm | Simulations on 3×3 / 5×5 / 7×7 / 15×15 / ultimate 9×9 |
 | --- | --- | --- |
-| `easy` | Plain MCTS: random playouts | 30 / 100 / 100 / 100 |
-| `normal` (default) | Plain MCTS: random playouts | 150 / 400 / 400 / 800 |
-| `hard` | Hybrid MCTS: smart playouts | 1,500 / 500 / 800 / 1,500 |
-| `expert` | Hybrid MCTS: smart playouts | 6,000 / 6,000 / 6,000 / 5,000 |
+| `easy` | Plain MCTS: random playouts | 30 / 100 / 100 / 100 / 100 |
+| `normal` (default) | Plain MCTS: random playouts | 150 / 400 / 400 / 800 / 400 |
+| `hard` | Hybrid MCTS: smart playouts | 1,500 / 500 / 800 / 1,500 / 1,500 |
+| `expert` | Hybrid MCTS: smart playouts | 6,000 / 6,000 / 6,000 / 5,000 / 6,000 |
 
 - Plain MCTS finishes each simulated game with random moves, so with few
   simulations it can miss an immediate threat. Hybrid MCTS plays smarter
@@ -131,7 +148,8 @@ const game = new TicTacToe({
   move, or the only block of an immediate loss, whenever there is one.
 - The search considers only cells next to the symbols on the larger boards, as
   alpha-beta does. Simulations on 15×15 stop after 30 moves and are scored by
-  the open lines.
+  the open lines. On `ultimate-9x9` the search considers every legal move, and
+  simulations run to the end of the game.
 - Each level beats the one below it in most games, but the two engines play
   differently at the same level name. Plain MCTS on `easy` and `normal` is
   stronger than alpha-beta on 3×3 and weaker on 5×5 and 7×7; MCTS `expert`

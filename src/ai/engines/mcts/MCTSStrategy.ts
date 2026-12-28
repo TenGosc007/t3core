@@ -3,13 +3,15 @@ import type { MoveContext, MoveStrategy } from "@/ai/types";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 
 import { AIDifficulty, CUSTOM_DIFFICULTY } from "@/ai/difficulty";
+import { UltimatePosition } from "@/ai/engines/ultimatePosition";
 import { mulberry32 } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
-import { isVariantId } from "@/game/constants";
+import { isVariantId, VARIANT } from "@/game/constants";
 
 import { customMCTSSettings, MCTS_CONFIG } from "./config";
 import { createLineGame } from "./lineGame";
 import { chooseMCTSMove } from "./mctsSearch";
+import { createUltimateGame } from "./ultimateGame";
 
 /** A preset level (normal when omitted) or normalized custom parameters, with an optional seed. */
 export type MCTSStrategyOptions =
@@ -47,7 +49,9 @@ export class MCTSStrategy implements MoveStrategy {
     const settings = options.difficulty === CUSTOM_DIFFICULTY
       ? customMCTSSettings(variant.id, options.custom)
       : MCTS_CONFIG[variant.id][options.difficulty ?? AIDifficulty.NORMAL];
-    const game = createLineGame(board, variant, context.aiSymbol, settings, this._rng);
+    const game = variant.id === VARIANT.ULTIMATE_9X9
+      ? createUltimateGame(new UltimatePosition(board, context.aiSymbol, context.lastMove), settings, this._rng)
+      : createLineGame(board, variant, context.aiSymbol, settings, this._rng);
     return chooseMCTSMove(game, settings, request?.signal);
   }
 }
