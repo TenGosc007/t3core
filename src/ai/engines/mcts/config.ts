@@ -1,4 +1,3 @@
-import type { MCTSSettings } from "./mctsSearch";
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AICustomParameters } from "@/ai/providers/types";
 import type { VariantId } from "@/game/contracts";
@@ -20,6 +19,25 @@ export type MCTSCustomOptions = {
 
 /** Custom parameters after the catalog has filled defaults and checked ranges. */
 export type MCTSCustomSettings = Required<MCTSCustomOptions>;
+
+/** Search settings of one MCTS level on one board. */
+export type MCTSSettings = {
+  /** Simulations per move; the only budget, so a seed reproduces the moves. */
+  readonly iterations: number;
+  /** UCT exploration constant: higher values try less visited moves more often. */
+  readonly exploration: number;
+  /**
+   * Hybrid MCTS: the tree plays a winning move or a forced block when one
+   * exists, and playouts take a win, block a loss and otherwise prefer the
+   * most promising of a few cells near the symbols. Without it, the tree
+   * considers every nearby cell and playouts pick random empty cells, as in plain MCTS.
+   */
+  readonly smartPlayouts: boolean;
+  /** Field of view of the tree: moves are empty cells within this many cells of an occupied one. */
+  readonly radius: number;
+  /** Playout length cap in plies; a capped playout is scored by the line heuristic. */
+  readonly playoutLimit: number;
+};
 
 /** The usual UCT constant, close to the square root of two. */
 const EXPLORATION = 1.4;

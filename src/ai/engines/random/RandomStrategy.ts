@@ -5,10 +5,10 @@ import { mulberry32, pickRandom } from "@/ai/rng";
 import { MoveStrategyError } from "@/ai/types";
 
 /**
- * Simplest possible {@link MoveStrategy}: picks a random empty field.
+ * Simplest possible {@link MoveStrategy}: picks a random legal field.
  *
  * No difficulty levels, no board analysis, no blocking. The only guarantee is
- * that the returned index is a legal (empty) field. Useful as a baseline
+ * that the returned index is a legal field. Useful as a baseline
  * opponent for tests, demos, and difficulty benchmarks (hard vs random →
  * winrate).
  *
@@ -26,12 +26,12 @@ export class RandomStrategy implements MoveStrategy {
 
   async calculateMove(
     board: BoardSnapshot,
-    _context: MoveContext,
+    context: MoveContext,
   ): Promise<number> {
-    const legalIndices: number[] = [];
-    for (let i = 0; i < board.length; i++) {
-      if (typeof board[i] !== "string") legalIndices.push(i);
-    }
+    const { rules, aiSymbol, lastMove } = context;
+    const legalIndices = rules === undefined
+      ? board.flatMap((field, index) => typeof field === "string" ? [] : [index])
+      : rules.getLegalMoves(board, aiSymbol, lastMove);
 
     if (legalIndices.length === 0) {
       throw new MoveStrategyError(

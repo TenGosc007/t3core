@@ -31,7 +31,7 @@ public to npm consumers.
 
 The [README](README.md) and the [guides](docs/README.md) describe public usage
 and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
-engines, and the migration guides ([3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
+engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
@@ -435,7 +435,8 @@ The internal adapter separates the provider extension contract from existing
 board/context engine implementations. This is an internal boundary, not a second
 consumer API:
 [`MoveStrategy.calculateMove`](src/ai/types.ts) receives a `BoardSnapshot`
-and `MoveContext` (`aiSymbol`, `opponentSymbol`, `gameStatus`), plus an optional
+and `MoveContext` (`aiSymbol`, `opponentSymbol`, `gameStatus`, and for sessions the
+variant, its rules and the last move), plus an optional
 third `{ signal }` request, and returns
 `Promise<number>` with a legal empty field's zero-based index. Strategies
 must preserve their input board. Built-in alpha-beta searches a private copy
@@ -475,7 +476,9 @@ orders the levels from easiest to strongest. It supplies the provider metadata,
 option validation and the public `AIDifficulty` type; `ALPHA_BETA_CONFIG`,
 `HEURISTIC_CONFIG` and `MCTS_CONFIG` must define every level.
 
-[MCTS](src/ai/engines/mcts/mctsSearch.ts) shares the incremental
+The [MCTS tree](src/ai/engines/mcts/mctsSearch.ts) plays a
+[`SearchGame`](src/ai/engines/mcts/searchGame.ts), which chooses the candidate and
+playout moves of a kind of board. [`lineGame.ts`](src/ai/engines/mcts/lineGame.ts) shares the incremental
 [`LinePosition`](src/ai/engines/linePosition.ts) with the heuristic alpha-beta
 search: window counts, threats, candidate moves and the early-draw check. Its
 tree expands the candidates near the symbols in priority order, selects by UCT

@@ -8,6 +8,7 @@ import { MoveStrategyError } from "@/ai/types";
 import { isVariantId } from "@/game/constants";
 
 import { customMCTSSettings, MCTS_CONFIG } from "./config";
+import { createLineGame } from "./lineGame";
 import { chooseMCTSMove } from "./mctsSearch";
 
 /** A preset level (normal when omitted) or normalized custom parameters, with an optional seed. */
@@ -46,6 +47,7 @@ export class MCTSStrategy implements MoveStrategy {
     const settings = options.difficulty === CUSTOM_DIFFICULTY
       ? customMCTSSettings(variant.id, options.custom)
       : MCTS_CONFIG[variant.id][options.difficulty ?? AIDifficulty.NORMAL];
-    return chooseMCTSMove(board, variant, context.aiSymbol, settings, this._rng, request?.signal);
+    const game = createLineGame(board, variant, context.aiSymbol, settings, this._rng);
+    return chooseMCTSMove(game, settings, request?.signal);
   }
 }

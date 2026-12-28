@@ -1,4 +1,4 @@
-import type { GameStatus, VariantDescriptor, VariantId } from "../contracts";
+import type { GameMove, GameStatus, VariantDescriptor, VariantId } from "../contracts";
 import type { BoardSnapshot } from "./Board.types";
 import type { PlayerSymbol } from "./Symbol.types";
 import type { GameRules } from "@/strategies/strategies.types";
@@ -76,6 +76,8 @@ export interface IGame {
   readonly movesCount: number;
   readonly variant: VariantDescriptor;
   readonly rules: GameRules;
+  /** The move that produced the current position, or null on an empty board. */
+  readonly lastMove: GameMove | null;
   validateMove(index: number): PlayerMoveStatus;
   isLegalMove(index: number): boolean;
   getLegalMoves(): readonly number[];

@@ -33,7 +33,7 @@ export function createProvider<Id extends string>(id: Id): TestProvider<Id> {
       async calculateMove(input, { signal }) {
         inputs.push(input);
         signals.push(signal);
-        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol);
+        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
         const move = options.prefer === "first" ? moves[0] : moves[moves.length - 1];
         if (move === undefined) throw new Error("No legal moves.");
         return move;

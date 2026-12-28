@@ -5,6 +5,8 @@ import type { PlayerSymbol } from "@/game/types/Symbol.types";
 import { AI, getLineGeometry, LinePosition, OPPONENT, type Side } from "@/ai/engines/linePosition";
 import { pickRandom } from "@/ai/rng";
 
+import { pickBestMove, WIN_SCORE } from "./rootMoves";
+
 /** Search settings of one level on a board too large for a full search. */
 export type HeuristicSettings = {
   /** Plies searched, counting the AI's own move; deeper positions are scored by the heuristic. */
@@ -21,9 +23,6 @@ export type HeuristicSettings = {
    */
   readonly threats: boolean;
 };
-
-/** Far above any heuristic total, so a found win or loss always dominates. */
-const WIN_SCORE = 1_000_000_000;
 
 /**
  * Score for `side`, the player to move, when lines one symbol short decide the
@@ -90,23 +89,10 @@ export function chooseHeuristicMove(
   // A board with a symbol always has an empty cell next to one, so the nearby list is never empty.
   if (rng() < settings.mistakeRate) return pickRandom(position.candidates(1), rng);
 
-  let bestScore = -Infinity;
-  let best = -1;
-  let ties: number[] = [];
-  for (const cell of candidates) {
+  return pickBestMove(candidates, (cell, alpha) => {
     const won = position.place(cell, AI);
-    // Scores are integers, so a window just below the best keeps ties exact
-    // while still pruning moves that cannot reach it.
-    const alpha = bestScore === -Infinity ? -Infinity : bestScore - 1;
     const score = won ? WIN_SCORE - 1 : -search(position, settings, 1, -Infinity, -alpha, OPPONENT);
     position.remove(cell, AI);
-    if (score > bestScore) {
-      bestScore = score;
-      best = cell;
-      ties = [cell];
-    } else if (score === bestScore) {
-      ties.push(cell);
-    }
-  }
-  return ties.length === 1 || settings.deterministicTieBreak ? best : pickRandom(ties, rng);
+    return score;
+  }, settings.deterministicTieBreak, rng);
 }
