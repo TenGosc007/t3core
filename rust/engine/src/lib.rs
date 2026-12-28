@@ -10,11 +10,14 @@ pub mod board;
 pub mod classic;
 pub mod line_position;
 pub mod lines;
+pub mod ultimate;
+pub mod ultimate_position;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use line_position::{Geometry, LinePosition};
+use ultimate_position::UltimatePosition;
 use wasm_bindgen::prelude::*;
 
 thread_local! {
@@ -98,6 +101,35 @@ pub fn line_nearby_moves(
 fn line_position<'a>(geometry: &'a Geometry, board: &[u8]) -> Result<LinePosition<'a>, JsError> {
     board::parse_cells(board)
         .and_then(|cells| LinePosition::new(geometry, &cells))
+        .map_err(js_error)
+}
+
+/// Finds the best moves of the AI on ultimate-9x9.
+///
+/// `board` has 81 cells, row by row across the small boards, with the same
+/// values as in `classicBestMoves`. `last_move` is the cell of the latest move,
+/// which decides the small board to play in; only an empty board has none.
+/// Returns every move with the best score, the most promising first.
+#[wasm_bindgen(js_name = ultimateBestMoves)]
+pub fn ultimate_best_moves(
+    board: &[u8],
+    last_move: Option<usize>,
+    max_depth: u8,
+) -> Result<Vec<u8>, JsError> {
+    let mut position = ultimate_position(board, last_move)?;
+    Ok(to_js(ultimate::best_moves(&mut position, max_depth)))
+}
+
+/// Lists the legal moves on ultimate-9x9 in ascending order. The caller picks
+/// its mistakes from them.
+#[wasm_bindgen(js_name = ultimateLegalMoves)]
+pub fn ultimate_legal_moves(board: &[u8], last_move: Option<usize>) -> Result<Vec<u8>, JsError> {
+    Ok(to_js(ultimate_position(board, last_move)?.legal_moves()))
+}
+
+fn ultimate_position(board: &[u8], last_move: Option<usize>) -> Result<UltimatePosition, JsError> {
+    board::parse_cells(board)
+        .and_then(|cells| UltimatePosition::new(&cells, last_move))
         .map_err(js_error)
 }
 

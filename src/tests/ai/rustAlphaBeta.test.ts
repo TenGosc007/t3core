@@ -10,9 +10,8 @@ import { AI_DIFFICULTIES, TicTacToe, VARIANT_IDS } from "@/index";
 import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/rust";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
+import { ultimateStrategy } from "@/strategies/variants/ultimate";
 
-/** The variants the Rust engine plays. */
-const RUST_VARIANTS = VARIANT_IDS.filter((variant) => variant !== "ultimate-9x9");
 const EMPTY: BoardSnapshot = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Every running position reachable by legal play, with the symbol to move. */
@@ -49,26 +48,30 @@ function chooseMove(
   }, { signal });
 }
 
+type RandomPosition = { board: BoardSnapshot; toMove: PlayerSymbol; lastMove: GameMove | null };
+
 /**
  * Every position of `games` seeded random games, from the empty board to the
  * end. Half of the moves go next to a symbol, so lines and threats appear.
  */
-function randomPositions(rules: GameStrategy, games: number): { board: BoardSnapshot; toMove: PlayerSymbol }[] {
+function randomPositions(rules: GameStrategy, games: number): RandomPosition[] {
   const { rows, columns } = rules.descriptor;
   const random = mulberry32(1);
-  const positions: { board: BoardSnapshot; toMove: PlayerSymbol }[] = [];
+  const positions: RandomPosition[] = [];
   for (let game = 0; game < games; game++) {
     let board: BoardField[] = Array.from({ length: rows * columns }, (_, cell) => cell + 1);
     let toMove: PlayerSymbol = "O";
+    let lastMove: GameMove | null = null;
     while (rules.getStatus(board).status === "running") {
-      positions.push({ board, toMove });
+      positions.push({ board, toMove, lastMove });
       const current = board;
-      const legal = rules.getLegalMoves(board, toMove);
+      const legal = rules.getLegalMoves(board, toMove, lastMove);
       const nearby = legal.filter((move) => current.some((field, cell) => typeof field === "string" &&
         Math.abs(Math.floor(cell / columns) - Math.floor(move / columns)) <= 1 && Math.abs(cell % columns - move % columns) <= 1));
       const move = pickRandom(random() < 0.5 && nearby.length > 0 ? nearby : legal, random);
       board = [...board];
       board[move] = toMove;
+      lastMove = { player: toMove, position: move };
       toMove = toMove === "O" ? "X" : "O";
     }
   }
@@ -97,7 +100,7 @@ test.each([...presets, ...custom])("plays the moves of the TypeScript engine in 
 const custom3 = { difficulty: "custom", custom: { maxDepth: 3, mistakeRate: 0.2 }, seed: 7 };
 // A deep search on 15x15 takes TypeScript up to half a second, so it gets fewer positions.
 const largeBoards = [
-  ...[fourInRow5x5Strategy, fiveInRow7x7Strategy].flatMap((rules) =>
+  ...[fourInRow5x5Strategy, fiveInRow7x7Strategy, ultimateStrategy].flatMap((rules) =>
     [...presets, custom3].map((options) => ({ rules, options, limit: 200 }))),
   ...[...presets, custom3].map((options) => ({
     rules: gomoku15x15Strategy, options, limit: { easy: 200, normal: 100, hard: 30, expert: 10 }[options.difficulty] ?? 30,
@@ -110,9 +113,9 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   const all = randomPositions(rules, 12);
   const positions = all.filter((_, index) => index % Math.ceil(all.length / limit) === 0);
   const different: string[] = [];
-  for (const { board, toMove } of positions) {
+  for (const { board, toMove, lastMove } of positions) {
     const [expected, actual] = await Promise.all([
-      chooseMove(typescript, board, toMove, { rules }), chooseMove(rust, board, toMove, { rules }),
+      chooseMove(typescript, board, toMove, { rules, lastMove }), chooseMove(rust, board, toMove, { rules, lastMove }),
     ]);
     if (actual !== expected) different.push(`${board.join()}: ${actual} instead of ${expected}`);
   }
@@ -120,15 +123,15 @@ test.each(largeBoards)("plays the moves of the TypeScript engine on $rules.descr
   expect(different).toEqual([]);
 }, 30_000);
 
-test("capabilities list the Rust engine next to the TypeScript one, on every variant it plays", () => {
-  for (const variant of RUST_VARIANTS) {
+test("capabilities list the Rust engine next to the TypeScript one, on every variant", () => {
+  for (const variant of VARIANT_IDS) {
     const { aiEngines } = TicTacToe.getCapabilities({ variant, aiProviders: rustEngines });
     const [typescript, rust] = aiEngines.filter(({ algorithm }) => algorithm === "alphabeta");
     expect(typescript).toMatchObject({ id: "alphabeta", implementation: "typescript" });
     expect(rust).toMatchObject({ id: "alphabeta-rust", implementation: "rust", acceptsSeed: true });
     expect(rust?.difficulties).toEqual(typescript?.difficulties);
     // Only the deepest custom search differs.
-    const maxDepth = { "classic-3x3": 9, "four-in-row-5x5": 12, "five-in-row-7x7": 7, "gomoku-15x15": 6 }[variant];
+    const maxDepth = { "classic-3x3": 9, "four-in-row-5x5": 12, "five-in-row-7x7": 7, "gomoku-15x15": 6, "ultimate-9x9": 8 }[variant];
     expect(rust?.customParameters).toEqual({
       ...typescript?.customParameters, maxDepth: { ...typescript?.customParameters?.maxDepth, max: maxDepth },
     });
@@ -147,6 +150,24 @@ test("a custom Rust search goes deeper than the TypeScript one, but not past its
   game.dispose();
   expect(() => create("alphabeta", 5)).toThrow("maxDepth");
   expect(() => create("alphabeta-rust", 7)).toThrow("maxDepth");
+});
+
+test("ultimate-9x9 is played to its own depth limit, and a position without its last move is refused", async () => {
+  const create = (maxDepth: number) => new TicTacToe({
+    mode: "singleplayer", variant: "ultimate-9x9", humanSymbol: "X", aiProviders: rustEngines,
+    ai: { engine: "alphabeta-rust", difficulty: "custom", custom: { maxDepth, mistakeRate: 0 } },
+  });
+  const game = create(8);
+  await game.start();
+  await game.playMove(game.snapshot.legalMoves[0] ?? -1);
+  expect(game.snapshot).toMatchObject({ phase: "human-turn", movesCount: 3 });
+  game.dispose();
+  expect(() => create(9)).toThrow("maxDepth");
+
+  const rules = ultimateStrategy;
+  const board: BoardField[] = Array.from({ length: 81 }, (_, cell) => cell + 1);
+  board[10] = "X";
+  await expect(chooseMove(strategy(rustAlphaBeta, {}), board, "O", { rules })).rejects.toThrow("last move");
 });
 
 test("the ID list, the guard and the providers agree", () => {
@@ -168,7 +189,7 @@ test("a whole game runs through the facade", async () => {
   game.dispose();
 });
 
-test.each(RUST_VARIANTS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
+test.each(VARIANT_IDS)("a whole game on %s runs through the facade as with the TypeScript engine", async (variant) => {
   const finish = async (game: AivsAiInstance) => {
     const result = await game.run();
     const { moves } = game.snapshot;
