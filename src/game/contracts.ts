@@ -38,13 +38,14 @@ export type VariantDescriptor = {
   /** Whether longer lines also win (at-least) or only exact-length lines count (exact). */
   readonly lineRule: "at-least" | "exact";
   /**
-   * When a position without a winner is a draw: full-board only once every cell
-   * is occupied; no-winnable-line as soon as neither player can complete a line,
-   * counting each player's remaining moves, so play ends without filling dead cells.
-   * With smallBoards, the line is one of small boards: play ends once every such
-   * line holds a board that each player can no longer win.
-   * repetition when the same position occurs for the third time: the same symbols,
-   * placed in the same order, with the same player to move.
+   * When a position without a winner is a draw:
+   * - full-board: only once every cell is occupied.
+   * - no-winnable-line: as soon as neither player can complete a line, counting
+   *   each player's remaining moves, so play ends without filling dead cells.
+   *   With smallBoards, the line is one of small boards: play ends once every
+   *   such line holds a board that each player can no longer win.
+   * - repetition: when the same position occurs for the third time, with the same
+   *   symbols, placed in the same order, and the same player to move.
    */
   readonly drawRule: "full-board" | "no-winnable-line" | "repetition";
   /**

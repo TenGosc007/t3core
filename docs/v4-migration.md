@@ -66,6 +66,10 @@ const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastM
 - When a provider simulates moves, pass the move it simulated last. On the
   vanishing variants a simulated move also removes a symbol; see
   [AI providers](ai-providers.md#calculation-cancellation-and-ownership).
+- `rules.getStatus()` accepts the list of moves as a new optional second
+  argument. The vanishing variants need it to report a draw by repetition;
+  without it they report only a win. Pass `input.moves` with the simulated moves
+  added.
 - Where you build an `AIInput` yourself, add `lastMove` and `moves`, the frozen
   list of every move so far. On an empty board they are `null` and `[]`.
 

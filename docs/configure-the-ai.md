@@ -92,7 +92,8 @@ which symbols vanish next, so it neither builds on them nor fears a line that is
   first player has one, so it wins every game it opens; you can beat it only
   when you open.
 - Each level beats the one below it in most games on every board.
-- A move at `expert` takes a few milliseconds, and the slowest up to a few tens of milliseconds.
+- A move at `expert` usually takes a few milliseconds, and the slowest, on
+  `vanishing-7x7`, up to about 0.1 s.
 
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
@@ -129,11 +130,9 @@ const game = new TicTacToe({
 | `vanishing-7x7` | 4 |
 
 - Omitted parameters take the values of the `normal` preset. On `classic-3x3`
-  and `ultimate-9x9`,
-  `custom: {}` therefore plays like `normal`. On the n-in-a-row boards and where
-  symbols vanish the other
-  settings differ: custom search also reads threats, which `normal` does not,
-  and breaks ties at random.
+  and `ultimate-9x9`, `custom: {}` therefore plays like `normal`. On the
+  n-in-a-row boards and where symbols vanish, custom search also reads threats,
+  which `normal` does not. Custom search breaks ties at random.
 - On the larger boards a deep custom search takes longer than any preset:
   at the maximum depth a move usually takes a few tens of milliseconds, and the
   slowest up to about a quarter of a second. The calculation blocks the thread
@@ -185,10 +184,10 @@ The vanishing variants use the numbers of their board size, except on
   simulations run to the end of the game. On the vanishing variants, which have
   no natural end, simulations stop after 10 moves.
 - Each level beats the one below it in most games, but the two engines play
-  differently at the same level name. Plain MCTS on `easy` and `normal` is
-  stronger than alpha-beta on 3×3 and weaker on 5×5 and 7×7; MCTS `expert`
-  mostly draws with alpha-beta `expert` on those boards. No MCTS level is proven
-  unbeatable, also not on 3×3.
+  differently at the same level name. On the boards where symbols stay, plain
+  MCTS on `easy` and `normal` is stronger than alpha-beta on 3×3 and weaker on
+  5×5 and 7×7; MCTS `expert` mostly draws with alpha-beta `expert` on those
+  boards. No MCTS level is proven unbeatable, also not on 3×3.
 - MCTS calculates in slices of about 12 ms and yields to the event loop between
   them. The page stays responsive and can show a thinking indicator, and
   `stop()`, `restart()`, undo and `dispose()` end the calculation at the next

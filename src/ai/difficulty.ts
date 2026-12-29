@@ -31,7 +31,9 @@ export const AIDifficulty = Object.freeze({
 
   /**
    * Strong level. Searches four plies on 3x3 and ultimate-9x9, or three plies
-   * that also read threats on the n-in-a-row boards, and plays ~10% random moves, so it stays beatable.
+   * that also read threats on the n-in-a-row boards. Where symbols vanish it
+   * reads threats too, four plies on 3x3 and three on 5x5 and 7x7. Plays ~10%
+   * random moves, so it stays beatable.
    */
   HARD: "hard",
 

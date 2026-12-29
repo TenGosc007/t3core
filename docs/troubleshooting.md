@@ -99,6 +99,13 @@ before it, so its cell is taken until the turn is over. Accept input only on
 `snapshot.legalMoves`, and fade out `snapshot.vanishing[currentPlayer]`; see
 [Render a game](render-a-game.md#vanishing-symbols).
 
+## A game with vanishing symbols ends in a draw although cells are empty
+
+The same position occurred for the third time, which is a draw on the vanishing
+variants because their board never fills up. A position is the same when the
+symbols, their order of placement and the player to move are the same; see
+[Vanishing symbols](game-modes.md#vanishing-symbols).
+
 ## An uncaught error comes from my subscriber or event handler
 
 Callback exceptions are reported as uncaught errors instead of reaching the

@@ -17,7 +17,9 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     readonly engine?: "alphabeta";
     /**
      * Search preset, easiest to strongest: easy, normal (default), hard, expert.
-     * Only expert is unbeatable on classic-3x3. Validate untrusted input with isAIDifficulty().
+     * Only expert is unbeatable on classic-3x3. On vanishing-3x3 it plays
+     * perfectly, so only a player who opens can beat it. Validate untrusted
+     * input with isAIDifficulty().
      */
     readonly difficulty?: AIDifficulty;
     /** Parameters are accepted only with difficulty: "custom". */

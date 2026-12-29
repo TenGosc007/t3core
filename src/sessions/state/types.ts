@@ -8,7 +8,8 @@ import type {
   GameStatus,
   PlayerSymbol,
   RunningGameStatus,
-  UltimateState, VanishingState,
+  UltimateState,
+  VanishingState,
   VariantDescriptor,
 } from "@/game/contracts";
 
@@ -141,8 +142,8 @@ type RunningState = {
 /**
  * Complete frozen render state. Read it through getSnapshot() or snapshot;
  * its reference is stable until a state change. Phase-only updates reuse the
- * board, legalMoves, moves, undoTargets and ultimate; disposal replaces
- * undoTargets with an empty array. Narrow phase to determine result/input types.
+ * board, legalMoves, moves, undoTargets, ultimate and vanishing; disposal
+ * replaces undoTargets with an empty array. Narrow phase to determine result/input types.
  * Use canPlay to enable human input, and ai-thinking for an AI progress indicator.
  * The union prevents contradictory phase/result/input states; board legality
  * and turn ownership are also validated at runtime.

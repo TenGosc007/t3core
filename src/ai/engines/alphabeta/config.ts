@@ -19,8 +19,7 @@ export type AlphaBetaSettings = {
  * on four-in-row-5x5, 1 to 6 on five-in-row-7x7, 1 to 4 on gomoku-15x15,
  * 1 to 6 on ultimate-9x9, 1 to 17 on vanishing-3x3 (17 finds every forced win),
  * 1 to 6 on vanishing-5x5 and 1 to 4 on vanishing-7x7.
- * mistakeRate is the
- * probability of a random move, from 0 to 1.
+ * mistakeRate is the probability of a random move, from 0 to 1.
  */
 export type AlphaBetaCustomOptions = {
   /** Search depth in plies; its range depends on the variant. Defaults to 2. */
@@ -33,8 +32,8 @@ export type AlphaBetaCustomOptions = {
 export type AlphaBetaCustomSettings = Required<AlphaBetaCustomOptions>;
 
 /**
- * Per-difficulty knobs for the Alfa-Beta engine.
- * - `maxDepth` caps the Alfa-Beta search.
+ * Per-difficulty knobs for the alpha-beta engine.
+ * - `maxDepth` caps the search.
  * - `mistakeRate` is the probability of a random move (0..1).
  * - `deterministicTieBreak` — `true` picks the first move by move order
  *   (deterministic); `false` picks randomly among tied best moves.

@@ -8,7 +8,10 @@ import { isVariantId } from "@/game/constants";
 export type PlayerSummary = {
   /** Moves the player made. */
   readonly moves: number;
-  /** Zero-based cells the player occupies, in ascending order; snapshot.moves keeps the move order. */
+  /**
+   * Zero-based cells the player occupies at the end, in ascending order; fewer
+   * than the moves where symbols vanish. snapshot.moves keeps the move order.
+   */
   readonly cells: readonly number[];
   /** Occupied cells divided by all cells of the board, from 0 to 1. */
   readonly boardShare: number;
@@ -52,7 +55,7 @@ export type GameSummary = {
     readonly columns: number;
     readonly totalCells: number;
     readonly occupiedCells: number;
-    /** Cells still empty; the larger boards can end in a draw before they fill up. */
+    /** Cells still empty, also after a draw that ends the game before the board is full. */
     readonly emptyCells: number;
     /** Occupied cells divided by all cells, from 0 to 1. */
     readonly fillRatio: number;
