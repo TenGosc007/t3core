@@ -2,7 +2,7 @@ import type { GameMove } from "@/index";
 
 import { expect, test } from "vitest";
 
-import { TicTacToe, VARIANT_IDS, replayBoard } from "@/index";
+import { TicTacToe, VARIANT_IDS, replayBoard, replayPosition } from "@/index";
 
 const O = (position: number): GameMove => ({ player: "O", position });
 const X = (position: number): GameMove => ({ player: "X", position });
@@ -46,6 +46,51 @@ test("a finished AI game replays to its final board, and the input stays unchang
   expect(replayed).not.toBe(board);
   expect(moves).toEqual(copy);
   game.dispose();
+});
+
+test.each(VARIANT_IDS)("replaying the moves of a %s game gives the fields of its snapshots", async (variant) => {
+  const game = new TicTacToe({
+    mode: "aivsai", variant, aiPlayers: [{ engine: "random", seed: 5 }, { engine: "random", seed: 6 }],
+  });
+  const snapshots = [game.getSnapshot()];
+  while (game.getSnapshot().phase !== "finished") {
+    expect((await game.step()).status).toBe("success");
+    snapshots.push(game.getSnapshot());
+  }
+  const { moves } = game.getSnapshot();
+  // Random games with vanishing symbols can be long, and each replay starts from the first move.
+  for (const { board, currentPlayer, gameStatus, ultimate, vanishing, movesCount } of [...snapshots.slice(0, 40), ...snapshots.slice(-10)]) {
+    expect(replayPosition(variant, moves.slice(0, movesCount)))
+      .toEqual({ board, currentPlayer, gameStatus, ultimate, vanishing });
+  }
+  game.dispose();
+});
+
+test("a replayed position is frozen, and a finished one has no symbol left to vanish", () => {
+  const win = [O(0), X(3), O(1), X(4), O(2)];
+  const position = replayPosition("vanishing-3x3", win);
+  expect(position).toMatchObject({
+    currentPlayer: "X", gameStatus: { status: "win", winner: "O" }, ultimate: null, vanishing: { O: null, X: null },
+  });
+  const { ultimate } = replayPosition("ultimate-9x9", [O(10)]);
+  expect(ultimate?.activeBoard).toBe(4);
+  const parts = [position, position.board, position.gameStatus, position.vanishing, ultimate, ultimate?.boards];
+  expect(parts.every(Object.isFrozen)).toBe(true);
+});
+
+test("a replayed position draws by repetition and refuses the moves replayBoard refuses", () => {
+  // Each player rotates four cells: the position after six plies returns every eight.
+  const cycle = [O(0), X(3), O(1), X(4), O(5), X(2), O(6), X(7)];
+  const moves = [...cycle, ...cycle, ...cycle].slice(0, 22);
+  expect(replayPosition("vanishing-3x3", moves.slice(0, 21)))
+    .toMatchObject({ gameStatus: { status: "running" }, vanishing: { O: 0, X: 7 } });
+  expect(replayPosition("vanishing-3x3", moves))
+    .toMatchObject({ gameStatus: { status: "draw" }, vanishing: { O: null, X: null } });
+  expect(() => replayPosition("classic-3x3", [O(4), X(4)])).toThrow(new RangeError("Move 1 takes an occupied cell: 4."));
+  // @ts-expect-error Unknown variant ID.
+  expect(() => replayPosition("classic-4x4", [])).toThrow(RangeError);
+  // @ts-expect-error Moves must be an array.
+  expect(() => replayPosition("classic-3x3", null)).toThrow(TypeError);
 });
 
 test("moves that break the rules throw a RangeError naming the move", () => {

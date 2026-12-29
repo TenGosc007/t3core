@@ -11,7 +11,7 @@ The public API is the set of values and types re-exported by
 [`src/index.ts`](src/index.ts), and by [`src/rust.ts`](src/rust.ts) for the separate entry
 `t3core/rust`. Consumers import from `t3core`. Its runtime exports are `TicTacToe`,
 `AIProviderError`, the pure [`summarizeGame`](src/sessions/summary.ts) and
-[`replayBoard`](src/game/replayBoard.ts), and frozen enumerations, each with its type guard:
+[`replayBoard` and `replayPosition`](src/game/replayBoard.ts), and frozen enumerations, each with its type guard:
 [session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
 [game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; the
 [engine list](src/ai/providers/players.ts) `AI_ENGINE_IDS`; and the
@@ -35,7 +35,7 @@ engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-mi
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
-| [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types and `replayBoard`, which rebuilds a position from its moves, are public. |
+| [`game`](src/game/Game.ts) | Owns board state, player turns, status, history, and synchronous state notifications. | `Game` and `Board` are internal; immutable domain data types and `replayBoard` and `replayPosition`, which rebuild a position from its moves, are public. |
 | [`strategies`](src/strategies/strategies.types.ts) | Defines variant metadata, move legality, legal indices and status evaluation for live and simulated positions. | Read-only `GameRules` is public; `GameStrategy` and variant resolution are internal. Implements classic 3×3 and the n-in-a-row 5×5, 7×7 and 15×15 (Gomoku) boards, Ultimate Tic Tac Toe on 9×9 and vanishing symbols on 3×3, 5×5 and 7×7. |
 | [`ai`](src/ai/providers/types.ts) | Chooses moves; defines provider validation, factories, cancellation and cleanup contracts. Includes alpha-beta, Monte Carlo tree search, random selection, and seeded RNG. | Public `AIProvider` creates private `AIStrategy` instances. `MoveStrategy`, engine classes, search helpers and adapters are internal. |
 | [`sessions`](src/sessions/BaseSession.ts) | Coordinates `Game`, human input, AI, lifecycle, events, and stale operations; enforces the undo and pause settings, measures time and summarizes finished snapshots. | All session classes are internal; facade instance, event, result and snapshot contracts are public. |
@@ -129,7 +129,9 @@ only the board. `getStatus` finds a repeated position from the
 optional `moves`: once both players are at the limit, the last `2 * markLimit`
 moves are the position, so no other history is kept. Undo, `replayBoard` and
 snapshots therefore see the same draw. `replayBoard` checks the status before every
-move here, because a later move can break up a completed line.
+move here, because a later move can break up a completed line. `replayPosition`
+shares that replay and derives the remaining fields from the same strategy
+functions as `Game`; a test compares them with the snapshot after every move.
 
 Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
 `VARIANT` object, the game variant registry and its tests. Alpha-beta

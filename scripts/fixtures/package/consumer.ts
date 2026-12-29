@@ -16,6 +16,7 @@ import type {
   MCTSCustomOptions,
   PlayerSymbol,
   PvPInstance,
+  ReplayedPosition,
   RestartResult,
   RunOptions,
   SelectableVariant,
@@ -33,7 +34,7 @@ import * as core from "t3core";
 import {
   AIProviderError, AI_DIFFICULTIES, ENGINE_ERROR_CODES, SESSION_PHASES, TicTacToe, VARIANT_IDS,
   isAIDifficulty, isEngineErrorCode, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId,
-  replayBoard, summarizeGame,
+  replayBoard, replayPosition, summarizeGame,
 } from "t3core";
 import { type RustEngineId, isRustEngineId, rustEngines } from "t3core/rust";
 
@@ -71,7 +72,7 @@ async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
       "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
       "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
+      "isSessionPhase,isVariantId,replayBoard,replayPosition,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
@@ -95,6 +96,10 @@ async function verifyConsumer() {
   if (!Object.isFrozen(replayed) || replayed.join() !== "O,O,3,X,5,6,7,8,9" ||
       replayBoard("classic-3x3", finalState.moves).join() !== timed.board.join()) {
     throw new Error("Board replay does not work");
+  }
+  const position: ReplayedPosition = replayPosition("ultimate-9x9", [{ player: "O", position: 10 }]);
+  if (position.ultimate?.activeBoard !== 4 || position.currentPlayer !== "X" || position.vanishing !== null) {
+    throw new Error("Position replay does not work");
   }
   timed.dispose();
   if (!Object.isFrozen(SESSION_PHASES) || !isSessionPhase("human-turn") || isSessionPhase("turn") ||

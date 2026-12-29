@@ -59,7 +59,8 @@ board.forEach((field, index) => {
 ```
 
 To draw an earlier position, such as a history preview, build its board with
-`replayBoard()`; see [Move history](control-a-game.md#move-history).
+`replayBoard()`, or with `replayPosition()` to also show its small boards or
+vanishing symbols; see [Move history](control-a-game.md#move-history).
 
 A win lists every line its final move completed, as zero-based indices, for
 example `{ status: 'win', winner: 'O', lines: [[0, 4, 8]] }`. One move can

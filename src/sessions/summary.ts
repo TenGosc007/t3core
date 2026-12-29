@@ -15,6 +15,12 @@ export type PlayerSummary = {
   readonly cells: readonly number[];
   /** Occupied cells divided by all cells of the board, from 0 to 1. */
   readonly boardShare: number;
+  /**
+   * Small boards of ultimate-9x9 the player won, numbered from 0 to 8 in
+   * ascending order; null for every other variant. summarizeGame() always sets
+   * it; it is optional because summaries stored by t3core 4.0 do not have it.
+   */
+  readonly smallBoardsWon?: readonly number[] | null;
   /** Total time of the player's moves in milliseconds with the timing option, otherwise null. */
   readonly timeMs: number | null;
   /** The player's AI configuration, or null for a human. */
@@ -64,6 +70,12 @@ export type GameSummary = {
 
 const NO_LINES: readonly (readonly number[])[] = Object.freeze([]);
 
+/** The small boards `symbol` won, or null without small boards, as in snapshots stored before 4.0. */
+function wonSmallBoards({ ultimate }: Partial<Pick<SessionSnapshot, "ultimate">>, symbol: PlayerSymbol): readonly number[] | null {
+  if (!ultimate) return null;
+  return Object.freeze(ultimate.boards.flatMap((result, board) => result === symbol ? [board] : []));
+}
+
 /** One player's moves, cells, share of the board, time and AI configuration. */
 function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalCells: number): PlayerSummary {
   const cells = snapshot.board.flatMap((field, cell) => field === symbol ? [cell] : []);
@@ -71,6 +83,7 @@ function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalC
     moves: snapshot.moves.filter((move) => move.player === symbol).length,
     cells: Object.freeze(cells),
     boardShare: cells.length / totalCells,
+    smallBoardsWon: wonSmallBoards(snapshot, symbol),
     timeMs: snapshot.timing === null ? null : snapshot.timing.playerTimeMs[symbol],
     ai: snapshot.players[symbol],
   });

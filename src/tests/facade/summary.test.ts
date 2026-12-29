@@ -70,8 +70,8 @@ test("a PvP win reports the winner, the lines, the moves and the cells of each p
     movesToWin: 3,
     gameTimeMs: null,
     players: {
-      O: { moves: 3, cells: [0, 1, 2], boardShare: 3 / 9, timeMs: null, ai: null },
-      X: { moves: 2, cells: [3, 4], boardShare: 2 / 9, timeMs: null, ai: null },
+      O: { moves: 3, cells: [0, 1, 2], boardShare: 3 / 9, smallBoardsWon: null, timeMs: null, ai: null },
+      X: { moves: 2, cells: [3, 4], boardShare: 2 / 9, smallBoardsWon: null, timeMs: null, ai: null },
     },
     board: { rows: 3, columns: 3, totalCells: 9, occupiedCells: 5, emptyCells: 4, fillRatio: 5 / 9 },
   } satisfies GameSummary);
@@ -136,6 +136,13 @@ test("with timing, the summary carries the measured times", async () => {
     gameTimeMs: timing?.gameTimeMs,
     players: { O: { timeMs: timing?.playerTimeMs.O }, X: { timeMs: timing?.playerTimeMs.X } },
   });
+  game.dispose();
+});
+
+test("a snapshot stored before 4.0, without the ultimate field, has the same summary", async () => {
+  const game = await playPvp([0, 3, 1, 4, 2]);
+  const { ultimate: _, ...stored } = game.snapshot;
+  expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
   game.dispose();
 });
 

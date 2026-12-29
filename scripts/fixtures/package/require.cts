@@ -5,7 +5,7 @@ async function verifyRequire() {
   if (Object.keys(core).sort().join() !==
       "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
       "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,replayBoard,summarizeGame") {
+      "isSessionPhase,isVariantId,replayBoard,replayPosition,summarizeGame") {
     throw new Error("Unexpected CommonJS public exports");
   }
   const capabilities: core.GameCapabilities = core.TicTacToe.getCapabilities();

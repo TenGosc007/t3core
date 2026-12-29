@@ -1,15 +1,35 @@
 /** Rebuilds a position from its moves, for history previews and saved games. */
-import type { BoardField, BoardSnapshot, GameMove, PlayerSymbol, VariantDescriptor, VariantId } from "./contracts";
+import type {
+  BoardField, BoardSnapshot, GameMove, GameStatus, PlayerSymbol, UltimateState, VanishingState, VariantDescriptor,
+  VariantId,
+} from "./contracts";
+import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 import { isPlayerSymbol, isVariantId, otherSymbol, PLAYER_SYMBOLS } from "./constants";
+import { readVanishing } from "./vanishingState";
+
+/** An earlier position of a game, with the fields and meaning they have in a snapshot. */
+export type ReplayedPosition = {
+  /** Frozen row-major position; numeric labels are empty and O/X are occupied. */
+  readonly board: BoardSnapshot;
+  /** The player to move. After a win or draw, the player who would move next. */
+  readonly currentPlayer: PlayerSymbol;
+  /** Whether the position is running, won, with its winning lines, or drawn. */
+  readonly gameStatus: GameStatus;
+  /** Small boards of ultimate-9x9: the one to play in and the result of each. Null for every other variant. */
+  readonly ultimate: UltimateState | null;
+  /** The cell of each player's symbol that their next move removes. Null for a variant without a markLimit. */
+  readonly vanishing: VanishingState | null;
+};
 
 /**
  * Builds the board that a list of moves produces, in the same format as
  * `snapshot.board`: an empty cell holds its one-based label, an occupied cell
  * the player's symbol. Pass `snapshot.moves.slice(0, n)` for the position
- * after `n` moves, such as an entry of `snapshot.undoTargets`.
+ * after `n` moves, such as an entry of `snapshot.undoTargets`. For the small
+ * boards or the symbols that vanish next, use {@link replayPosition}.
  *
  * The moves must form a legal game from an empty board: O opens, players
  * alternate, each move takes an empty cell and none follows a win or draw. On
@@ -26,6 +46,46 @@ import { isPlayerSymbol, isVariantId, otherSymbol, PLAYER_SYMBOLS } from "./cons
  * const previews = undoTargets.map((n) => replayBoard(variant, moves.slice(0, n)));
  */
 export function replayBoard(variant: VariantId | VariantDescriptor, moves: readonly GameMove[]): BoardSnapshot {
+  return replay(variant, moves).board;
+}
+
+/**
+ * Rebuilds the position that a list of moves produces, with everything a
+ * preview needs to draw it like the live game: the board, the player to move,
+ * the result, the small boards of ultimate-9x9 and the symbols that vanish
+ * next. Takes the same arguments as {@link replayBoard} and accepts the same moves.
+ * @param variant - The variant the moves were played on: `snapshot.variant`, or a variant ID.
+ * @param moves - `{ player, position }` moves, oldest first, with zero-based positions.
+ * @returns A new frozen position; its fields equal those of the snapshot after the same moves.
+ * @throws {RangeError} For an unknown variant or a move that breaks the rules.
+ * @throws {TypeError} When `moves` is not an array of `{ player, position }` objects.
+ * @example
+ * const { moves, variant } = game.getSnapshot();
+ * const { board, ultimate } = replayPosition(variant, moves.slice(0, 10));
+ */
+export function replayPosition(
+  variant: VariantId | VariantDescriptor, moves: readonly GameMove[],
+): ReplayedPosition {
+  const { rules, board, played, currentPlayer } = replay(variant, moves);
+  const gameStatus = rules.getStatus(board, played);
+  return Object.freeze({
+    board,
+    currentPlayer,
+    gameStatus,
+    ultimate: rules.getUltimateState?.(board, played[played.length - 1] ?? null) ?? null,
+    vanishing: readVanishing(rules, gameStatus, played),
+  });
+}
+
+type Replay = {
+  readonly rules: GameStrategy;
+  readonly board: BoardSnapshot;
+  readonly played: readonly GameMove[];
+  readonly currentPlayer: PlayerSymbol;
+};
+
+/** Checks and applies the moves; the board is frozen. */
+function replay(variant: VariantId | VariantDescriptor, moves: readonly GameMove[]): Replay {
   const id: unknown = typeof variant === "object" && variant !== null ? variant.id : variant;
   if (!isVariantId(id)) throw new RangeError("Unsupported game variant: " + String(id));
   if (!Array.isArray(moves)) throw new TypeError("moves must be an array of { player, position } moves.");
@@ -54,7 +114,7 @@ export function replayBoard(variant: VariantId | VariantDescriptor, moves: reado
     played.push(previous);
     player = otherSymbol(player);
   }
-  return Object.freeze(board);
+  return { rules, board: Object.freeze(board), played, currentPlayer: player };
 }
 
 /** Checks that the move at `index` is a `{ player, position }` object with a symbol and an integer cell. */
