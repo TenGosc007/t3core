@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.1.0](https://github.com/TenGosc007/t3core/compare/v4.0.0...v4.1.0) (2026-12-29)
+
+### Features
+
+* replay whole positions and count small boards in summaries ([#98](https://github.com/TenGosc007/t3core/issues/98)) ([c1a4b0f](https://github.com/TenGosc007/t3core/commit/c1a4b0fab3a67cb27cb90095aa9258f4f620a55f))
+
 ## [4.0.0](https://github.com/TenGosc007/t3core/compare/v3.2.0...v4.0.0) (2026-12-29)
 
 ### ⚠ BREAKING CHANGES
