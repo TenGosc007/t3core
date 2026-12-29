@@ -31,7 +31,7 @@ export type AlphaBetaStrategyOptions =
   };
 
 /**
- * {@link MoveStrategy} backed by Alfa-Beta pruning with per-difficulty knobs.
+ * {@link MoveStrategy} backed by alpha-beta pruning with per-difficulty knobs.
  * On classic-3x3 it calls {@link alphaBeta} for each legal move and reads the
  * difficulty knobs from {@link ALPHA_BETA_CONFIG}. On the larger variants it runs
  * a depth-limited search with a line heuristic, configured by {@link HEURISTIC_CONFIG},
@@ -134,7 +134,7 @@ export class AlphaBetaStrategy implements MoveStrategy {
 
     const config = this._settings;
 
-    // Mistake: with probability `mistakeRate`, ignore Alfa-Beta and play a
+    // Mistake: with probability `mistakeRate`, ignore the search and play a
     // random legal move.
     if (this._rng() < config.mistakeRate) return pickRandom(legalIndices, this._rng);
 

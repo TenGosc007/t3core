@@ -16,7 +16,7 @@ export type MoveContext = {
   variant?: VariantDescriptor;
   /** The move that produced the position; ultimate-9x9 needs it to know where the next one may go. */
   lastMove?: GameMove | null;
-  /** Every move that produced the position, oldest first. */
+  /** Every move that produced the position, oldest first; the vanishing variants need it to know which symbols vanish next. */
   moves?: readonly GameMove[];
   /** Rules of the variant; provider inputs always carry them. Without them every empty cell is legal. */
   rules?: GameRules;
@@ -33,10 +33,10 @@ export type MoveContext = {
  * engines without changing the session API.
  *
  * Contract:
- * - If there are legal moves → returns an index of a legal (empty) field.
- * - If there are no legal moves (full board) → throws
+ * - If there are legal moves → returns an index of a legal field.
+ * - If there are no legal moves (a full board, or only closed small boards) → throws
  *   {@link MoveStrategyError} with code `no_legal_moves`.
- * - The returned index MUST be legal (empty field, within board range).
+ * - The returned index MUST be legal: an empty field within the board that the rules allow.
  *   Sessions validate results defensively and return an illegal_ai_move
  *   error action without applying an invalid move. Direct strategy failures
  *   still reject; session actions convert them into serializable error data.
@@ -55,9 +55,9 @@ export interface MoveStrategy {
 /**
  * Error thrown by a strategy (or by the session when validating a strategy's
  * result). `code` distinguishes the two failure modes:
- * - `no_legal_moves` — the board is full, no move is possible.
- * - `illegal_move` — the strategy returned an index that is occupied or out
- *   of range; the session refuses to apply it.
+ * - `no_legal_moves` — no move is possible: the board is full or every small board is closed.
+ * - `illegal_move` — the strategy returned an index that is occupied, out
+ *   of range or against the rules of the variant; the session refuses to apply it.
  */
 export class MoveStrategyError extends Error {
   constructor(

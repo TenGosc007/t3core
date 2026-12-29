@@ -42,11 +42,11 @@ await game.playMove(24); // The center cell; indices run from 0 to 48.
 
 ### Early draws on the larger boards
 
-On the larger boards, players would often fill the last cells although nobody
-can win any more. These variants end in a draw as soon as neither player can still
-complete a line:
-
-On the n-in-a-row boards:
+On `four-in-row-5x5`, `five-in-row-7x7` and `gomoku-15x15`, players would often
+fill the last cells although nobody can win any more. These variants end in a
+draw as soon as neither player can still complete a line.
+[Ultimate Tic Tac Toe](#ultimate-tic-tac-toe) and
+[vanishing symbols](#vanishing-symbols) have draw rules of their own.
 
 - A line is still possible for a player while it holds none of the
   opponent's symbols and its empty cells do not exceed that player's remaining

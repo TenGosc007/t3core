@@ -132,13 +132,16 @@ snapshots therefore see the same draw. `replayBoard` checks the status before ev
 move here, because a later move can break up a completed line.
 
 Adding a board variant requires updating `VariantId`, `VARIANT_IDS`, the
-`VARIANT` object, the game variant registry and its tests. Alpha-beta dispatches on the variant ID:
-the full search handles only classic 3×3, and
+`VARIANT` object, the game variant registry and its tests. Alpha-beta
+dispatches on the variant ID: the full search handles only classic 3×3, and
 [the heuristic search](src/ai/engines/alphabeta/heuristicSearch.ts) needs
-presets in `HEURISTIC_CONFIG` and a custom depth limit in
-`HEURISTIC_MAX_DEPTH` for every n-in-a-row variant it supports. Ultimate has a
-search of its own with presets in `ULTIMATE_CONFIG`, and so do the vanishing variants
-with `VANISHING_CONFIG`.
+presets in `HEURISTIC_CONFIG` and a custom depth limit in `HEURISTIC_MAX_DEPTH`
+for every n-in-a-row variant it supports. Ultimate has a search of its own with
+presets in `ULTIMATE_CONFIG`, and so do the vanishing variants with
+`VANISHING_CONFIG`; their custom depth limits are in
+`ALPHA_BETA_VARIANT_PARAMETERS`. MCTS needs an entry in `BOARDS` and
+`MCTS_CONFIG` of its [configuration](src/ai/engines/mcts/config.ts), and the
+Rust provider a depth limit where it searches deeper.
 
 ## State, snapshots, and history
 
@@ -165,19 +168,20 @@ low-level guarantee; treat the surrounding objects as read-only too.
 
 Sessions own a separate [SessionStore](src/sessions/state/SessionStore.ts).
 `snapshot` and stable bound `getSnapshot()` return the same full session state:
-board, resolved variant, mode, human symbol, current player, result, phase,
-input availability, legal moves, current move count, move history, undo
-availability and targets, error, game settings, AI player descriptions and
-timing. Settings and AI player descriptions are frozen once per session and
-shared by every snapshot. With `undo: false`, undo targets are always empty.
-The entire snapshot, including nested arrays and metadata, is frozen.
-Repeated reads reuse its reference. A phase-only change reuses the board and
-legal-moves, moves and undo-target arrays; disposal replaces the undo targets
-with an empty array. Session `movesCount` is the length
-of `moves` for the current position; it does not count retained future history.
-A win result carries every line completed by the final move; the rules return
-frozen references to their winning combinations or windows. On the larger
-boards a run longer than `winLength` is reported as each window it contains.
+board, resolved variant, small boards of Ultimate, symbols that vanish next,
+mode, human symbol, current player, result, phase, input availability, legal
+moves, current move count, move history, undo availability and targets, error,
+game settings, AI player descriptions and timing. Settings and AI player
+descriptions are frozen once per session and shared by every snapshot. With
+`undo: false`, undo targets are always empty. The entire snapshot, including
+nested arrays and metadata, is frozen. Repeated reads reuse its reference. A
+phase-only change reuses the board, the legal-moves, moves and undo-target
+arrays, `ultimate` and `vanishing`; disposal replaces the undo targets with an
+empty array. Session `movesCount` is the length of `moves` for the current
+position; it does not count retained future history. A win result carries every
+line completed by the final move; the rules return frozen references to their
+winning combinations or windows. On the larger boards a run longer than
+`winLength` is reported as each window it contains.
 
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
@@ -459,7 +463,7 @@ board/context engine implementations. This is an internal boundary, not a second
 consumer API:
 [`MoveStrategy.calculateMove`](src/ai/types.ts) receives a `BoardSnapshot`
 and `MoveContext` (`aiSymbol`, `opponentSymbol`, `gameStatus`, and for sessions the
-variant, its rules and the last move), plus an optional
+variant, its rules, the last move and the list of moves), plus an optional
 third `{ signal }` request, and returns
 `Promise<number>` with a legal empty field's zero-based index. Strategies
 must preserve their input board. Built-in alpha-beta searches a private copy
@@ -571,7 +575,8 @@ TypeScript engine.
 on every reachable 3x3 position and on positions from random games on the larger
 boards. A change to one search needs the same change to the other, unless it
 only saves work. Both searches skip moves that cannot matter when a line is one
-symbol short, and a deep Rust search also remembers the positions it has scored.
+symbol short, and on the n-in-a-row boards a deep Rust search also remembers the
+positions it has scored.
 [Another test](src/tests/ai/heuristicSearch.test.ts) compares the TypeScript
 search with one that takes no shortcuts. Only the range of the custom `maxDepth`
 differs: the Rust provider allows deeper searches on the larger boards.

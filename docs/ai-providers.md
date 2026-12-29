@@ -11,7 +11,7 @@ supports, not board dimensions, because future variants may differ in win length
 import { TicTacToe } from 't3core';
 
 const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
-console.log(capabilities.variant); // Dimensions, winLength, lineRule and drawRule.
+console.log(capabilities.variant); // Dimensions, winLength, lineRule, drawRule, smallBoards and markLimit.
 console.log(capabilities.modes); // pvp, singleplayer, aivsai.
 console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
@@ -210,15 +210,15 @@ to the provider.
 Signals and promises cannot preempt synchronous JavaScript or WebAssembly. The
 [Rust engine](rust-engines.md) shows a provider that loads a WebAssembly module
 in its first calculation; it runs on the main thread. Worker execution remains
-future work. `GameRules` contains functions and cannot be
-structured-cloned into a Worker; a future provider bridge must transfer plain
-position data and select its matching rules inside the worker. WASM may run
-inside that worker. No worklet is needed for the current built-in engines: their
-presets stay within a few tens of milliseconds on 5×5 and 7×7 and within about
-0.1 s on 15×15, and the deepest custom alpha-beta search within about a quarter
-of a second. The `mcts` engine also yields to the event loop between slices of
-work and checks its signal there, so a long calculation keeps the page
-responsive and ends soon after cancellation.
+future work. `GameRules` contains functions and cannot be structured-cloned
+into a Worker; a future provider bridge must transfer plain position data and
+select its matching rules inside the worker. WASM may run inside that worker.
+No worklet is needed for the current built-in engines: their alpha-beta presets
+stay within a few tens of milliseconds on 5×5 and 7×7 and within about 0.1 s on
+15×15, on ultimate 9×9 and where symbols vanish, and the deepest custom
+alpha-beta search within about a quarter of a second. The `mcts` engine also
+yields to the event loop between slices of work and checks its signal there, so
+a long calculation keeps the page responsive and ends soon after cancellation.
 
 ## Test with a controlled provider
 

@@ -19,8 +19,9 @@ any compatible AI engine supports only `pvp`.
 
 `TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
 variants with a compatible engine for the AI modes. Each entry is the frozen
-variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`, `drawRule`, `smallBoards`), and its
-`id` is typed as `VariantId`, so it needs no guard:
+variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`,
+`drawRule`, `smallBoards`, `markLimit`), and its `id` is typed as `VariantId`,
+so it needs no guard:
 
 ```js
 import { TicTacToe } from 't3core';
@@ -143,9 +144,9 @@ function variantSize(id) {
 }
 ```
 
-The descriptor also has `winLength`, `lineRule` and `drawRule`. This works for
-any implemented variant, unlike searching `getVariants({ mode })`, which lists
-only the variants the mode can use.
+The descriptor also has `winLength`, `lineRule`, `drawRule`, `smallBoards` and
+`markLimit`. This works for any implemented variant, unlike searching
+`getVariants({ mode })`, which lists only the variants the mode can use.
 
 ## Gotchas
 

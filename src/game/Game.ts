@@ -198,9 +198,11 @@ export class Game implements IGame {
   }
 
   /**
-   * Saves a player's selection on the board by 0-based index.
+   * Saves the current player's move by 0-based index. On a variant with a
+   * symbol limit the same move removes the player's oldest symbol once the
+   * player has reached it.
    *
-   * Emits {@link GameEvent.STATE_CHANGE}.
+   * Emits {@link GameEvent.STATE_CHANGE} for an accepted move only.
    *
    * @param index The 0-based index of the field to mark.
    * @returns The status of the move.

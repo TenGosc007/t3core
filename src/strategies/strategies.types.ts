@@ -23,6 +23,8 @@ export type GameRules = {
    * @param player - Symbol for which moves are requested.
    * @param lastMove - The move that produced the position, as in isLegalMove().
    * @returns Read-only zero-based cell indices; empty for a terminal position.
+   *   The board alone does not show a draw by repetition on the vanishing
+   *   variants; pass the moves to getStatus() to detect it.
    * @throws {TypeError} When a variant needs lastMove and it is missing.
    */
   readonly getLegalMoves: (fields: BoardSnapshot, player: PlayerSymbol, lastMove?: GameMove | null) => readonly number[];
