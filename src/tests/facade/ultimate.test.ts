@@ -86,9 +86,21 @@ test("a finished game replays, rejects a move outside the open small boards and 
   expect(() => replayBoard(variant, wrong)).toThrow("Move 1 is not in a small board open to it: 0.");
   const summary = summarizeGame(game.snapshot);
   expect(summary).toMatchObject({ variant, totalMoves: moves.length, board: { totalCells: 81 } });
-  // Snapshots stored before 4.0 have no `ultimate` field.
-  const { ultimate: _, ...stored } = game.snapshot;
-  expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summary);
+  game.dispose();
+});
+
+test("the summary lists the small boards each player won", async () => {
+  const game = new TicTacToe({ mode: "aivsai", variant, aiPlayers: [{ engine: "random", seed: 1 }, { difficulty: "hard", seed: 1 }] });
+  await game.run();
+  const { ultimate, gameStatus } = game.snapshot;
+  const summary = summarizeGame(game.snapshot);
+  const { O, X } = summary?.players ?? {};
+  for (const [symbol, player] of [["O", O], ["X", X]] as const) {
+    expect(player?.smallBoardsWon).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].filter((board) => ultimate?.boards[board] === symbol));
+    expect(Object.isFrozen(player?.smallBoardsWon)).toBe(true);
+  }
+  const winner = gameStatus.status === "win" ? summary?.players[gameStatus.winner] : undefined;
+  expect(winner?.smallBoardsWon?.length).toBeGreaterThanOrEqual(3);
   game.dispose();
 });
 

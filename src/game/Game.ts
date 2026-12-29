@@ -19,8 +19,7 @@ import {
 import { resolveGameStrategy } from "@/strategies";
 
 import { Board } from "./Board";
-
-const NOTHING_VANISHES: VanishingState = Object.freeze({ O: null, X: null });
+import { readVanishing } from "./vanishingState";
 
 /**
  * Internal game state, rules and history used by sessions.
@@ -246,9 +245,7 @@ export class Game implements IGame {
 
   /** A new object on every read; the session snapshot keeps one per position. */
   get vanishing(): VanishingState | null {
-    const { getVanishing } = this._strategy;
-    if (getVanishing === undefined) return null;
-    return this._gameStatus.status === "running" ? getVanishing(this.moves) : NOTHING_VANISHES;
+    return readVanishing(this._strategy, this._gameStatus, this.moves);
   }
 
   /** The cell that the last move emptied, or null when it removed no symbol. */

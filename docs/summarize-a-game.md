@@ -77,11 +77,12 @@ A singleplayer game on the classic board that the AI won, with timing:
   "movesToWin": 3,
   "gameTimeMs": 9214.6,
   "players": {
-    "O": { "moves": 3, "cells": [0, 1, 3], "boardShare": 0.3333333333333333, "timeMs": 8803.2, "ai": null },
+    "O": { "moves": 3, "cells": [0, 1, 3], "boardShare": 0.3333333333333333, "smallBoardsWon": null, "timeMs": 8803.2, "ai": null },
     "X": {
       "moves": 3,
       "cells": [2, 4, 6],
       "boardShare": 0.3333333333333333,
+      "smallBoardsWon": null,
       "timeMs": 3.1,
       "ai": { "engine": "alphabeta", "difficulty": "hard", "custom": null, "seed": 7 }
     }
@@ -102,7 +103,7 @@ The times depend on the players and the machine.
 | `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw. |
 | `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made (`null` for a draw) |
 | `gameTimeMs` | Game time in milliseconds with timing, otherwise `null` |
-| `players.O`, `players.X` | Each player's `moves`, occupied `cells` in ascending order, `boardShare` (cells divided by all cells), `timeMs` with timing (otherwise `null`) and `ai` |
+| `players.O`, `players.X` | Each player's `moves`, occupied `cells` in ascending order, `boardShare` (cells divided by all cells), `smallBoardsWon` (on `ultimate-9x9` the numbers of the small boards won, otherwise `null`), `timeMs` with timing (otherwise `null`) and `ai` |
 | `board` | `rows`, `columns`, `totalCells`, `occupiedCells`, `emptyCells` and `fillRatio` (occupied divided by all cells) |
 
 - Ratios and times are not rounded; format them in your UI.
@@ -110,6 +111,10 @@ The times depend on the players and the machine.
   draw can leave cells empty and `fillRatio` below 1.
 - On the vanishing variants `moves` and `totalMoves` count every move, while
   `cells`, `boardShare` and `board` describe the symbols left at the end.
+- On `ultimate-9x9`, `smallBoardsWon.length` is the number of small boards a
+  player won. The winner can have fewer than the opponent: only three in a line
+  decide the game. The field is optional in the type because summaries stored
+  by t3core 4.0 do not have it; `summarizeGame()` always sets it.
 - The move order stays in `snapshot.moves`; `cells` are sorted.
 
 ## AI players

@@ -53,6 +53,26 @@ an unknown variant or moves that break the rules, such as a move outside the
 small board to play in on `ultimate-9x9`, and a `TypeError` for
 malformed moves.
 
+`replayPosition()` takes the same arguments and returns everything a preview
+draws besides the cells, with the names and meaning the fields have in a snapshot:
+
+| Field | Contains |
+| --- | --- |
+| `board` | The board, as from `replayBoard()` |
+| `currentPlayer` | The player to move |
+| `gameStatus` | Whether the position is running, won, with its `lines`, or drawn |
+| `ultimate` | The small boards of `ultimate-9x9`, otherwise `null`; see [Small boards](render-a-game.md#small-boards) |
+| `vanishing` | The symbols that vanish next, `null` where symbols stay; see [Vanishing symbols](render-a-game.md#vanishing-symbols) |
+
+```js
+import { replayPosition } from 't3core';
+
+const moves = [{ player: 'O', position: 10 }, { player: 'X', position: 30 }];
+const { board, ultimate } = replayPosition('ultimate-9x9', moves);
+console.log(ultimate.activeBoard); // 0, the top left small board.
+console.log(board[30]); // 'X'
+```
+
 `snapshot.undoTargets` lists the positions that undo can restore, as ascending
 move counts. Its last entry is the `undo()` target. PvP and AI vs AI list every
 earlier position; singleplayer lists only positions where the human is to move.

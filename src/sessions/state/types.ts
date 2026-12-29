@@ -108,7 +108,8 @@ type SnapshotBase = {
   /**
    * Frozen moves that produced the current position, oldest first. Undone moves
    * are excluded. The latest move is `moves.at(-1)`;
-   * `replayBoard(variant, moves.slice(0, n))` gives the board after n moves.
+   * `replayBoard(variant, moves.slice(0, n))` gives the board after n moves,
+   * and `replayPosition()` also the small boards and vanishing symbols.
    * Keeps its reference until a move, undo or restart.
    */
   readonly moves: readonly GameMove[];

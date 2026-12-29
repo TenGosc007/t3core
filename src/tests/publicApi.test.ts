@@ -18,7 +18,7 @@ test("the public runtime API consists of the facade, provider error, game summar
     "AIProviderError", "AI_DIFFICULTIES", "AI_ENGINE_IDS", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
     "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isAIEngineId", "isEngineErrorCode",
     "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId", "replayBoard",
-    "summarizeGame",
+    "replayPosition", "summarizeGame",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
   expect(TicTacToe.getCapabilities().variant.id).toBe("classic-3x3");
