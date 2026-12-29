@@ -84,7 +84,9 @@ game.dispose();
 ```
 
 Snapshots and summaries describe a player of your engine as `external`, with
-the engine ID in `provider` and without its options; see
+the engine ID in `provider`. `configuration` reports the settings your metadata
+declares: the difficulty, the parameters in `customParameters`, and the seed when
+`acceptsSeed` is `true`. Other options are never included; see
 [AI players](summarize-a-game.md#ai-players).
 
 Keep the literal engine ID in the provider's generic type so TypeScript can

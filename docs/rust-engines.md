@@ -36,6 +36,16 @@ The WebAssembly module loads during the first AI calculation and is shared by
 all games on the page. `dispose()` a game as usual; there is nothing else to
 release.
 
+Snapshots and summaries describe the player as `external`, with its level in
+`configuration`:
+
+```js
+const { X } = game.getSnapshot().players;
+console.log(X.provider, X.configuration.difficulty); // alphabeta-rust expert
+```
+
+See [AI players](summarize-a-game.md#ai-players) to show the level of any engine.
+
 ## Search deeper
 
 The presets are the same as in `alphabeta`. The custom difficulty accepts a
