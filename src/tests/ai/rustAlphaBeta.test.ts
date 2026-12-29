@@ -6,7 +6,7 @@ import { afterEach, expect, expectTypeOf, test, vi } from "vitest";
 
 import { BUILTIN_PROVIDERS } from "@/ai/providers/builtins";
 import { mulberry32, pickRandom } from "@/ai/rng";
-import { AI_DIFFICULTIES, replayBoard, TicTacToe, VARIANT_IDS } from "@/index";
+import { AI_DIFFICULTIES, replayBoard, summarizeGame, TicTacToe, VARIANT_IDS } from "@/index";
 import { isRustEngineId, RUST_ENGINE_IDS, rustAlphaBeta, rustEngines } from "@/rust";
 import { classic3x3Strategy } from "@/strategies/variants/classic3x3";
 import { fiveInRow7x7Strategy, fourInRow5x5Strategy, gomoku15x15Strategy } from "@/strategies/variants/nInRow";
@@ -194,6 +194,29 @@ test("a whole game runs through the facade", async () => {
   });
   expect(await game.run()).toMatchObject({ status: "success", value: { status: "draw" } });
   expect(game.snapshot.players.O).toMatchObject({ engine: "external", provider: "alphabeta-rust" });
+  game.dispose();
+});
+
+test("snapshots and summaries report the level, the custom parameters and the seed of the Rust engine", async () => {
+  const game = new TicTacToe({
+    mode: "aivsai", aiProviders: rustEngines,
+    aiPlayers: [
+      { engine: "alphabeta-rust", difficulty: "hard", seed: 2 },
+      { engine: "alphabeta-rust", difficulty: "custom", custom: { maxDepth: 3 } },
+    ],
+  });
+  await game.run();
+  const { players } = game.snapshot;
+  expect(players.O).toEqual({
+    engine: "external", difficulty: null, custom: null, seed: null, provider: "alphabeta-rust",
+    configuration: { difficulty: "hard", custom: null, seed: 2 },
+  });
+  expect(players.X).toMatchObject({
+    configuration: { difficulty: "custom", custom: { maxDepth: 3, mistakeRate: 0.15 }, seed: null },
+  });
+  const summary = summarizeGame(game.snapshot);
+  expect(summary?.players.O.ai).toBe(players.O);
+  expect(JSON.parse(JSON.stringify(summary))).toEqual(summary);
   game.dispose();
 });
 

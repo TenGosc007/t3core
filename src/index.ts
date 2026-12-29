@@ -30,7 +30,8 @@ export type {
   GameStatus, RunningGameStatus, FinishedGameStatus,
 } from "./game/contracts";
 export type {
-  SessionSnapshot, SnapshotFor, SessionMode, GameSettings, AIPlayerSummary, GamePlayers, GameTiming,
+  SessionSnapshot, SnapshotFor, SessionMode, GameSettings, AIPlayerSummary, AIPlayerConfiguration, GamePlayers,
+  GameTiming,
 } from "./sessions/state/types";
 export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,

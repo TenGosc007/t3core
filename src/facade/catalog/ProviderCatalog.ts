@@ -36,15 +36,26 @@ function resolveDifficulty(
 /**
  * Engines with custom parameters reserve the custom option: it is required with
  * the custom difficulty, normalized against the parameters, and rejected otherwise.
+ * Returns the normalized parameters, or null for another difficulty.
  */
 function resolveCustom(
   options: Record<string, unknown>,
   difficulty: string | undefined,
   parameters: AICustomParameters,
-): void {
-  if (difficulty === CUSTOM_DIFFICULTY) options.custom = normalizeCustomOptions(parameters, options.custom);
-  else if (options.custom === undefined) delete options.custom;
-  else throw new TypeError("AI option custom requires difficulty: custom.");
+): Readonly<Record<string, number>> | null {
+  if (difficulty === CUSTOM_DIFFICULTY) {
+    const custom = normalizeCustomOptions(parameters, options.custom);
+    options.custom = custom;
+    return custom;
+  }
+  if (options.custom !== undefined) throw new TypeError("AI option custom requires difficulty: custom.");
+  delete options.custom;
+  return null;
+}
+
+/** The seed of an engine that declares one; an engine may use the name for something else otherwise. */
+function readSeed(provider: Pick<CatalogProvider, "acceptsSeed">, { seed }: Record<string, unknown>): number | null {
+  return provider.acceptsSeed && typeof seed === "number" && Number.isFinite(seed) ? seed : null;
 }
 
 const PVP_ONLY = Object.freeze(["pvp"] as const);
@@ -57,7 +68,8 @@ type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters" | "al
   readonly implementation: string | null;
   /**
    * Describes a player from its validated options. Only an engine that ships
-   * with t3core has one; an engine from aiProviders is described as external.
+   * with t3core has one; an engine from aiProviders is described as external,
+   * with the settings that its metadata declares.
    */
   readonly describe: ((options: object) => AIPlayerSummary) | null;
 };
@@ -163,14 +175,18 @@ export class ProviderCatalog {
     const difficulty = resolveDifficulty(provider, options.difficulty);
     if (difficulty === undefined) delete options.difficulty;
     else options.difficulty = difficulty;
-    if (provider.customParameters !== null) resolveCustom(options, difficulty, provider.customParameters);
+    const custom = provider.customParameters === null
+      ? null
+      : resolveCustom(options, difficulty, provider.customParameters);
+    // Read before validateOptions(), which receives the object and could change it.
+    const configuration = { difficulty: difficulty ?? null, custom, seed: readSeed(provider, options) };
     const normalized = provider.validateOptions(options);
     if (!isOptionsObject(normalized)) {
       throw new TypeError("AI option validation must return an options object.");
     }
     return {
       create: () => provider.create(normalized),
-      summary: provider.describe === null ? externalPlayer(provider.id) : provider.describe(normalized),
+      summary: provider.describe === null ? externalPlayer(provider.id, configuration) : provider.describe(normalized),
     };
   }
 

@@ -1,6 +1,7 @@
 import type {
   AIConfig,
   AIDifficulty,
+  AIPlayerConfiguration,
   AIProvider,
   AIRequest,
   AivsAiInstance,
@@ -172,6 +173,10 @@ async function verifyConsumer() {
     mode: "aivsai", aiProviders: rustEngines,
     aiPlayers: [{ engine: rustEngine, difficulty: "expert" }, { engine: "alphabeta", difficulty: "expert" }],
   });
+  const rustSeat = rust.snapshot.players.O;
+  const rustSettings: AIPlayerConfiguration | undefined =
+    rustSeat?.engine === "external" ? rustSeat.configuration : undefined;
+  if (rustSettings?.difficulty !== "expert") throw new Error("An external player must report its difficulty");
   const rustResult = await rust.run();
   if (rustResult.status !== "success" || rustResult.value.status !== "draw" ||
       !TicTacToe.getCapabilities({ aiProviders: rustEngines }).aiEngines.some((engine) => engine.implementation === "rust")) {

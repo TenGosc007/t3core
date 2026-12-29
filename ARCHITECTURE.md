@@ -48,7 +48,7 @@ engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-mi
 | --- | --- |
 | [game/contracts.ts](src/game/contracts.ts) | Fixed O/X symbols, immutable position types, implemented variant metadata, and running/terminal results. |
 | [sessions/state/types.ts](src/sessions/state/types.ts) | Mode-aware session snapshots and valid phase/result/input combinations; game settings, the AI players of a game and timing. |
-| [ai/providers/players.ts](src/ai/providers/players.ts) | Built-in engine IDs, the description of one AI player, and `externalPlayer()`, which describes an engine from `aiProviders` by its registration ID. |
+| [ai/providers/players.ts](src/ai/providers/players.ts) | Built-in engine IDs, the description of one AI player, and `externalPlayer()`, which describes an engine from `aiProviders` by its registration ID and declared settings. |
 | [sessions/summary.ts](src/sessions/summary.ts) | The serializable game summary computed from a finished snapshot. |
 | [sessions/results.ts](src/sessions/results.ts) | Action results, method-specific refusals, and serializable AI errors. |
 | [facade/options.ts](src/facade/options.ts) | Mode-specific configuration with options tied to registered AI engine IDs. |
@@ -429,8 +429,11 @@ also describes each prepared player for snapshots and summaries: a built-in
 provider carries a `describe` function that reads the resolved difficulty,
 custom parameters and seed from its own normalized options, so adding an
 engine does not touch the catalog; a provider from `aiProviders` has none and
-is described as `external` with its registration ID in `provider`, without its
-options. Sessions created without the facade, which only tests do, describe
+is described as `external` with its registration ID in `provider`. Its
+`configuration` holds the difficulty, custom parameters and seed that the
+catalog resolved from the provider's metadata, never its other options. The
+top-level `difficulty`, `custom` and `seed` stay `null`, because applications
+narrow the union by them. Sessions created without the facade, which only tests do, describe
 external seats without a provider ID. Whether an entry is built in
 comes from where the catalog registered it, not from its ID.
 

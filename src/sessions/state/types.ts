@@ -13,7 +13,7 @@ import type {
   VariantDescriptor,
 } from "@/game/contracts";
 
-export type { AIPlayerSummary } from "@/ai/providers/players";
+export type { AIPlayerConfiguration, AIPlayerSummary } from "@/ai/providers/players";
 
 /** Mode and human symbol: O/X in singleplayer, otherwise null. */
 export type SessionIdentity =

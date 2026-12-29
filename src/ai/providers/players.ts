@@ -42,10 +42,20 @@ export function isAIEngineId(value: unknown): value is AIEngineId {
 /** How snapshots and summaries describe an engine registered through aiProviders. */
 const EXTERNAL_ENGINE = "external";
 
+/** The settings an engine from aiProviders declares in its metadata, after defaults are applied. */
+export type AIPlayerConfiguration = {
+  /** Null for an engine without difficulties. */
+  readonly difficulty: string | null;
+  /** Null unless difficulty is custom. */
+  readonly custom: Readonly<Record<string, number>> | null;
+  /** Null when omitted or when the engine does not declare acceptsSeed. */
+  readonly seed: number | null;
+};
+
 /**
  * Configuration of a built-in AI player after defaults are applied, or
  * `engine: "external"` for an engine registered through aiProviders, with its
- * registration ID and without its options. Plain data: numbers, strings and null.
+ * registration ID and the settings its metadata declares. Plain JSON data.
  */
 export type AIPlayerSummary =
   | {
@@ -77,8 +87,9 @@ export type AIPlayerSummary =
     readonly seed: number | null;
   }
   | {
-    /** An engine from aiProviders; its options are not exposed. */
+    /** An engine from aiProviders; other options than configuration are not exposed. */
     readonly engine: "external";
+    /** Always null, like custom and seed: read them from configuration. */
     readonly difficulty: null;
     readonly custom: null;
     readonly seed: null;
@@ -87,6 +98,11 @@ export type AIPlayerSummary =
      * version creates; missing from snapshots stored by t3core 3.0.
      */
     readonly provider?: string;
+    /**
+     * Present in every snapshot this version creates; missing from snapshots
+     * stored by t3core 4.1 and older.
+     */
+    readonly configuration?: AIPlayerConfiguration;
   };
 
 /**
@@ -98,7 +114,7 @@ export const EXTERNAL_PLAYER: AIPlayerSummary = Object.freeze({
   engine: EXTERNAL_ENGINE, difficulty: null, custom: null, seed: null,
 });
 
-/** The description of an engine from aiProviders: a new frozen object naming its registration. */
-export function externalPlayer(provider: string): AIPlayerSummary {
-  return Object.freeze({ ...EXTERNAL_PLAYER, provider });
+/** The description of an engine from aiProviders: a new frozen object with its registration and settings. */
+export function externalPlayer(provider: string, configuration: AIPlayerConfiguration): AIPlayerSummary {
+  return Object.freeze({ ...EXTERNAL_PLAYER, provider, configuration: Object.freeze({ ...configuration }) });
 }

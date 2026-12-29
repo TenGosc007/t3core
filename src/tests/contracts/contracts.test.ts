@@ -58,9 +58,10 @@ test("internal enumeration objects name exactly the public variant and built-in 
   expect(BUILTIN_PROVIDERS.map((provider) => provider.id)).toEqual(AI_ENGINE_IDS);
   expect(Object.values(BUILTIN_ENGINE)).toEqual(AI_ENGINE_IDS);
   expect(EXTERNAL_PLAYER).toEqual({ engine: "external", difficulty: null, custom: null, seed: null });
-  const described = externalPlayer("deep");
-  expect(described).toEqual({ engine: "external", difficulty: null, custom: null, seed: null, provider: "deep" });
-  expect(externalPlayer("deep")).not.toBe(described);
+  const configuration = { difficulty: "slow", custom: null, seed: 1 };
+  const described = externalPlayer("deep", configuration);
+  expect(described).toEqual({ engine: "external", difficulty: null, custom: null, seed: null, provider: "deep", configuration });
+  expect(externalPlayer("deep", configuration)).not.toBe(described);
   for (const value of [VARIANT, BUILTIN_ENGINE, EXTERNAL_PLAYER, described]) expect(Object.isFrozen(value)).toBe(true);
   expectTypeOf<Extract<AIPlayerSummary, { engine: "external" }>["provider"]>().toEqualTypeOf<string | undefined>();
 });

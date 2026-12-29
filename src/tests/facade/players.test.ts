@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 import { TicTacToe } from "@/index";
 
-const firstLegal: AIProvider<"first", { difficulty?: string; seed?: number }> = {
+const firstLegal: AIProvider<"first", { difficulty?: string; custom?: object; seed?: number }> = {
   id: "first",
   version: "1.0.0",
   supportedVariants: ["classic-3x3"],
@@ -61,8 +61,53 @@ test("random has no difficulty, and providers from aiProviders are reported as e
   });
   expect(game.snapshot.players).toEqual({
     O: { engine: "random", difficulty: null, custom: null, seed: 1 },
-    X: { engine: "external", difficulty: null, custom: null, seed: null, provider: "first" },
+    X: { engine: "external", difficulty: null, custom: null, seed: null, provider: "first",
+      configuration: { difficulty: "fast", custom: null, seed: 3 } },
   });
+  game.dispose();
+});
+
+test("an external engine reports its default difficulty and its custom parameters with defaults", () => {
+  const leveled = {
+    ...firstLegal, customParameters: { "classic-3x3": { depth: { type: "integer", min: 1, max: 5, default: 2 } } },
+  } as const;
+  const game = new TicTacToe({
+    mode: "aivsai",
+    aiProviders: [leveled],
+    aiPlayers: [{ engine: "first" }, { engine: "first", difficulty: "custom", custom: {}, seed: 4 }],
+  });
+  const { O, X } = game.snapshot.players;
+  expect(O).toMatchObject({ configuration: { difficulty: "fast", custom: null, seed: null } });
+  expect(X).toMatchObject({ configuration: { difficulty: "custom", custom: { depth: 2 }, seed: 4 } });
+  const configuration = X?.engine === "external" ? X.configuration : undefined;
+  expect(Object.isFrozen(configuration) && Object.isFrozen(configuration?.custom)).toBe(true);
+  game.dispose();
+});
+
+test("an external engine reports only declared settings, even when its validation changes the options", () => {
+  const plain: AIProvider<"plain", { seed?: number; secret?: string }> = {
+    id: "plain",
+    version: "1.0.0",
+    supportedVariants: ["classic-3x3"],
+    difficulties: [],
+    defaultDifficulty: null,
+    validateOptions: () => ({}),
+    create: firstLegal.create,
+  };
+  const changing: typeof firstLegal = {
+    ...firstLegal,
+    validateOptions: (options) => Object.assign(Object(options), { difficulty: "changed", seed: 99 }),
+  };
+  const game = new TicTacToe({
+    mode: "aivsai",
+    aiProviders: [plain, changing],
+    aiPlayers: [{ engine: "plain", seed: 5, secret: "key" }, { engine: "first", seed: 6 }],
+  });
+  const { O, X } = game.snapshot.players;
+  // Without acceptsSeed the option can mean anything, so it is not reported.
+  expect(O).toMatchObject({ provider: "plain", configuration: { difficulty: null, custom: null, seed: null } });
+  expect(JSON.stringify(O)).not.toContain("key");
+  expect(X).toMatchObject({ configuration: { difficulty: "fast", seed: 6 } });
   game.dispose();
 });
 
