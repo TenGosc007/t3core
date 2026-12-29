@@ -1,6 +1,6 @@
 // A typical application's use of t3core, for measuring the type-checking cost
 // that the package adds to a consumer project (`yarn size:check`). It uses
-// only API shared by 2.x and 3.x, so benchmark reports can compare versions.
+// only API shared by 2.x, 3.x and 4.x, so benchmark reports can compare versions.
 // Keep it stable: changing it changes the measured counts.
 import type {
   AIConfig,
@@ -48,7 +48,7 @@ const firstMove: AIProvider<"first-move", { reverse: boolean }> = {
     return {
       async calculateMove(input, { signal }) {
         if (signal.aborted) throw new Error("Request cancelled");
-        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
+        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol);
         const index = reverse ? moves[moves.length - 1] : moves[0];
         if (index === undefined) throw new Error("No legal moves");
         return index;
