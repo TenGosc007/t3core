@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.2.0](https://github.com/TenGosc007/t3core/compare/v4.1.0...v4.2.0) (2026-12-29)
+
+### Features
+
+* report the settings of external engines in snapshots ([#100](https://github.com/TenGosc007/t3core/issues/100)) ([2c8c762](https://github.com/TenGosc007/t3core/commit/2c8c762d50f00ca039f10ebb7b5484f22f105e5e))
+
 ## [4.1.0](https://github.com/TenGosc007/t3core/compare/v4.0.0...v4.1.0) (2026-12-29)
 
 ### Features
