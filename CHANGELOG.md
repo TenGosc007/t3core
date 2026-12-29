@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.0.0](https://github.com/TenGosc007/t3core/compare/v3.2.0...v4.0.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* **game:** add Ultimate Tic Tac Toe on 9x9 ([#90](https://github.com/TenGosc007/t3core/issues/90))
+* **ai:** AIInput has a new required field, moves.
+* **ai:** pass the last move to AI providers and rules ([#89](https://github.com/TenGosc007/t3core/issues/89))
+* **game:** VariantId and VARIANT_IDS have three new members,
+  descriptors a required markLimit, snapshots a required vanishing, the
+  move event a removed field, and drawRule can be repetition.
+
+### Features
+
+* **ai:** pass the last move to AI providers and rules ([#89](https://github.com/TenGosc007/t3core/issues/89)) ([0ae3940](https://github.com/TenGosc007/t3core/commit/0ae3940bbefa293a1c67aa52bff2fa33dc9dd240))
+* **ai:** pass the whole move list to AI providers ([#92](https://github.com/TenGosc007/t3core/issues/92))
+* **ai:** support the vanishing variants in the Rust engine ([#94](https://github.com/TenGosc007/t3core/issues/94)) ([126abd4](https://github.com/TenGosc007/t3core/commit/126abd49f18196c7d25f0f2e6b1151ac09387b7c))
+* **ai:** support Ultimate Tic Tac Toe in the Rust engine ([#91](https://github.com/TenGosc007/t3core/issues/91)) ([d4911a3](https://github.com/TenGosc007/t3core/commit/d4911a36bc7cc8a263998106e3d195556de10253))
+* **game:** add Ultimate Tic Tac Toe on 9x9 ([#90](https://github.com/TenGosc007/t3core/issues/90)) ([a5ed315](https://github.com/TenGosc007/t3core/commit/a5ed315396a2e055c05e284e00c182b21a7fa29e))
+* **game:** add variants where the oldest symbol vanishes ([#93](https://github.com/TenGosc007/t3core/issues/93))
+
 ## [3.2.0](https://github.com/TenGosc007/t3core/compare/v3.1.0...v3.2.0) (2026-12-25)
 
 ### Features
