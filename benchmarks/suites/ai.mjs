@@ -14,12 +14,14 @@ const MIN_SAMPLES = 5;
 const MAX_SAMPLES = 30;
 const TARGET_MS = 2000;
 
-/** Repeats a measurement until enough samples or time are collected. */
+/** Repeats a measurement until enough samples or time are collected, or until it returns null. */
 async function sampleAdaptively(measure, { min = MIN_SAMPLES, max = MAX_SAMPLES, targetMs = TARGET_MS } = {}) {
   const samples = [];
   const started = performance.now();
   while (samples.length < min || (samples.length < max && performance.now() - started < targetMs)) {
-    samples.push(await measure(samples.length));
+    const sample = await measure(samples.length);
+    if (sample === null) break;
+    samples.push(sample);
   }
   return samples;
 }
@@ -27,7 +29,8 @@ async function sampleAdaptively(measure, { min = MIN_SAMPLES, max = MAX_SAMPLES,
 /**
  * Times the AI's answer to the human's next move after `prefix` human moves.
  * After each sample, undo() restores the position, so the AI answers the same
- * move again. Returns no samples when the game ends before the measurement.
+ * move again. Returns no samples when the game ends before the measurement or
+ * with the human's move, which leaves the AI nothing to answer.
  */
 async function sampleReply(TicTacToe, variant, ai, prefix) {
   const game = new TicTacToe({ mode: "singleplayer", variant, ai });
@@ -42,7 +45,9 @@ async function sampleReply(TicTacToe, variant, ai, prefix) {
     const move = centralMove(snapshot);
     return await sampleAdaptively(async () => {
       const duration = await time(() => game.playMove(move));
-      const answered = game.getSnapshot().movesCount === snapshot.movesCount + 2;
+      const { movesCount, phase } = game.getSnapshot();
+      if (phase === "finished" && movesCount === snapshot.movesCount + 1) return null;
+      const answered = movesCount === snapshot.movesCount + 2;
       if (!answered || game.undo().status !== "success") throw new Error("The AI did not answer the move");
       return duration;
     });
@@ -87,7 +92,7 @@ export function createAIScenarios(t3core) {
   const scenarios = [];
   for (const variant of VARIANT_IDS) {
     const levels = engineLevels(TicTacToe, variant);
-    const prefix = variant === "classic-3x3" ? 2 : 4;
+    const prefix = TicTacToe.getCapabilities({ variant }).variant.rows === 3 ? 2 : 4;
     for (const level of levels) {
       const ai = aiConfig(level.engine, level.difficulty, 1);
       scenarios.push(
