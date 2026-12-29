@@ -30,14 +30,18 @@ export const AIDifficulty = Object.freeze({
   NORMAL: "normal",
 
   /**
-   * Strong level. Searches four plies on 3x3, or three plies that also read
-   * threats on the larger boards, and plays ~10% random moves, so it stays beatable.
+   * Strong level. Searches four plies on 3x3 and ultimate-9x9, or three plies
+   * that also read threats on the n-in-a-row boards. Where symbols vanish it
+   * reads threats too, four plies on 3x3 and three on 5x5 and 7x7. Plays ~10%
+   * random moves, so it stays beatable.
    */
   HARD: "hard",
 
   /**
    * Strongest level, without random moves. Searches without a depth limit on
-   * 3x3, where it is unbeatable, six plies on 5x5, five on 7x7 and four on 15x15.
+   * 3x3, where it is unbeatable, six plies on 5x5 and ultimate-9x9, five on
+   * 7x7 and four on 15x15. Where symbols vanish it plays perfectly on 3x3 and
+   * searches five plies on 5x5 and four on 7x7.
    */
   EXPERT: "expert",
 } as const satisfies Record<string, AIDifficulty>);

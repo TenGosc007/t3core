@@ -37,7 +37,7 @@ export class PvPGame extends BaseSession implements GameSession {
       if (!this._publish(operation, finished ? "finished" : "human-turn", true)) {
         return { status: "aborted" };
       }
-      this._emit("move", { player, position: index });
+      this._emit("move", { player, position: index, removed: this._game.removedCell });
       if (!this._isCurrent(operation)) return { status: "aborted" };
       if (finished) this._emit("finished", { result: this._game.gameStatus });
       else this._emit("turn", { player: this._game.currentPlayer });

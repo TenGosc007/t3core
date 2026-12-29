@@ -169,7 +169,7 @@ const scripted = (choices: number[]) => ({
 test("snapshot moves follow applied moves, exclude undone moves and replace the future branch", async () => {
   const session = new PvPGame({ game: new Game() });
   const played: unknown[] = [];
-  session.on("move", (move) => played.push(move));
+  session.on("move", ({ player, position }) => played.push({ player, position }));
   await session.start();
   for (const move of [4, 0, 8]) await session.playMove(move);
   const state = session.snapshot;

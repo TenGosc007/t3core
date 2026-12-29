@@ -19,8 +19,9 @@ any compatible AI engine supports only `pvp`.
 
 `TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
 variants with a compatible engine for the AI modes. Each entry is the frozen
-variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`, `drawRule`), and its
-`id` is typed as `VariantId`, so it needs no guard:
+variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`,
+`drawRule`, `smallBoards`, `markLimit`), and its `id` is typed as `VariantId`,
+so it needs no guard:
 
 ```js
 import { TicTacToe } from 't3core';
@@ -31,8 +32,12 @@ for (const variant of TicTacToe.getVariants({ mode: 'singleplayer' })) {
 }
 ```
 
-Every mode lists `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7` and
-`gomoku-15x15`, in that order. Size the board from `rows` and `columns`, and read the AI options
+Every mode lists `classic-3x3`, `four-in-row-5x5`, `five-in-row-7x7`,
+`gomoku-15x15`, `ultimate-9x9`, `vanishing-3x3`, `vanishing-5x5` and
+`vanishing-7x7`, in that order. `smallBoards` is `null` except on
+`ultimate-9x9`, whose `winLength` counts both cells and small boards. `markLimit`
+is `null` except on the vanishing variants, where a player keeps that many
+symbols; it tells `vanishing-5x5` apart from `four-in-row-5x5`. Size the board from `rows` and `columns`, and read the AI options
 per variant, because their ranges differ; the lists let a screen pick up future
 variants without code changes.
 
@@ -139,9 +144,9 @@ function variantSize(id) {
 }
 ```
 
-The descriptor also has `winLength`, `lineRule` and `drawRule`. This works for
-any implemented variant, unlike searching `getVariants({ mode })`, which lists
-only the variants the mode can use.
+The descriptor also has `winLength`, `lineRule`, `drawRule`, `smallBoards` and
+`markLimit`. This works for any implemented variant, unlike searching
+`getVariants({ mode })`, which lists only the variants the mode can use.
 
 ## Gotchas
 

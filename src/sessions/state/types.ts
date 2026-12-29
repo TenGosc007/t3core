@@ -8,6 +8,8 @@ import type {
   GameStatus,
   PlayerSymbol,
   RunningGameStatus,
+  UltimateState,
+  VanishingState,
   VariantDescriptor,
 } from "@/game/contracts";
 
@@ -83,9 +85,20 @@ type SnapshotBase = {
   readonly board: BoardSnapshot;
   /** Frozen dimensions and winning-line metadata for the selected variant. */
   readonly variant: VariantDescriptor;
+  /**
+   * Small boards of ultimate-9x9: the one to play in and the result of each.
+   * Null for every other variant. Keeps its reference until a move, undo or restart.
+   */
+  readonly ultimate: UltimateState | null;
+  /**
+   * The cell of each player's symbol that their next move removes, on a variant
+   * with a markLimit: `vanishing?.[currentPlayer]` is the one to fade out now.
+   * Null for every other variant. Keeps its reference until a move, undo or restart.
+   */
+  readonly vanishing: VanishingState | null;
   /** O/X symbol to move; O opens each new game. After a win or draw, the player who would move next. */
   readonly currentPlayer: PlayerSymbol;
-  /** Occupied cell count in the current position, including after undo. */
+  /** Number of moves that produced the current position, `moves.length`, including after undo. */
   readonly movesCount: number;
   /**
    * Whether a prior decision can be restored; an AI opening alone is not
@@ -129,8 +142,8 @@ type RunningState = {
 /**
  * Complete frozen render state. Read it through getSnapshot() or snapshot;
  * its reference is stable until a state change. Phase-only updates reuse the
- * board, legalMoves, moves and undoTargets arrays; disposal replaces
- * undoTargets with an empty array. Narrow phase to determine result/input types.
+ * board, legalMoves, moves, undoTargets, ultimate and vanishing; disposal
+ * replaces undoTargets with an empty array. Narrow phase to determine result/input types.
  * Use canPlay to enable human input, and ai-thinking for an AI progress indicator.
  * The union prevents contradictory phase/result/input states; board legality
  * and turn ownership are also validated at runtime.

@@ -69,7 +69,8 @@ and [`src/tests/sessions/snapshot.test.ts`](../../../src/tests/sessions/snapshot
   `SessionStore.publish()` already skips a publication whose phase, board and
   error did not change; a new phase or field must not defeat that check.
 - A phase-only publication reuses `board`, `legalMoves`, `moves`,
-  `undoTargets`, `gameStatus`, `variant`, `settings`, `players` and `timing`.
+  `undoTargets`, `ultimate`, `vanishing`, `gameStatus`, `variant`, `settings`,
+  `players` and `timing`.
   A new snapshot field is either frozen once per session or replaced only
   when its value changes, never rebuilt per publication.
 - `subscribe` and `getSnapshot` are bound once per instance; a new accessor

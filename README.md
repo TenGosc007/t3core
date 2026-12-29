@@ -5,7 +5,8 @@
 A framework-independent TypeScript engine for Tic Tac Toe. One facade creates
 a game, publishes its state and runs human and AI turns.
 
-> Upgrading from 2.x? Follow [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md);
+> Upgrading from 3.x? Follow [Migrating to 4.0](https://github.com/TenGosc007/t3core/blob/main/docs/v4-migration.md);
+> from 2.x, continue from [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md);
 > from 1.x, start with [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md).
 > Looking for a terminal game? See [t3core-cli](https://github.com/TenGosc007/t3core-cli).
 
@@ -13,9 +14,10 @@ a game, publishes its state and runs human and AI turns.
 
 - **Three modes**: local PvP, human vs AI, and AI vs AI move by move or as
   paced autoplay.
-- **Four boards**: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
-  Gomoku on 15×15. The larger boards end in a draw as soon as nobody can
-  complete a line.
+- **Eight variants**: classic 3×3, four in a row on 5×5, five in a row on 7×7,
+  Gomoku on 15×15 and Ultimate Tic Tac Toe on 9×9, which end in a draw as soon as nobody can
+  win any more, and vanishing symbols on 3×3, 5×5 and 7×7, where a player's
+  oldest symbol disappears.
 - **AI engines**: alpha-beta search and Monte Carlo tree search (plain and
   hybrid MCTS), each with `easy`, `normal`, `hard` and `expert` presets or
   custom parameters, a random engine, and your own providers.
@@ -43,7 +45,7 @@ a game, publishes its state and runs human and AI turns.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
 - [Summarize a game](https://github.com/TenGosc007/t3core/blob/main/docs/summarize-a-game.md): result summaries, undo/pause/timing options and move times.
 - [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.
-- [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
+- [Migrating to 4.0](https://github.com/TenGosc007/t3core/blob/main/docs/v4-migration.md), [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
 - `llms.txt` in the npm package: an index of these guides for AI coding tools,
   with links to the documentation of the installed version.
 

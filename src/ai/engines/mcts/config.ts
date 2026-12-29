@@ -1,4 +1,3 @@
-import type { MCTSSettings } from "./mctsSearch";
 import type { AIDifficulty } from "@/ai/difficulty";
 import type { AICustomParameters } from "@/ai/providers/types";
 import type { VariantId } from "@/game/contracts";
@@ -21,6 +20,25 @@ export type MCTSCustomOptions = {
 /** Custom parameters after the catalog has filled defaults and checked ranges. */
 export type MCTSCustomSettings = Required<MCTSCustomOptions>;
 
+/** Search settings of one MCTS level on one board. */
+export type MCTSSettings = {
+  /** Simulations per move; the only budget, so a seed reproduces the moves. */
+  readonly iterations: number;
+  /** UCT exploration constant: higher values try less visited moves more often. */
+  readonly exploration: number;
+  /**
+   * Hybrid MCTS: the tree plays a winning move or a forced block when one
+   * exists, and playouts take a win, block a loss and otherwise prefer the
+   * most promising of a few cells near the symbols. Without it, the tree
+   * considers every nearby cell and playouts pick random empty cells, as in plain MCTS.
+   */
+  readonly smartPlayouts: boolean;
+  /** Field of view of the tree: moves are empty cells within this many cells of an occupied one. Unused on ultimate-9x9. */
+  readonly radius: number;
+  /** Playout length cap in plies; a capped playout is scored by the line heuristic. */
+  readonly playoutLimit: number;
+};
+
 /** The usual UCT constant, close to the square root of two. */
 const EXPLORATION = 1.4;
 
@@ -34,13 +52,22 @@ type BoardSettings = Pick<MCTSSettings, "radius" | "playoutLimit"> & {
 
 /**
  * On 3x3 the tree may play any empty cell; on the larger boards it considers
- * cells next to the symbols. Playouts on 15x15 stop after 30 plies.
+ * cells next to the symbols. Playouts on 15x15 stop after 30 plies. On 9x9 the
+ * rules already narrow the moves to a small board, so the tree considers them all.
+ * Where symbols vanish the board never fills up, so only the limit ends a long
+ * playout. Ten plies beat longer ones there: a random game soon replaces every
+ * symbol of the position it started from. Normal on 7x7 needs 1000
+ * simulations to beat easy, because random playouts say little about so many moves.
  */
 const BOARDS: Readonly<Record<VariantId, BoardSettings>> = Object.freeze({
   [VARIANT.CLASSIC_3X3]: { radius: 2, playoutLimit: 9, iterations: [30, 150, 1500, 6000], maxIterations: 20_000 },
   [VARIANT.FOUR_IN_ROW_5X5]: { radius: 1, playoutLimit: 25, iterations: [100, 400, 500, 6000], maxIterations: 20_000 },
   [VARIANT.FIVE_IN_ROW_7X7]: { radius: 1, playoutLimit: 49, iterations: [100, 400, 800, 6000], maxIterations: 20_000 },
   [VARIANT.GOMOKU_15X15]: { radius: 1, playoutLimit: 30, iterations: [100, 800, 1500, 5000], maxIterations: 20_000 },
+  [VARIANT.ULTIMATE_9X9]: { radius: 0, playoutLimit: 81, iterations: [100, 400, 1500, 6000], maxIterations: 20_000 },
+  [VARIANT.VANISHING_3X3]: { radius: 2, playoutLimit: 10, iterations: [30, 150, 1500, 6000], maxIterations: 20_000 },
+  [VARIANT.VANISHING_5X5]: { radius: 1, playoutLimit: 10, iterations: [100, 400, 500, 6000], maxIterations: 20_000 },
+  [VARIANT.VANISHING_7X7]: { radius: 1, playoutLimit: 10, iterations: [100, 1000, 1500, 6000], maxIterations: 20_000 },
 });
 
 function levels(board: BoardSettings): Readonly<Record<AIDifficulty, MCTSSettings>> {
@@ -64,6 +91,10 @@ export const MCTS_CONFIG: Readonly<Record<VariantId, Readonly<Record<AIDifficult
   [VARIANT.FOUR_IN_ROW_5X5]: levels(BOARDS[VARIANT.FOUR_IN_ROW_5X5]),
   [VARIANT.FIVE_IN_ROW_7X7]: levels(BOARDS[VARIANT.FIVE_IN_ROW_7X7]),
   [VARIANT.GOMOKU_15X15]: levels(BOARDS[VARIANT.GOMOKU_15X15]),
+  [VARIANT.ULTIMATE_9X9]: levels(BOARDS[VARIANT.ULTIMATE_9X9]),
+  [VARIANT.VANISHING_3X3]: levels(BOARDS[VARIANT.VANISHING_3X3]),
+  [VARIANT.VANISHING_5X5]: levels(BOARDS[VARIANT.VANISHING_5X5]),
+  [VARIANT.VANISHING_7X7]: levels(BOARDS[VARIANT.VANISHING_7X7]),
 });
 
 /** Custom difficulty ranges of a variant, with defaults from its normal preset. */

@@ -103,7 +103,7 @@ export default defineConfig([
       "no-restricted-syntax": [
         "error",
         {
-          selector: ":not(TSLiteralType) > Literal[value=/^(classic-3x3|four-in-row-5x5|five-in-row-7x7|gomoku-15x15)$/]",
+          selector: ":not(TSLiteralType) > Literal[value=/^(classic-3x3|four-in-row-5x5|five-in-row-7x7|gomoku-15x15|ultimate-9x9|vanishing-3x3|vanishing-5x5|vanishing-7x7)$/]",
           message: "Use VARIANT.<NAME> from @/game/constants instead of a variant ID literal.",
         },
         {

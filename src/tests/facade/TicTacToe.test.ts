@@ -26,10 +26,10 @@ test("off removes only the specified gameplay handler", async () => {
   game.off("move", removed);
   await game.playMove(1);
 
-  expect(removed).toHaveBeenCalledExactlyOnceWith({ player: "O", position: 0 });
+  expect(removed).toHaveBeenCalledExactlyOnceWith({ player: "O", position: 0, removed: null });
   expect(retained.mock.calls).toEqual([
-    [{ player: "O", position: 0 }],
-    [{ player: "X", position: 1 }],
+    [{ player: "O", position: 0, removed: null }],
+    [{ player: "X", position: 1, removed: null }],
   ]);
 });
 

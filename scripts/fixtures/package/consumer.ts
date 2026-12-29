@@ -57,7 +57,7 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
         observedSignal = request.signal;
         const board: BoardSnapshot = input.board;
         const symbol: PlayerSymbol = input.aiSymbol;
-        const moves = input.rules.getLegalMoves(board, symbol);
+        const moves = input.rules.getLegalMoves(board, symbol, input.lastMove);
         const index = prefer === "first" ? moves[0] : moves[moves.length - 1];
         if (index === undefined) throw new Error("No legal moves");
         return index;

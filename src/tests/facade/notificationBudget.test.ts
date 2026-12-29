@@ -107,7 +107,7 @@ test("phase-only publications keep every array and metadata reference of the sna
   expect(game.stop()).toMatchObject({ status: "success" });
   const paused = game.getSnapshot();
   expect(paused).not.toBe(turn);
-  for (const field of ["board", "legalMoves", "moves", "undoTargets", "variant", "settings", "players", "gameStatus", "timing"] as const) {
+  for (const field of ["board", "legalMoves", "moves", "undoTargets", "variant", "ultimate", "settings", "players", "gameStatus", "timing"] as const) {
     expect(paused[field]).toBe(turn[field]);
   }
   game.dispose();

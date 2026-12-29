@@ -13,7 +13,7 @@ const firstLegal: AIProvider<"first", { difficulty?: string; seed?: number }> = 
   acceptsSeed: true,
   validateOptions: () => ({}),
   create: () => ({
-    calculateMove: async (input) => input.rules.getLegalMoves(input.board, input.aiSymbol)[0] ?? -1,
+    calculateMove: async (input) => input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove)[0] ?? -1,
     dispose() {},
   }),
 };

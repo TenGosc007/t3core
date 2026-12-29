@@ -5,7 +5,7 @@ import { MOVE_ORDER_3X3 } from "@/ai/engines/alphabeta/moveOrder";
 import { WINNING_COMBINATIONS_3X3 } from "@/strategies/variants/classic3x3";
 import { getWinnerFromFields } from "@/utils/getWinnerFromFields";
 
-/** Alfa-Beta score. Higher is better for the AI. */
+/** Alpha-beta score. Higher is better for the AI. */
 export type Score = number;
 
 const WIN_SCORE = 10;
@@ -16,7 +16,7 @@ const DRAW_SCORE = 0;
 export type AlphaBetaOptions = {
   /** Current board state (mutated in place during search, restored before returning). */
   fields: BoardField[];
-  /** Current search depth (starts at 0, increments per ply). */
+  /** Moves played since the position to search: 1 after the AI's first move, one more per ply. */
   depth: number;
   /** Best score the maximizing player can guarantee so far. */
   alpha: number;
@@ -33,7 +33,7 @@ export type AlphaBetaOptions = {
 };
 
 /**
- * Alfa-Beta search for the classic 3x3 variant. **3x3-only** — win-detection
+ * Alpha-beta search for the classic 3x3 variant. **3x3-only** — win-detection
  * combinations and move ordering are hardcoded for the 9-cell board. Callers
  * MUST validate the board size first, as `AlphaBetaStrategy.calculateMove` does.
  *

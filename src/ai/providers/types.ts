@@ -1,4 +1,4 @@
-import type { PlayerSymbol, VariantDescriptor } from "@/game/contracts";
+import type { GameMove, PlayerSymbol, VariantDescriptor } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { GameRules } from "@/strategies/strategies.types";
@@ -13,6 +13,17 @@ export type AIInput = {
   readonly opponentSymbol: PlayerSymbol;
   /** Result of the supplied position. */
   readonly gameStatus: Readonly<GameStatus>;
+  /**
+   * The move that produced the position, or null on an empty board. Pass it to
+   * the rules, which need it on ultimate-9x9: it decides where the next move goes.
+   */
+  readonly lastMove: GameMove | null;
+  /**
+   * Every move that produced the position, oldest first; empty on an empty
+   * board. Frozen and shared with the session snapshot, so copy it before
+   * adding simulated moves.
+   */
+  readonly moves: readonly GameMove[];
   /** Resolved board dimensions and winning-line rules. */
   readonly variant: VariantDescriptor;
   /** Stateless simulation functions; these cannot be structured-cloned into a Worker. */

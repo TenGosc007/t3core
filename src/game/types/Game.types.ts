@@ -1,4 +1,4 @@
-import type { GameStatus, VariantDescriptor, VariantId } from "../contracts";
+import type { GameMove, GameStatus, UltimateState, VanishingState, VariantDescriptor, VariantId } from "../contracts";
 import type { BoardSnapshot } from "./Board.types";
 import type { PlayerSymbol } from "./Symbol.types";
 import type { GameRules } from "@/strategies/strategies.types";
@@ -76,6 +76,14 @@ export interface IGame {
   readonly movesCount: number;
   readonly variant: VariantDescriptor;
   readonly rules: GameRules;
+  /** The move that produced the current position, or null on an empty board. */
+  readonly lastMove: GameMove | null;
+  /** Frozen small-board state of the current position; null for a single board. */
+  readonly ultimate: UltimateState | null;
+  /** Symbols that vanish next; null for a variant without a symbol limit. */
+  readonly vanishing: VanishingState | null;
+  /** The cell that the last move emptied, or null when it removed no symbol. */
+  readonly removedCell: number | null;
   validateMove(index: number): PlayerMoveStatus;
   isLegalMove(index: number): boolean;
   getLegalMoves(): readonly number[];

@@ -5,7 +5,7 @@ import type { GameStrategy } from "@/strategies/strategies.types";
 import { VARIANT } from "@/game/constants";
 import { getWinningLines } from "@/utils/getWinnerFromFields";
 
-/** Shared with the classic alpha-beta search; frozen because win results expose these lines. */
+/** Lines of a 3x3 board, shared with the classic search and the small boards of Ultimate; frozen because win results expose them. */
 export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.freeze([
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -14,6 +14,7 @@ export const WINNING_COMBINATIONS_3X3: readonly (readonly number[])[] = Object.f
 
 const descriptor = Object.freeze({
   id: VARIANT.CLASSIC_3X3, rows: 3, columns: 3, winLength: 3, lineRule: "at-least" as const, drawRule: "full-board" as const,
+  smallBoards: null, markLimit: null,
 });
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {

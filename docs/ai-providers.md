@@ -11,7 +11,7 @@ supports, not board dimensions, because future variants may differ in win length
 import { TicTacToe } from 't3core';
 
 const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
-console.log(capabilities.variant); // Dimensions, winLength, lineRule and drawRule.
+console.log(capabilities.variant); // Dimensions, winLength, lineRule, drawRule, smallBoards and markLimit.
 console.log(capabilities.modes); // pvp, singleplayer, aivsai.
 console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
@@ -60,7 +60,7 @@ const choice: AIProvider<'choice', { prefer: 'first' | 'last' }> = {
     return {
       async calculateMove(input, { signal }) {
         if (signal.aborted) throw new Error('Request cancelled');
-        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol);
+        const moves = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
         const index = prefer === 'first' ? moves[0] : moves[moves.length - 1];
         if (index === undefined) throw new Error('No legal moves');
         return index;
@@ -163,13 +163,23 @@ Declare the caller input type, for example
 
 `calculateMove(input, request)` returns `Promise<number>` with a zero-based legal
 move index. The frozen input contains the board, O/X symbols, current status,
-variant descriptor and stateless `GameRules`. Simulate on a private board copy,
+variant descriptor, `lastMove`, the whole `moves` list and stateless `GameRules`. Simulate on a private board copy,
 using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
 `getStatus` applies the variant's `drawRule`, so on the larger boards it reports
 a draw before the board is full.
 The session validates the returned move through the same Game rules as human
 input. A rule-specific human refusal is `rejected/illegal_move`; an invalid AI
 answer produces `error/illegal_ai_move`.
+
+On `ultimate-9x9` the last move decides where the next one may go. There,
+`isLegalMove` and `getLegalMoves` throw `TypeError` for a position with symbols
+when you omit `lastMove`; during a simulation, pass the move simulated last.
+
+On the vanishing variants a simulated move also removes a symbol: when the
+player already has `variant.markLimit` symbols, clear the cell of the oldest one, which
+is their `markLimit`-th latest move in `moves`, and then place the new symbol.
+`replayBoard(variant, [...input.moves, move])` does both. `getStatus` reports a draw by
+repetition only when you pass it the whole list of moves as the second argument.
 
 Each calculation receives a distinct `AbortSignal`. Stop, restart, valid undo
 and disposal abort the active request and settle the old action as
@@ -200,15 +210,15 @@ to the provider.
 Signals and promises cannot preempt synchronous JavaScript or WebAssembly. The
 [Rust engine](rust-engines.md) shows a provider that loads a WebAssembly module
 in its first calculation; it runs on the main thread. Worker execution remains
-future work. `GameRules` contains functions and cannot be
-structured-cloned into a Worker; a future provider bridge must transfer plain
-position data and select its matching rules inside the worker. WASM may run
-inside that worker. No worklet is needed for the current built-in engines: their
-presets stay within a few tens of milliseconds on 5×5 and 7×7 and within about
-0.1 s on 15×15, and the deepest custom alpha-beta search within about a quarter
-of a second. The `mcts` engine also yields to the event loop between slices of
-work and checks its signal there, so a long calculation keeps the page
-responsive and ends soon after cancellation.
+future work. `GameRules` contains functions and cannot be structured-cloned
+into a Worker; a future provider bridge must transfer plain position data and
+select its matching rules inside the worker. WASM may run inside that worker.
+No worklet is needed for the current built-in engines: their alpha-beta presets
+stay within a few tens of milliseconds on 5×5 and 7×7 and within about 0.1 s on
+15×15, on ultimate 9×9 and where symbols vanish, and the deepest custom
+alpha-beta search within about a quarter of a second. The `mcts` engine also
+yields to the event loop between slices of work and checks its signal there, so
+a long calculation keeps the page responsive and ends soon after cancellation.
 
 ## Test with a controlled provider
 
@@ -286,7 +296,7 @@ export function createControlledAI() {
     /** Answers the oldest request with its first legal move. */
     async respond() {
       const { input, resolve } = await next();
-      const [cell] = input.rules.getLegalMoves(input.board, input.aiSymbol);
+      const [cell] = input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove);
       if (cell === undefined) throw new Error('No legal moves');
       resolve(cell);
     },

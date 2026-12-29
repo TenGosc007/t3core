@@ -99,7 +99,7 @@ The times depend on the players and the machine.
 | `settings` | The game's `undo`, `pause` and `timing` options |
 | `result`, `winner` | `'win'` with the winning symbol, or `'draw'` with `null` |
 | `humanSymbol`, `outcome` | In singleplayer, the human's symbol and `'win'`, `'loss'` or `'draw'` from the human's point of view; `null` in the other modes |
-| `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. Empty for a draw. |
+| `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw. |
 | `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made (`null` for a draw) |
 | `gameTimeMs` | Game time in milliseconds with timing, otherwise `null` |
 | `players.O`, `players.X` | Each player's `moves`, occupied `cells` in ascending order, `boardShare` (cells divided by all cells), `timeMs` with timing (otherwise `null`) and `ai` |
@@ -108,6 +108,8 @@ The times depend on the players and the machine.
 - Ratios and times are not rounded; format them in your UI.
 - The larger boards end in a draw as soon as no line can be completed, so a
   draw can leave cells empty and `fillRatio` below 1.
+- On the vanishing variants `moves` and `totalMoves` count every move, while
+  `cells`, `boardShare` and `board` describe the symbols left at the end.
 - The move order stays in `snapshot.moves`; `cells` are sorted.
 
 ## AI players

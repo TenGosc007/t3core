@@ -213,9 +213,9 @@ yarn bench:lib
 
 Use `yarn test` for watch mode and `yarn test:coverage` to refresh the
 coverage report. Both run two Vitest projects: `lib`, the library tests in
-`src/tests`, which take about a second, and `tooling`, the Git hook and release
-tests in `scripts` and the benchmark helper tests in `benchmarks`, which take
-most of the run. Use `yarn test:lib --run` while
+`src/tests`, which take about 15 seconds, most of them in the AI engine tests,
+and `tooling`, the Git hook and release tests in `scripts` and the benchmark
+helper tests in `benchmarks`, which take a little longer. Use `yarn test:lib --run` while
 working on the library; run the full suite before opening a pull request.
 `yarn fallow:dead-code` reports code that only tests use. `yarn test:rust` checks the
 formatting of `rust/`, runs Clippy and the native Rust tests. `yarn release:check` builds and checks the Rust engines, then runs lint, the documentation check, TypeScript checks,

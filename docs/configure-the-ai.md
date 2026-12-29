@@ -60,6 +60,41 @@ considers only empty cells next to an occupied one, and opens in the center.
 - One calculation usually takes a few milliseconds. `expert` takes up to a few
   tens of milliseconds on 5×5 and 7×7, and up to about 0.1 s on 15×15.
 
+### On ultimate-9x9
+
+On [`ultimate-9x9`](game-modes.md#ultimate-tic-tac-toe) alpha-beta searches only
+the small boards the rules allow, and scores the small boards won, the lines
+each player can still complete with them, and a free choice of small board.
+
+| Difficulty | Search | Random moves |
+| --- | --- | --- |
+| `easy` | 1 ply | 30% |
+| `normal` (default) | 2 plies | 15% |
+| `hard` | 4 plies | 10% |
+| `expert` | 6 plies | none |
+
+A random move is any legal one. Each level beats the one below it in most games.
+A move at `expert` usually takes 10 to 20 ms, and the slowest up to about 0.1 s.
+
+### Where symbols vanish
+
+On the [vanishing variants](game-modes.md#vanishing-symbols) alpha-beta knows
+which symbols vanish next, so it neither builds on them nor fears a line that is about to break up.
+
+| Difficulty | Search on 3×3 / 5×5 / 7×7 | Reads threats | Random moves |
+| --- | --- | --- | --- |
+| `easy` | 1 / 1 / 1 ply | no | 30% |
+| `normal` (default) | 2 / 2 / 2 plies | no | 15% |
+| `hard` | 4 / 3 / 3 plies | yes | 10% |
+| `expert` | 17 / 5 / 4 plies | yes | none |
+
+- On `vanishing-3x3`, `expert` plays perfectly and finds every forced win. The
+  first player has one, so it wins every game it opens; you can beat it only
+  when you open.
+- Each level beats the one below it in most games on every board.
+- A move at `expert` usually takes a few milliseconds, and the slowest, on
+  `vanishing-7x7`, up to about 0.1 s.
+
 `AI_DIFFICULTIES` lists the presets in this order, and `isAIDifficulty(value)`
 checks a saved or typed value before you pass it on. For a setup screen, read
 the levels from capabilities instead; see
@@ -78,15 +113,26 @@ const game = new TicTacToe({
 });
 ```
 
-| Parameter | `classic-3x3` | `four-in-row-5x5` | `five-in-row-7x7` | `gomoku-15x15` | Default | Meaning |
-| --- | --- | --- | --- | --- | --- | --- |
-| `maxDepth` | integer 1–9 | integer 1–9 | integer 1–6 | integer 1–4 | 2 | Plies searched; 9 is a full search on 3×3 |
-| `mistakeRate` | 0–1 | 0–1 | 0–1 | 0–1 | 0.15 | Probability of a random move |
+| Parameter | Range | Default | Meaning |
+| --- | --- | --- | --- |
+| `maxDepth` | integer from 1; the maximum depends on the variant | 2 | Plies searched |
+| `mistakeRate` | 0–1 | 0.15 | Probability of a random move |
 
-- Omitted parameters take the values of the `normal` preset. On `classic-3x3`,
-  `custom: {}` therefore plays like `normal`. On the larger boards the other
-  settings differ: custom search also reads threats, which `normal` does not,
-  and breaks ties at random.
+| Variant | Maximum `maxDepth` |
+| --- | --- |
+| `classic-3x3` | 9, a full search |
+| `four-in-row-5x5` | 9 |
+| `five-in-row-7x7` | 6 |
+| `gomoku-15x15` | 4 |
+| `ultimate-9x9` | 6 |
+| `vanishing-3x3` | 17, which finds every forced win |
+| `vanishing-5x5` | 6 |
+| `vanishing-7x7` | 4 |
+
+- Omitted parameters take the values of the `normal` preset. On `classic-3x3`
+  and `ultimate-9x9`, `custom: {}` therefore plays like `normal`. On the
+  n-in-a-row boards and where symbols vanish, custom search also reads threats,
+  which `normal` does not. Custom search breaks ties at random.
 - On the larger boards a deep custom search takes longer than any preset:
   at the maximum depth a move usually takes a few tens of milliseconds, and the
   slowest up to about a quarter of a second. The calculation blocks the thread
@@ -117,12 +163,15 @@ const game = new TicTacToe({
 });
 ```
 
-| Difficulty | Algorithm | Simulations on 3×3 / 5×5 / 7×7 / 15×15 |
+| Difficulty | Algorithm | Simulations on 3×3 / 5×5 / 7×7 / 15×15 / ultimate 9×9 |
 | --- | --- | --- |
-| `easy` | Plain MCTS: random playouts | 30 / 100 / 100 / 100 |
-| `normal` (default) | Plain MCTS: random playouts | 150 / 400 / 400 / 800 |
-| `hard` | Hybrid MCTS: smart playouts | 1,500 / 500 / 800 / 1,500 |
-| `expert` | Hybrid MCTS: smart playouts | 6,000 / 6,000 / 6,000 / 5,000 |
+| `easy` | Plain MCTS: random playouts | 30 / 100 / 100 / 100 / 100 |
+| `normal` (default) | Plain MCTS: random playouts | 150 / 400 / 400 / 800 / 400 |
+| `hard` | Hybrid MCTS: smart playouts | 1,500 / 500 / 800 / 1,500 / 1,500 |
+| `expert` | Hybrid MCTS: smart playouts | 6,000 / 6,000 / 6,000 / 5,000 / 6,000 |
+
+The vanishing variants use the numbers of their board size, except on
+`vanishing-7x7` with 1,000 for `normal` and 1,500 for `hard`.
 
 - Plain MCTS finishes each simulated game with random moves, so with few
   simulations it can miss an immediate threat. Hybrid MCTS plays smarter
@@ -131,17 +180,20 @@ const game = new TicTacToe({
   move, or the only block of an immediate loss, whenever there is one.
 - The search considers only cells next to the symbols on the larger boards, as
   alpha-beta does. Simulations on 15×15 stop after 30 moves and are scored by
-  the open lines.
+  the open lines. On `ultimate-9x9` the search considers every legal move, and
+  simulations run to the end of the game. On the vanishing variants, which have
+  no natural end, simulations stop after 10 moves.
 - Each level beats the one below it in most games, but the two engines play
-  differently at the same level name. Plain MCTS on `easy` and `normal` is
-  stronger than alpha-beta on 3×3 and weaker on 5×5 and 7×7; MCTS `expert`
-  mostly draws with alpha-beta `expert` on those boards. No MCTS level is proven
-  unbeatable, also not on 3×3.
+  differently at the same level name. On the boards where symbols stay, plain
+  MCTS on `easy` and `normal` is stronger than alpha-beta on 3×3 and weaker on
+  5×5 and 7×7; MCTS `expert` mostly draws with alpha-beta `expert` on those
+  boards. No MCTS level is proven unbeatable, also not on 3×3.
 - MCTS calculates in slices of about 12 ms and yields to the event loop between
   them. The page stays responsive and can show a thinking indicator, and
   `stop()`, `restart()`, undo and `dispose()` end the calculation at the next
   slice. One move takes up to about 0.1 s at `expert` on 15×15, and up to about
-  half a second with the maximum custom `iterations` on 15×15.
+  half a second with the maximum custom `iterations` on 15×15. On `ultimate-9x9`
+  the same takes up to about 0.2 s and 0.7 s.
 - The budget is a number of simulations, not time, so a seed reproduces the
   moves on any device.
 

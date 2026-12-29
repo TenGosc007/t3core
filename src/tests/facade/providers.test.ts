@@ -16,14 +16,14 @@ test("capabilities are frozen metadata and never validate options or create engi
     modes: ["pvp", "singleplayer", "aivsai"], defaultAIEngine: "alphabeta",
     aiEngines: [
       {
-        id: "alphabeta", version: "2.1.0",
+        id: "alphabeta", version: "2.2.0",
         difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
       {
-        id: "mcts", version: "1.0.0",
+        id: "mcts", version: "1.1.0",
         difficulties: ["easy", "normal", "hard", "expert"], defaultDifficulty: "normal",
       },
-      { id: "random", version: "1.0.0", difficulties: [], defaultDifficulty: null },
+      { id: "random", version: "1.1.0", difficulties: [], defaultDifficulty: null },
       { id: "choice", version: "1.0.0", difficulties: [], defaultDifficulty: null },
     ],
   });
@@ -338,4 +338,29 @@ test("provider generics retain engine-specific configuration", () => {
     new TicTacToe({ mode: "singleplayer", aiProviders: [custom.provider], ai: { engine: "random", difficulty: "hard" } });
   };
   expect(invalid).toBeTypeOf("function");
+});
+
+test("a calculation receives the moves that produced its position, also after undo and restart", async () => {
+  const custom = createProvider("choice");
+  const game = new TicTacToe({
+    mode: "aivsai", aiProviders: [custom.provider],
+    aiPlayers: [{ engine: "choice", prefer: "first" }, { engine: "choice", prefer: "last" }],
+  });
+  await game.step();
+  await game.step();
+  await game.step();
+  expect(custom.inputs.map(({ lastMove }) => lastMove)).toEqual([
+    null, { player: "O", position: 0 }, { player: "X", position: 8 },
+  ]);
+  expect(custom.inputs.map(({ moves }) => moves.map(({ position }) => position))).toEqual([[], [0], [0, 8]]);
+  expect(custom.inputs.every(({ moves }) => Object.isFrozen(moves))).toBe(true);
+  game.undoTo(1);
+  await game.step();
+  expect(custom.inputs[3]?.lastMove).toEqual({ player: "O", position: 0 });
+  expect(custom.inputs[3]?.moves).toEqual([{ player: "O", position: 0 }]);
+  await game.restart();
+  await game.step();
+  expect(custom.inputs[4]?.lastMove).toBeNull();
+  expect(custom.inputs[4]?.moves).toEqual([]);
+  game.dispose();
 });

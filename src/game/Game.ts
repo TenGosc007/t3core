@@ -1,4 +1,4 @@
-import type { GameMove } from "@/game/contracts";
+import type { GameMove, UltimateState, VanishingState } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol, PlayerSymbols } from "@/game/types/Symbol.types";
 import type { GameRules, GameStrategy } from "@/strategies";
@@ -19,6 +19,8 @@ import {
 import { resolveGameStrategy } from "@/strategies";
 
 import { Board } from "./Board";
+
+const NOTHING_VANISHES: VanishingState = Object.freeze({ O: null, X: null });
 
 /**
  * Internal game state, rules and history used by sessions.
@@ -78,7 +80,7 @@ export class Game implements IGame {
   }
 
   private _updateGameStatus() {
-    const status = this._strategy.getStatus(this._board.fields);
+    const status = this._strategy.getStatus(this._board.fields, this.moves);
     if (status.status !== "running" || this._gameStatus.status !== "running") {
       this._gameStatus = status;
     }
@@ -89,8 +91,8 @@ export class Game implements IGame {
    * `STATE_CHANGE`.
    */
   private _updateGameState() {
-    this._updateGameStatus();
     this._moves = null;
+    this._updateGameStatus();
     this._snapshot = {
       board: this._board.fields,
       currentPlayer: this._currentPlayer,
@@ -144,9 +146,15 @@ export class Game implements IGame {
     return this._moves;
   }
 
+  /** The move that produced the current position, or null on an empty board. */
+  get lastMove(): GameMove | null {
+    const moves = this.moves;
+    return moves[moves.length - 1] ?? null;
+  }
+
   /**
    * Returns the number of moves retained in history, including future moves
-   * after a history restore. Sessions count occupied fields instead.
+   * after a history restore. Sessions count `moves` instead.
    */
   get movesCount() {
     return this._board.snapshotCount;
@@ -190,9 +198,11 @@ export class Game implements IGame {
   }
 
   /**
-   * Saves a player's selection on the board by 0-based index.
+   * Saves the current player's move by 0-based index. On a variant with a
+   * symbol limit the same move removes the player's oldest symbol once the
+   * player has reached it.
    *
-   * Emits {@link GameEvent.STATE_CHANGE}.
+   * Emits {@link GameEvent.STATE_CHANGE} for an accepted move only.
    *
    * @param index The 0-based index of the field to mark.
    * @returns The status of the move.
@@ -201,7 +211,8 @@ export class Game implements IGame {
     const status = this.validateMove(index);
     if (status !== PlayerMoveStatus.SUCCESS) return status;
 
-    this._board.setFieldByIndex(index, this._currentPlayer);
+    const oldest = this._strategy.getVanishing?.(this.moves)[this._currentPlayer] ?? null;
+    this._board.setFieldByIndex(index, this._currentPlayer, oldest);
     this._togglePlayer();
     this._updateGameState();
 
@@ -213,7 +224,7 @@ export class Game implements IGame {
     if (!this._isBoardIndexValid(index)) return PlayerMoveStatus.INVALID_INDEX;
     if (this.isFieldSelectedByIndex(index)) return PlayerMoveStatus.ALREADY_SELECTED;
     if (this._gameStatus.status !== "running") return PlayerMoveStatus.GAME_NOT_RUNNING;
-    return this._strategy.isLegalMove(this.board, index, this._currentPlayer)
+    return this._strategy.isLegalMove(this.board, index, this._currentPlayer, this.lastMove)
       ? PlayerMoveStatus.SUCCESS
       : PlayerMoveStatus.ILLEGAL_MOVE;
   }
@@ -223,11 +234,28 @@ export class Game implements IGame {
   }
 
   getLegalMoves(): readonly number[] {
-    return this._strategy.getLegalMoves(this.board, this._currentPlayer);
+    return this._strategy.getLegalMoves(this.board, this._currentPlayer, this.lastMove);
   }
 
   get variant() { return this._strategy.descriptor; }
   get rules(): GameRules { return this._strategy; }
+  /** A new object on every read; the session snapshot keeps one per position. */
+  get ultimate(): UltimateState | null {
+    return this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
+  }
+
+  /** A new object on every read; the session snapshot keeps one per position. */
+  get vanishing(): VanishingState | null {
+    const { getVanishing } = this._strategy;
+    if (getVanishing === undefined) return null;
+    return this._gameStatus.status === "running" ? getVanishing(this.moves) : NOTHING_VANISHES;
+  }
+
+  /** The cell that the last move emptied, or null when it removed no symbol. */
+  get removedCell(): number | null {
+    const last = this.lastMove;
+    return last === null ? null : this._strategy.getVanishing?.(this.moves.slice(0, -1))[last.player] ?? null;
+  }
 
   /**
    * Restores the game to a previous state by index.

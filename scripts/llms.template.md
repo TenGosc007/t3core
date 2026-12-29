@@ -13,6 +13,8 @@ of that version. Rules that apply to all code using the package:
 - In `pvp` and `singleplayer` games call `start()`, then `playMove(index)`.
   `aivsai` games have `step()` and `run()` instead, and need no `start()`.
 - Moves use zero-based, row-major cell indices, and `O` always opens the game.
+- An empty cell is not always a legal move, and an occupied cell can be about to
+  empty. Enable input for `snapshot.legalMoves` while `snapshot.canPlay` is true.
 - Actions resolve to a result whose `status` is `success`, `rejected`,
   `aborted` or `error`. Refusals and AI failures are results, not exceptions;
   only invalid `run()` options reject the promise.

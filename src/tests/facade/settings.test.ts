@@ -19,7 +19,7 @@ function heldProvider() {
     validateOptions: () => ({}),
     create: () => ({
       calculateMove: (input) => new Promise<number>((resolve) => {
-        pending.push(() => resolve(input.rules.getLegalMoves(input.board, input.aiSymbol)[0] ?? -1));
+        pending.push(() => resolve(input.rules.getLegalMoves(input.board, input.aiSymbol, input.lastMove)[0] ?? -1));
       }),
       dispose() {},
     }),

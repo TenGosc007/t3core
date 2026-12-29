@@ -16,12 +16,20 @@ export type RustEngine = {
   readonly classicBestMoves: typeof bindings.classicBestMoves;
   readonly lineBestMoves: typeof bindings.lineBestMoves;
   readonly lineNearbyMoves: typeof bindings.lineNearbyMoves;
+  readonly ultimateBestMoves: typeof bindings.ultimateBestMoves;
+  readonly ultimateLegalMoves: typeof bindings.ultimateLegalMoves;
+  readonly vanishingBestMoves: typeof bindings.vanishingBestMoves;
+  readonly vanishingNearbyMoves: typeof bindings.vanishingNearbyMoves;
 };
 
 const engine: RustEngine = Object.freeze({
   classicBestMoves: bindings.classicBestMoves,
   lineBestMoves: bindings.lineBestMoves,
   lineNearbyMoves: bindings.lineNearbyMoves,
+  ultimateBestMoves: bindings.ultimateBestMoves,
+  ultimateLegalMoves: bindings.ultimateLegalMoves,
+  vanishingBestMoves: bindings.vanishingBestMoves,
+  vanishingNearbyMoves: bindings.vanishingNearbyMoves,
 });
 
 let loading: Promise<RustEngine> | null = null;

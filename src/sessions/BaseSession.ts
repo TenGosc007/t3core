@@ -396,7 +396,8 @@ export abstract class BaseSession {
     this._clock.beginAIRequest(signal, startedAt);
     try {
       const selected = await operation.waitFor(strategy.calculateMove(this._game.board, {
-        aiSymbol, opponentSymbol, gameStatus: this._game.gameStatus,
+        aiSymbol, opponentSymbol, gameStatus: this._game.gameStatus, lastMove: this._game.lastMove,
+        moves: this._game.moves,
       }, { signal }));
       const calculationMs = this._clock.now() - startedAt;
       operation.finishRequest(signal);

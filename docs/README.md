@@ -1,14 +1,14 @@
 # t3core documentation
 
-Task-oriented guides for t3core 3.0. Examples import from `t3core`, or from
-`t3core/rust` for the engines written in Rust; source paths and internal modules are not supported imports. Four boards are
-implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7 and
-Gomoku on 15×15; Worker engines and framework adapters are planned.
+Task-oriented guides for t3core 4.0. Examples import from `t3core`, or from
+`t3core/rust` for the engines written in Rust; source paths and internal modules are not supported imports. Eight variants are
+implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7, Gomoku on
+15×15, Ultimate Tic Tac Toe on 9×9, and vanishing symbols on 3×3, 5×5 and 7×7; Worker engines and framework adapters are planned.
 
 ## Start here
 
 - [Getting started](getting-started.md): requirements, installation, a first game and core concepts.
-- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, board variants and early draws, and choosing the mode at runtime.
+- [Play in each mode](game-modes.md): PvP, human vs AI, AI vs AI, board variants, early draws, Ultimate Tic Tac Toe and vanishing symbols, and choosing the mode at runtime.
 
 ## Playing against the computer
 
@@ -30,6 +30,7 @@ Gomoku on 15×15; Worker engines and framework adapters are planned.
 
 ## Upgrading
 
+- [Migrating to 4.0](v4-migration.md): from 3.x, for the new variant IDs and boards, the `smallBoards` and `markLimit` fields, the new snapshot fields, `removed` in the `move` event and custom AI providers.
 - [Migrating to 3.0](v3-migration.md): from 2.x, for the new variant IDs and boards, the `drawRule` field, the `disabled` refusal, the new snapshot fields and the option unions.
 - [Migrating to 2.0](v2-migration.md): from the 1.x `Game` class, and from 2.0.0 prereleases.
 - [Changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md): release notes generated from commit messages.

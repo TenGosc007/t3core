@@ -8,7 +8,10 @@ import { isVariantId } from "@/game/constants";
 export type PlayerSummary = {
   /** Moves the player made. */
   readonly moves: number;
-  /** Zero-based cells the player occupies, in ascending order; snapshot.moves keeps the move order. */
+  /**
+   * Zero-based cells the player occupies at the end, in ascending order; fewer
+   * than the moves where symbols vanish. snapshot.moves keeps the move order.
+   */
   readonly cells: readonly number[];
   /** Occupied cells divided by all cells of the board, from 0 to 1. */
   readonly boardShare: number;
@@ -52,7 +55,7 @@ export type GameSummary = {
     readonly columns: number;
     readonly totalCells: number;
     readonly occupiedCells: number;
-    /** Cells still empty; the larger boards can end in a draw before they fill up. */
+    /** Cells still empty, also after a draw that ends the game before the board is full. */
     readonly emptyCells: number;
     /** Occupied cells divided by all cells, from 0 to 1. */
     readonly fillRatio: number;
@@ -63,10 +66,9 @@ const NO_LINES: readonly (readonly number[])[] = Object.freeze([]);
 
 /** One player's moves, cells, share of the board, time and AI configuration. */
 function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalCells: number): PlayerSummary {
-  const cells = snapshot.moves.filter((move) => move.player === symbol).map((move) => move.position);
-  cells.sort((a, b) => a - b);
+  const cells = snapshot.board.flatMap((field, cell) => field === symbol ? [cell] : []);
   return Object.freeze({
-    moves: cells.length,
+    moves: snapshot.moves.filter((move) => move.player === symbol).length,
     cells: Object.freeze(cells),
     boardShare: cells.length / totalCells,
     timeMs: snapshot.timing === null ? null : snapshot.timing.playerTimeMs[symbol],
@@ -105,7 +107,7 @@ export function summarizeGame(snapshot: SessionSnapshot): GameSummary | null {
     O: summarizePlayer(snapshot, "O", totalCells),
     X: summarizePlayer(snapshot, "X", totalCells),
   });
-  const occupiedCells = snapshot.moves.length;
+  const occupiedCells = players.O.cells.length + players.X.cells.length;
   return Object.freeze({
     schemaVersion: 1,
     mode: snapshot.mode,
@@ -117,7 +119,7 @@ export function summarizeGame(snapshot: SessionSnapshot): GameSummary | null {
     outcome: outcomeFor(snapshot.humanSymbol, winner),
     // The rules return frozen lines; the summary can share them.
     winningLines: gameStatus.status === "win" ? gameStatus.lines : NO_LINES,
-    totalMoves: occupiedCells,
+    totalMoves: snapshot.moves.length,
     movesToWin: winner === null ? null : players[winner].moves,
     gameTimeMs: timing === null ? null : timing.gameTimeMs,
     players,

@@ -33,7 +33,10 @@ import { aiVsAiExample, pvpExample, singlePlayerExample } from "./examples";
 
 test("v2 options accept only implemented variants, fixed symbols and engine-specific options", () => {
   expectTypeOf<PlayerSymbol>().toEqualTypeOf<"O" | "X">();
-  expectTypeOf<VariantId>().toEqualTypeOf<"classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15">();
+  expectTypeOf<VariantId>().toEqualTypeOf<
+    | "classic-3x3" | "four-in-row-5x5" | "five-in-row-7x7" | "gomoku-15x15" | "ultimate-9x9"
+    | "vanishing-3x3" | "vanishing-5x5" | "vanishing-7x7"
+  >();
   expectTypeOf<{ engine: "random"; seed: 1 }>().toExtend<AIConfig>();
   expectTypeOf<{ engine: "random"; difficulty: "hard" }>().not.toExtend<AIConfig>();
   expectTypeOf<{ engine: "mcts"; difficulty: "expert"; seed: 1 }>().toExtend<AIConfig>();

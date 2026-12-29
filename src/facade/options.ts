@@ -17,7 +17,9 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
     readonly engine?: "alphabeta";
     /**
      * Search preset, easiest to strongest: easy, normal (default), hard, expert.
-     * Only expert is unbeatable on classic-3x3. Validate untrusted input with isAIDifficulty().
+     * Only expert is unbeatable on classic-3x3. On vanishing-3x3 it plays
+     * perfectly, so only a player who opens can beat it. Validate untrusted
+     * input with isAIDifficulty().
      */
     readonly difficulty?: AIDifficulty;
     /** Parameters are accepted only with difficulty: "custom". */
@@ -128,8 +130,9 @@ export type GameSettingsOptions =
 
 type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {
   /**
-   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7 or gomoku-15x15.
-   * The larger boards end in a draw as soon as no line can be completed.
+   * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7, gomoku-15x15,
+   * ultimate-9x9, vanishing-3x3, vanishing-5x5 or vanishing-7x7. The larger boards end in
+   * a draw as soon as nobody can win, the vanishing variants when a position occurs three times.
    */
   readonly variant?: VariantId;
   /** Additional providers local to this game; IDs must be unique, including built-ins. */

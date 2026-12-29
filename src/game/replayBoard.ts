@@ -12,7 +12,9 @@ import { isPlayerSymbol, isVariantId, otherSymbol, PLAYER_SYMBOLS } from "./cons
  * after `n` moves, such as an entry of `snapshot.undoTargets`.
  *
  * The moves must form a legal game from an empty board: O opens, players
- * alternate, each move takes an empty cell and none follows a win or draw.
+ * alternate, each move takes an empty cell and none follows a win or draw. On
+ * ultimate-9x9 each move must also be in a small board the previous one allows.
+ * On the vanishing variants a move also removes the player's oldest symbol.
  * @param variant - The variant the moves were played on: `snapshot.variant`, or a
  *   variant ID such as one stored with a saved game. A descriptor's `id` selects the rules.
  * @param moves - `{ player, position }` moves, oldest first, with zero-based positions.
@@ -30,16 +32,26 @@ export function replayBoard(variant: VariantId | VariantDescriptor, moves: reado
   const rules = resolveGameStrategy({ variant: id });
   const board: BoardField[] = Array.from({ length: rules.boardSize }, (_, index) => index + 1);
   let player: PlayerSymbol = PLAYER_SYMBOLS[0];
+  let previous: GameMove | null = null;
+  const played: GameMove[] = [];
   const last = moves.length - 1;
   for (const [index, move] of moves.entries()) {
     const position = placement(readMove(move, index), index, player, board);
     // A win or draw is final: placing symbols never removes a completed line
     // or reopens a blocked one. If the position before the last move is still
-    // running, so was every earlier one, so one status check covers the list.
-    if (index === last && rules.getStatus(board).status !== "running") {
+    // running, so was every earlier one, so one status check covers the list,
+    // unless symbols vanish: then a later move can break up a completed line.
+    if ((index === last || rules.getVanishing) && rules.getStatus(board, played).status !== "running") {
       throw new RangeError("Move " + index + " follows the end of the game.");
     }
+    if (rules.isCellInPlay?.(board, position, previous) === false) {
+      throw new RangeError("Move " + index + " is not in a small board open to it: " + position + ".");
+    }
+    const oldest = rules.getVanishing?.(played)[player] ?? null;
+    if (oldest !== null) board[oldest] = oldest + 1;
     board[position] = player;
+    previous = { player, position };
+    played.push(previous);
     player = otherSymbol(player);
   }
   return Object.freeze(board);

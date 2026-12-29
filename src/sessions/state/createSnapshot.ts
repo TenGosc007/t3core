@@ -67,7 +67,7 @@ export function createSnapshot(
   if (!isSessionBoard(board)) throw new RangeError("Sessions require O/X symbols.");
   const currentPlayer = parsePlayerSymbol(game.currentPlayer);
   const gameStatus = readStatus(game, previous);
-  const movesCount = board.filter((field) => typeof field === "string").length;
+  const moves = game.moves;
   const unchanged = previous?.board === board;
   const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
   let undoTargets: readonly number[] = EMPTY;
@@ -79,10 +79,12 @@ export function createSnapshot(
   const common = {
     board,
     variant: game.variant,
+    ultimate: unchanged ? previous.ultimate : game.ultimate,
+    vanishing: unchanged ? previous.vanishing : game.vanishing,
     currentPlayer,
-    movesCount,
+    movesCount: moves.length,
     legalMoves,
-    moves: game.moves,
+    moves,
     undoTargets,
     canUndo: undoTargets.length > 0,
     settings,

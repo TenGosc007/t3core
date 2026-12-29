@@ -1,6 +1,6 @@
 // A typical application's use of t3core, for measuring the type-checking cost
 // that the package adds to a consumer project (`yarn size:check`). It uses
-// only API shared by 2.x and 3.x, so benchmark reports can compare versions.
+// only API shared by 2.x, 3.x and 4.x, so benchmark reports can compare versions.
 // Keep it stable: changing it changes the measured counts.
 import type {
   AIConfig,
