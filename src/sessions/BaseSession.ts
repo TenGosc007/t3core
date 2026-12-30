@@ -4,6 +4,7 @@ import type {
   ActionRejected,
   ActionSuccess,
   ForfeitResult,
+  MoveRefusal,
   OperationResult,
   PlayMoveResult,
   RestartResult,
@@ -319,9 +320,7 @@ export abstract class BaseSession {
   }
 
   /** Why the rules refuse a move of the current player, or null for a legal one. */
-  protected _moveRefusal(
-    index: number,
-  ): ActionRejected<"game_finished" | "illegal_move" | "invalid_index" | "already_selected"> | null {
+  protected _moveRefusal(index: number): ActionRejected<MoveRefusal> | null {
     // Validate before claiming an operation, so a rejected move from a callback
     // cannot supersede the operation that is still delivering its events.
     const status = this._game.validateMove(index);

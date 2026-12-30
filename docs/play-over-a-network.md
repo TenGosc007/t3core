@@ -56,7 +56,7 @@ and a refusal changes nothing:
 | `move_conflict` | A different move has this number | Resynchronize; the sides disagree |
 | `wrong_turn` | The number is next, but the local player is to move | Reject the message |
 | `invalid_move_number` | The number is not a positive integer | Reject the message |
-| `invalid_index`, `already_selected`, `illegal_move` | The rules do not allow the move | Reject the message |
+| `invalid_index`, `already_selected`, `wrong_small_board`, `small_board_closed` | The rules do not allow the move | Reject the message |
 | `game_finished` | The game has ended | Compare the results |
 
 A server that broadcasts every move to both players needs no filter: your own

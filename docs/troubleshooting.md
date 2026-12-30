@@ -111,10 +111,12 @@ position, or `restart()`; after a failed AI opening, or in a game created with
 `undo: false`, only `restart()` helps. See
 [Handle results and errors](handle-results-and-errors.md#ai-failures).
 
-## A move on an empty cell is refused with `illegal_move`
+## A move on an empty cell is refused with `wrong_small_board` or `small_board_closed`
 
-On `ultimate-9x9` the previous move names the small board to play in, and a won
-small board is closed even when it has empty cells. Accept input only on
+On `ultimate-9x9` the previous move names the small board to play in; a cell
+elsewhere is refused with `wrong_small_board`. When the player may choose the
+board, a won one is still closed, even when it has empty cells, and is refused
+with `small_board_closed`. Before 5.0 both were `illegal_move`. Accept input only on
 `snapshot.legalMoves`, and highlight `snapshot.ultimate.activeBoard`; see
 [Render a game](render-a-game.md#small-boards).
 

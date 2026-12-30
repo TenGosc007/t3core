@@ -254,9 +254,7 @@ export class Game implements IGame {
     if (!this._isBoardIndexValid(index)) return PlayerMoveStatus.INVALID_INDEX;
     if (this.isFieldSelectedByIndex(index)) return PlayerMoveStatus.ALREADY_SELECTED;
     if (this._gameStatus.status !== "running") return PlayerMoveStatus.GAME_NOT_RUNNING;
-    return this._strategy.isLegalMove(this.board, index, this._currentPlayer, this.lastMove)
-      ? PlayerMoveStatus.SUCCESS
-      : PlayerMoveStatus.ILLEGAL_MOVE;
+    return this._strategy.getCellRefusal?.(this.board, index, this.lastMove) ?? PlayerMoveStatus.SUCCESS;
   }
 
   isLegalMove(index: number): boolean {

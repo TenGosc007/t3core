@@ -13,8 +13,7 @@ vi.mock("@/strategies", async (importOriginal) => {
   // A test-only restriction proves both human and AI input consult variant rules.
   const rules = Object.freeze({
     ...classic,
-    isLegalMove: (...args: Parameters<typeof classic.isLegalMove>) =>
-      args[1] !== 4 && classic.isLegalMove(...args),
+    getCellRefusal: (_fields: unknown, index: number) => index === 4 ? "small_board_closed" : null,
     getLegalMoves: (...args: Parameters<typeof classic.getLegalMoves>) =>
       Object.freeze(classic.getLegalMoves(...args).filter((index) => index !== 4)),
   });
@@ -26,8 +25,8 @@ test("human and AI moves share the rule-validation gate, including variant restr
   const human = new PvPGame({ game: humanGame });
   await human.start();
   const snapshot = human.snapshot;
-  expect(humanGame.validateMove(4)).toBe(PlayerMoveStatus.ILLEGAL_MOVE);
-  expect(await human.playMove(4)).toEqual({ status: "rejected", reason: "illegal_move" });
+  expect(humanGame.validateMove(4)).toBe(PlayerMoveStatus.SMALL_BOARD_CLOSED);
+  expect(await human.playMove(4)).toEqual({ status: "rejected", reason: "small_board_closed" });
   expect(human.snapshot).toBe(snapshot);
   expect(human.snapshot.legalMoves).not.toContain(4);
   expect(humanGame.isLegalMove(4)).toBe(false);

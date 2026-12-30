@@ -85,7 +85,7 @@ test("ultimate refuses a received move outside the active small board", async ()
   const game = new TicTacToe({ mode: "remote", localSymbol: "O", variant: "ultimate-9x9" });
   await game.start();
   await game.playMove(40);
-  expect(await game.receiveMove(0, 2)).toEqual(refused("illegal_move"));
+  expect(await game.receiveMove(0, 2)).toEqual(refused("wrong_small_board"));
   expect(await game.receiveMove(30, 2)).toEqual(success);
   game.dispose();
 });
