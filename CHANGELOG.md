@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.0.0](https://github.com/TenGosc007/t3core/compare/v4.2.0...v5.0.0) (2026-12-30)
+
+### ⚠ BREAKING CHANGES
+
+* **game:** a win and a draw in gameStatus have a new required field,
+  reason, and the lines of a win are empty after a forfeit. summarizeGame()
+  returns schemaVersion 2 with endReason, and movesToWin is null after a
+  forfeit. See docs/v5-migration.md.
+* **facade:** add a remote mode for play between two devices ([#106](https://github.com/TenGosc007/t3core/issues/106))
+* **game:** RejectionReason and REJECTION_REASONS no longer have
+  illegal_move; wrong_small_board and small_board_closed replace it. See
+  docs/v5-migration.md.
+
+### Features
+
+* **facade:** add a remote mode for play between two devices ([#106](https://github.com/TenGosc007/t3core/issues/106)) ([4264fb8](https://github.com/TenGosc007/t3core/commit/4264fb87bbd3b05ec92eacf6b6bd4d821c04ac17))
+* **facade:** start a game from a list of moves ([#105](https://github.com/TenGosc007/t3core/issues/105)) ([8e175ec](https://github.com/TenGosc007/t3core/commit/8e175ecfc5b08566566811b590ee5f66ad8eb064))
+* **game:** end games by forfeit or agreement ([#103](https://github.com/TenGosc007/t3core/issues/103))
+* **game:** tell why a small board refuses a move ([#107](https://github.com/TenGosc007/t3core/issues/107))
+
 ## [4.2.0](https://github.com/TenGosc007/t3core/compare/v4.1.0...v4.2.0) (2026-12-29)
 
 ### Features
