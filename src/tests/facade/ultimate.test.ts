@@ -30,7 +30,7 @@ test("the descriptor names the small boards, which the other variants lack", () 
   });
   expect(variants.filter(({ smallBoards }) => smallBoards !== null)).toHaveLength(1);
   const { modes, aiEngines } = TicTacToe.getCapabilities({ variant });
-  expect(modes).toEqual(["pvp", "singleplayer", "aivsai"]);
+  expect(modes).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
   expect(aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
 });
 

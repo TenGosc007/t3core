@@ -8,14 +8,15 @@ its outcome as a result; see [Handle results and errors](handle-results-and-erro
 | Method | Behavior |
 | --- | --- |
 | `start()` | Starts or resumes a human-driven game; in singleplayer it also plays a pending AI turn. Repeating it on an active or finished game succeeds without replaying turns. |
-| `playMove(index)` | Plays the current player's move (PvP and singleplayer). |
+| `playMove(index)` | Plays the current player's move (PvP, singleplayer and the local player of a remote game). |
+| `receiveMove(index, moveNumber)` | Applies the opponent's move in a remote game; see [Play over a network](play-over-a-network.md). |
 | `step()` / `run(options?)` | Plays one AI move, or all remaining moves (AI vs AI); `run({ moveDelayMs })` pauses before each move. Neither needs `start()`. |
 | `stop()` | Synchronously pauses, cancels pending AI work and keeps the board. Resume with `start()`, `step()` or `run()`. Refused with `disabled` when the game was created with `pause: false`. |
-| `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. |
+| `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. Remote games do not have it. |
 | `undo()` | Synchronously restores the previous decision (see below). Refused with `disabled` when the game was created with `undo: false`. |
 | `undoTo(movesCount)` | Synchronously restores any position from `undoTargets` in one step. The current `movesCount` succeeds without changes. |
-| `forfeit(player, reason?)` | Synchronously ends a PvP or singleplayer game as a loss of `player` (see [below](#end-a-game-early)). |
-| `agreeDraw()` | Synchronously ends a PvP game as a draw that the players agreed on. |
+| `forfeit(player, reason?)` | Synchronously ends a PvP, singleplayer or remote game as a loss of `player` (see [below](#end-a-game-early)). |
+| `agreeDraw()` | Synchronously ends a PvP or remote game as a draw that the players agreed on. |
 | `dispose()` | Permanently closes the game: cancels work, releases AI resources and removes listeners. |
 
 Stop, restart and undo keep each AI player's engine and its random sequence;
@@ -24,7 +25,7 @@ last snapshot stays readable and every action is refused with `disposed`.
 
 ## End a game early
 
-`forfeit(player, reason)` ends a PvP or singleplayer game without a completed
+`forfeit(player, reason)` ends a PvP, singleplayer or remote game without a completed
 line: `player` loses and the opponent wins. AI-vs-AI games do not have it.
 
 ```js
@@ -49,12 +50,12 @@ and reports it. `FORFEIT_REASONS` lists the reasons. Check a player and a reason
 from a network message with `isPlayerSymbol()` and `isForfeitReason()` first,
 because `forfeit()` throws for values it does not support.
 
-`agreeDraw()` ends a PvP game as `{ status: 'draw', reason: 'agreement' }`. Ask
+`agreeDraw()` ends a PvP or remote game as `{ status: 'draw', reason: 'agreement' }`. Ask
 both players first: t3core records the agreement and does not manage the offer.
 A draw by the rules has the reason `'position'`; `DRAW_REASONS` lists both.
 Singleplayer has no `agreeDraw()`, because the AI cannot agree.
 
-Both actions behave alike:
+In a remote game, call either one on both sides. Both actions behave alike:
 
 - They work in either player's turn, while the AI calculates, while the game is
   paused and after an AI failure, also with `pause: false`. They cancel pending
@@ -74,7 +75,7 @@ Both actions behave alike:
 Create a game with `undo: false` or `pause: false` to refuse those actions,
 for example in a ranked game. `undo()`, `undoTo()` and `stop()` then return
 `{ status: 'rejected', reason: 'disabled' }` without changing or cancelling
-anything, and with `undo: false` the snapshot always has `canUndo: false` and
+anything. A remote game always refuses them. With `undo: false` the snapshot always has `canUndo: false` and
 an empty `undoTargets`. Measuring time with `timing: true` requires both; see
 [Summarize a game](summarize-a-game.md#choose-undo-pause-and-timing).
 

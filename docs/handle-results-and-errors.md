@@ -25,7 +25,8 @@ switch (result.status) {
 | Method | Return type | Possible refusal reasons |
 | --- | --- | --- |
 | `start()` | `Promise<StartResult>` | `busy`, `session_error`, `disposed` |
-| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `session_error`, `disposed` |
+| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `wrong_turn` (remote), `session_error`, `disposed` |
+| `receiveMove(index, moveNumber)` | `Promise<ReceiveMoveResult>` | `not_started`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `wrong_turn`, `duplicate_move`, `move_conflict`, `move_gap`, `invalid_move_number`, `session_error`, `disposed` |
 | `step()` | `Promise<StepResult>` | `game_finished`, `busy`, `session_error`, `disposed` |
 | `run()` | `Promise<RunResult>` | `busy`, `session_error`, `disposed` |
 | `restart()` | `Promise<RestartResult>` | `disposed` |
@@ -41,7 +42,9 @@ switch (result.status) {
   without notifications.
 - A refusal changes nothing and does not enter the error phase. Use
   `isRejectionReason()` to validate a stored reason.
-- `disabled` means the game was created with `pause: false` (for `stop()`) or
+- [Play over a network](play-over-a-network.md#handle-received-moves) explains
+  the refusals of `receiveMove()`.
+- `disabled` means a remote game, or a game created with `pause: false` (for `stop()`) or
   `undo: false` (for undo); see [Control a game](control-a-game.md#turn-off-undo-or-pause).
   A disposed game reports `disposed` instead.
 - `stop()`, `undo()`, `forfeit()` and `agreeDraw()` can report `aborted` when a callback they trigger starts
@@ -80,7 +83,8 @@ async method it returns a rejected promise. `forfeit()` throws for an unsupporte
 player or reason:
 
 - `TypeError` for a wrong shape or type: unknown options, a missing mode, a
-  mode, variant, engine or human symbol that is not a string, a non-object AI
+  mode, variant, engine or human symbol that is not a string, a missing
+  `localSymbol` or `undo: true` or `pause: true` in a remote game, a non-object AI
   configuration, an unsupported difficulty, a non-finite seed, malformed
   custom parameters or provider metadata, duplicate engine IDs, an `undo`,
   `pause` or `timing` option that is not a boolean, `timing: true` without
@@ -88,7 +92,7 @@ player or reason:
   an `initialMoves` that is not an array of `{ player, position }` moves or is
   combined with `timing: true`.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
-  human symbol other than `O`/`X`, a custom parameter outside its range, a move
+  human or local symbol other than `O`/`X`, a custom parameter outside its range, a move
   in `initialMoves` that breaks the rules, a `moveDelayMs` outside
   0–2147483647, an unknown forfeit reason, a forfeiting player other than
   `O`/`X` or, in singleplayer, the AI's symbol.

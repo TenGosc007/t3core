@@ -28,6 +28,11 @@ export type RejectionReason =
   | "illegal_move"
   | "invalid_index"
   | "already_selected"
+  | "wrong_turn"
+  | "duplicate_move"
+  | "move_conflict"
+  | "move_gap"
+  | "invalid_move_number"
   | "no_history"
   | "invalid_undo_target"
   | "session_error"
@@ -77,7 +82,10 @@ export type StartResult = ActionResult<
   "busy" | "session_error" | "disposed"
 >;
 
-/** Human move outcome, including the awaited AI reply in singleplayer. */
+/**
+ * Human move outcome, including the awaited AI reply in singleplayer.
+ * wrong_turn: in a remote game, the opponent is to move.
+ */
 export type PlayMoveResult = ActionResult<
   void,
   | "not_started"
@@ -87,6 +95,30 @@ export type PlayMoveResult = ActionResult<
   | "illegal_move"
   | "invalid_index"
   | "already_selected"
+  | "wrong_turn"
+  | "session_error"
+  | "disposed"
+>;
+
+/**
+ * Outcome of a move received from the remote opponent. The number of the move
+ * decides first: duplicate_move repeats a known move and can be ignored,
+ * move_conflict contradicts one and move_gap skips one, so both sides must
+ * compare their moves. wrong_turn: the next move belongs to the local player.
+ */
+export type ReceiveMoveResult = ActionResult<
+  void,
+  | "not_started"
+  | "game_finished"
+  | "busy"
+  | "illegal_move"
+  | "invalid_index"
+  | "already_selected"
+  | "wrong_turn"
+  | "duplicate_move"
+  | "move_conflict"
+  | "move_gap"
+  | "invalid_move_number"
   | "session_error"
   | "disposed"
 >;

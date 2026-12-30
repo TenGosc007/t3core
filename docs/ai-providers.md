@@ -12,7 +12,7 @@ import { TicTacToe } from 't3core';
 
 const capabilities = TicTacToe.getCapabilities({ variant: 'classic-3x3' });
 console.log(capabilities.variant); // Dimensions, winLength, lineRule, drawRule, smallBoards and markLimit.
-console.log(capabilities.modes); // pvp, singleplayer, aivsai.
+console.log(capabilities.modes); // pvp, singleplayer, aivsai, remote.
 console.log(capabilities.defaultAIEngine); // alphabeta.
 console.log(capabilities.aiEngines); // IDs, versions, difficulties and option metadata.
 ```
@@ -24,7 +24,7 @@ built-in or registered, lists it in `supportedVariants`.
 Pass `aiProviders` to include custom providers in these queries. They return
 frozen metadata, validate provider metadata, and never call `validateOptions`
 or `create`. Unknown variants throw. A variant without compatible engines
-reports only `pvp`, an empty engine list and `defaultAIEngine: null`.
+reports only `pvp` and `remote`, an empty engine list and `defaultAIEngine: null`.
 
 Invalid metadata throws `TypeError` that names the provider's position in
 `aiProviders`, its ID when that is valid, and the first invalid field, for

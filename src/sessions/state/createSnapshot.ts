@@ -1,5 +1,5 @@
 import type { EngineError } from "../results";
-import type { GamePlayers, GameSettings, GameTiming, SessionIdentity, SessionSnapshot } from "./types";
+import type { AIIdentity, GamePlayers, GameSettings, GameTiming, SessionIdentity, SessionSnapshot } from "./types";
 import type {
   BoardSnapshot,
   GameStatus,
@@ -108,8 +108,12 @@ export function createSnapshot(
 /** Fields shared by every running-game snapshot, before identity and phase. */
 type RunningFields = Omit<
   Extract<SessionSnapshot, { readonly phase: "paused" }>,
-  "mode" | "humanSymbol" | "phase" | "canPlay"
+  "mode" | "humanSymbol" | "localSymbol" | "phase" | "canPlay"
 >;
+
+function hasAI(identity: SessionIdentity): identity is AIIdentity {
+  return identity.mode === "singleplayer" || identity.mode === "aivsai";
+}
 
 /** Return null for a phase that the session mode cannot report. */
 function createRunningSnapshot(
@@ -124,16 +128,19 @@ function createRunningSnapshot(
     case "human-turn":
       if (identity.mode === "aivsai") break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: true });
+    case "remote-turn":
+      if (identity.mode !== "remote") break;
+      return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "ai-ready":
       if (identity.mode !== "aivsai") break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "ai-thinking":
-      if (identity.mode === "pvp") break;
+      if (!hasAI(identity)) break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "paused":
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "error":
-      if (identity.mode === "pvp" || error === null) break;
+      if (!hasAI(identity) || error === null) break;
       return Object.freeze({ ...running, ...identity, phase, error: Object.freeze({ ...error }), canPlay: false });
     case "finished":
     case "disposed":

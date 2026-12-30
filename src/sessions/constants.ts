@@ -10,12 +10,14 @@ export const SESSION_MODES = Object.freeze([
   "pvp",
   "singleplayer",
   "aivsai",
+  "remote",
 ] as const satisfies readonly SessionMode[]);
 
 /** Every session phase, in lifecycle order. Frozen; contract tests keep it in sync with SessionPhase. */
 export const SESSION_PHASES = Object.freeze([
   "idle",
   "human-turn",
+  "remote-turn",
   "ai-ready",
   "ai-thinking",
   "paused",
@@ -33,6 +35,11 @@ export const REJECTION_REASONS = Object.freeze([
   "illegal_move",
   "invalid_index",
   "already_selected",
+  "wrong_turn",
+  "duplicate_move",
+  "move_conflict",
+  "move_gap",
+  "invalid_move_number",
   "no_history",
   "invalid_undo_target",
   "session_error",

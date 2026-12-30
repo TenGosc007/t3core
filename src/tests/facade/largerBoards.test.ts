@@ -18,7 +18,7 @@ test("the larger boards are listed for every mode with alpha-beta as the default
   ]);
   for (const [variant, maxDepth] of [["four-in-row-5x5", 9], ["five-in-row-7x7", 6], ["gomoku-15x15", 4]] as const) {
     const capabilities = TicTacToe.getCapabilities({ variant });
-    expect(capabilities.modes).toEqual(["pvp", "singleplayer", "aivsai"]);
+    expect(capabilities.modes).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
     expect(capabilities.defaultAIEngine).toBe("alphabeta");
     expect(capabilities.aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
     expect(capabilities.aiEngines[0]?.customParameters).toEqual({

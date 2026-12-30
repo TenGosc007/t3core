@@ -32,6 +32,7 @@ export type {
   AgreeDrawResult,
   ForfeitResult,
   PlayMoveResult,
+  ReceiveMoveResult,
   RestartResult,
   RunResult,
   StartResult,
@@ -73,7 +74,8 @@ export type GameSessionEventPayload<K extends GameSessionEventType> = Omit<
 
 /**
  * Common contract for human-driven sessions (`PvPGame`, `SinglePlayerGame`).
- * `AIGame` does NOT implement this interface — it has `step()`/`run()`
+ * `RemoteGame` has the same actions and `receiveMove()`, but its facade has no
+ * restart. `AIGame` does NOT implement this interface — it has `step()`/`run()`
  * instead of `playMove()`/`start()`.
  */
 export interface GameSession {

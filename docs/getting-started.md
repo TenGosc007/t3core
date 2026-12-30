@@ -79,7 +79,7 @@ listeners. The last snapshot stays readable; later actions are refused.
 
 | Concept | Summary | Guide |
 | --- | --- | --- |
-| Mode | `pvp`, `singleplayer` or `aivsai`; each instance exposes only its mode's actions. | [Play in each mode](game-modes.md) |
+| Mode | `pvp`, `singleplayer`, `aivsai` or `remote`; each instance exposes only its mode's actions. | [Play in each mode](game-modes.md) |
 | Snapshot | Frozen, cached state for rendering: board, phase, result, legal moves, history. | [Render a game](render-a-game.md) |
 | Phase | Lifecycle state such as `human-turn`, `ai-thinking` or `finished`. | [Render a game](render-a-game.md#phases) |
 | Action result | Actions resolve to `success`, `rejected`, `aborted` or `error` instead of throwing. | [Handle results and errors](handle-results-and-errors.md) |
@@ -88,6 +88,7 @@ listeners. The last snapshot stays readable; later actions are refused.
 ## Next steps
 
 - [Play in each mode](game-modes.md): PvP, human vs AI and AI vs AI.
+- [Play over a network](play-over-a-network.md): two players on two devices.
 - [Configure the AI](configure-the-ai.md): difficulty, custom parameters and seeds.
 - [Build a setup screen](build-a-setup-screen.md): list modes, variants and AI options.
 - [Use t3core with React](framework-integration.md).

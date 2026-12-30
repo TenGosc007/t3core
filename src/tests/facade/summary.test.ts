@@ -65,6 +65,7 @@ test("a PvP win reports the winner, the lines, the moves and the cells of each p
     winner: "O",
     endReason: "line",
     humanSymbol: null,
+    localSymbol: null,
     outcome: null,
     winningLines: [[0, 1, 2]],
     totalMoves: 5,
@@ -143,7 +144,7 @@ test("with timing, the summary carries the measured times", async () => {
 
 test("a snapshot stored before 4.0, without the ultimate field, has the same summary", async () => {
   const game = await playPvp([0, 3, 1, 4, 2]);
-  const { ultimate: _, ...stored } = game.snapshot;
+  const { ultimate: _, localSymbol: _local, ...stored } = game.snapshot;
   expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
   game.dispose();
 });

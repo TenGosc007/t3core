@@ -47,7 +47,7 @@ class TicTacToeImpl {
 /**
  * Creates a framework-independent Tic Tac Toe game with mode-specific actions.
  * Construction makes no moves. Subscribe and render once before calling start()
- * in human modes, or step()/run() in AI-vs-AI. O always starts; symbols are O and X.
+ * in human and remote modes, or step()/run() in AI-vs-AI. O always starts; symbols are O and X.
  * Call dispose() when permanently removing the game.
  * @example
  * const game = new TicTacToe({ mode: "singleplayer" });

@@ -144,7 +144,7 @@ test("setup enumerations list exactly the symbol, variant and mode types, frozen
   expectTypeOf<(typeof SESSION_MODES)[number]>().toEqualTypeOf<SessionMode>();
   expect(PLAYER_SYMBOLS).toEqual(["O", "X"]);
   expect(new TicTacToe({ mode: "pvp" }).currentPlayer).toBe(PLAYER_SYMBOLS[0]);
-  expect(SESSION_MODES).toEqual(["pvp", "singleplayer", "aivsai"]);
+  expect(SESSION_MODES).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
   for (const list of [PLAYER_SYMBOLS, VARIANT_IDS, SESSION_MODES]) {
     expect(Object.isFrozen(list)).toBe(true);
     expect(new Set(list).size).toBe(list.length);

@@ -190,7 +190,8 @@ winning combinations or windows. On the larger boards a run longer than
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
 result and disables play, while `error` carries an AI error and a running
-position. PvP cannot enter AI phases; AI-vs-AI cannot enter `human-turn`.
+position. PvP and remote games cannot enter AI phases; AI-vs-AI cannot enter `human-turn`,
+and only a remote game enters `remote-turn`.
 Disposed snapshots preserve the previous result/error but disable play and undo.
 
 Types cannot prove board length, numeric bounds, occupancy, turn ownership or
@@ -237,7 +238,7 @@ When callbacks do not invalidate the operation or throw, an accepted move update
 Game and emits `STATE_CHANGE`. The session then commits its full snapshot and
 notifies session/facade subscribers before emitting `move`. A terminal move
 is followed by `finished`.
-A nonterminal PvP or AI move is followed by `turn`. A nonterminal human move
+A nonterminal PvP, remote or AI move is followed by `turn`. A nonterminal human move
 in single-player instead starts `ai-thinking` and the AI calculation; the
 AI's reply then emits its own `move` and `turn` or `finished`. Subscribers
 observe both board snapshots separately. If the human ends the game, there
@@ -319,6 +320,7 @@ listeners before starting a session.
 | `pvp` | `start()`, then `playMove(index)` | Human turn; undo restores one move. |
 | `singleplayer` | `start()`, then `playMove(index)`; start/resume calculates an AI turn when needed. | Restart starts automatically; undo restores the last human decision and any AI reply. |
 | `aivsai` | `step()` for one move or `run()` to completion. | `ai-ready` without autoplay; undo restores one move. |
+| `remote` | `start()`, then `playMove(index)` for the local and `receiveMove(index, moveNumber)` for the other player. | Neither; `undo` and `stop` are refused with `disabled` and the facade has no `restart`. |
 
 [`BaseSession`](src/sessions/BaseSession.ts) owns generation/operation guards,
 shared lifecycle actions, snapshot publication and event dispatch. Snapshot
@@ -392,8 +394,18 @@ so a history restore or reset, which derive the status from the position,
 remove the result, and replayed moves do not reproduce it. The clock adds the
 unfinished turn to the player to move. One publication is followed by
 `finished`, without `move`. In singleplayer only the human can forfeit.
-`agreeDraw()` of PvP shares this path in `BaseSession._endEarly`; the offer and
+`agreeDraw()` of PvP and remote games shares this path in `BaseSession._endEarly`; the offer and
 its acceptance belong to the application.
+
+[`TwoPlayerSession`](src/sessions/TwoPlayerSession.ts) holds what
+[`PvPGame`](src/sessions/PvPGame.ts) and [`RemoteGame`](src/sessions/RemoteGame.ts)
+share: applying one human move with its publication and events. `RemoteGame`
+adds turn ownership. `_readyPhase` compares the current player with the local
+symbol, and `receiveMove` compares the move number with the history before it
+looks at the turn or the result, so a repeated message is always reported as a
+duplicate. A received move during event delivery waits like a local one, and
+waiting moves are applied in the order they arrived. Transport, player identity,
+game IDs and disputes between the two sides belong to the application.
 
 The `initialMoves` option fills `Game` before its session exists. `buildSession`
 checks the list with the replay of `replayBoard` and applies it through

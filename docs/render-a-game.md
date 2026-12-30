@@ -33,7 +33,8 @@ renderGame(); // Registration does not notify.
 | `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, reason, lines }`, or a draw `{ status: 'draw', reason }` |
 | `phase` | Lifecycle state (see below) |
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
-| `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
+| `mode`, `variant` | The mode and the variant descriptor |
+| `humanSymbol`, `localSymbol` | The human's symbol in singleplayer and the symbol played on this device in a remote game; otherwise `null` |
 | `ultimate` | On `ultimate-9x9`, the small board to play in and the result of each; otherwise `null`. See [Small boards](#small-boards) |
 | `vanishing` | On the vanishing variants, the cell of each player's symbol that vanishes next; otherwise `null`. See [Vanishing symbols](#vanishing-symbols) |
 | `movesCount`, `moves` | Moves in the current position, and the `{ player, position }` list that produced it |
@@ -142,10 +143,11 @@ the `move` event.
 | Phase | Meaning | Modes |
 | --- | --- | --- |
 | `idle` | Created, on an empty board or after `initialMoves`; not started yet | all |
-| `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer` |
+| `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer`, `remote` |
+| `remote-turn` | Waiting for the opponent's move through `receiveMove()` | `remote` |
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
 | `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
-| `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
+| `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all but `remote` |
 | `finished` | Won, by a line or a forfeit, or drawn, by the rules or an agreement; `gameStatus` holds the result | all |
 | `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |
 | `disposed` | Permanently closed; the last position stays readable | all |

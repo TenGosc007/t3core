@@ -4,6 +4,7 @@ import type {
   AivsAiInstance,
   HumanInstance,
   PvPInstance,
+  RemoteInstance,
   SinglePlayerInstance,
   TicTacToeConstructor,
 } from "@/facade/types";
@@ -14,6 +15,7 @@ import type {
   EngineError,
   ForfeitResult,
   PlayMoveResult,
+  ReceiveMoveResult,
   RestartResult,
   RunResult,
   StartResult,
@@ -50,6 +52,10 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "remote"; localSymbol: "X"; undo: false; pause: false; timing: true }>().toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "remote" }>().not.toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "remote"; localSymbol: "X"; undo: true }>().not.toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "pvp"; localSymbol: "X" }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "pvp"; initialMoves: readonly GameMove[] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "pvp"; undo: false; pause: false; timing: true; initialMoves: readonly GameMove[] }>()
     .not.toExtend<TicTacToeOptions>();
@@ -85,6 +91,9 @@ test("snapshot narrowing connects phase, result, error and input availability", 
   expectTypeOf<Failed["error"]>().toEqualTypeOf<EngineError>();
   expectTypeOf<Ready["mode"]>().toEqualTypeOf<"aivsai">();
   expectTypeOf<SnapshotFor<"pvp">["humanSymbol"]>().toEqualTypeOf<null>();
+  expectTypeOf<SnapshotFor<"remote">["localSymbol"]>().toEqualTypeOf<PlayerSymbol>();
+  expectTypeOf<Extract<SessionSnapshot, { phase: "remote-turn" }>["mode"]>().toEqualTypeOf<"remote">();
+  expectTypeOf<Extract<SnapshotFor<"remote">, { phase: "ai-thinking" | "error" }>>().toBeNever();
   expectTypeOf<Extract<SnapshotFor<"aivsai">, { phase: "human-turn" }>>().toBeNever();
 });
 
@@ -115,6 +124,9 @@ test("mode-specific instances expose the correct actions and synchronous cleanup
   expectTypeOf<SinglePlayerInstance>().not.toHaveProperty("agreeDraw");
   expectTypeOf<AivsAiInstance>().not.toHaveProperty("agreeDraw");
   expectTypeOf<AivsAiInstance>().not.toHaveProperty("forfeit");
+  expectTypeOf<RemoteInstance["receiveMove"]>().returns.toEqualTypeOf<Promise<ReceiveMoveResult>>();
+  expectTypeOf<RemoteInstance>().not.toHaveProperty("restart");
+  expectTypeOf<PvPInstance>().not.toHaveProperty("receiveMove");
   expectTypeOf<PvPInstance["dispose"]>().returns.toBeVoid();
 });
 
@@ -126,7 +138,7 @@ test("usage scenarios share the runtime constructor and lifecycle types", () => 
 
 test("a runtime-selected options union constructs an instance union, while literal modes stay precise", () => {
   const create = (options: TicTacToeOptions) => new TicTacToe(options);
-  expectTypeOf(create).returns.toEqualTypeOf<PvPInstance | SinglePlayerInstance | AivsAiInstance>();
+  expectTypeOf(create).returns.toEqualTypeOf<PvPInstance | SinglePlayerInstance | AivsAiInstance | RemoteInstance>();
   expectTypeOf(new TicTacToe({ mode: "pvp" })).toEqualTypeOf<PvPInstance>();
   const game = create({ mode: "aivsai", aiPlayers: [{}, { engine: "random" }] });
   expect(game.mode).toBe("aivsai");

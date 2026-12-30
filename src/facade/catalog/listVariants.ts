@@ -9,7 +9,7 @@ import { ProviderCatalog } from "./ProviderCatalog";
 
 /**
  * Variants that support a mode, in rule catalog order. Every variant supports
- * pvp, so an omitted mode lists them all. Provider metadata is validated for
+ * pvp and remote, so an omitted mode lists them all. Provider metadata is validated for
  * each variant even when no mode filters the result.
  */
 export function listVariants(
