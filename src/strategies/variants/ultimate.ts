@@ -52,7 +52,7 @@ function evaluate(fields: BoardSnapshot, results: readonly SmallBoardResult[]): 
   if (win !== null) {
     const boards = new Set(win.lines.flat());
     const lines = [...boards].flatMap((board) => getWinningLines(fields, SMALL_BOARD_LINES[board] ?? [])?.lines ?? []);
-    return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(lines) });
+    return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(lines) });
   }
   return hasWinnableLine(fields, results) ? RUNNING : DRAW;
 }

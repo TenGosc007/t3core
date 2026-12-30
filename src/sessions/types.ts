@@ -1,6 +1,6 @@
-import type { PlayMoveResult, RestartResult, StartResult, StopResult, UndoResult, UndoToResult } from "./results";
+import type { ForfeitResult, PlayMoveResult, RestartResult, StartResult, StopResult, UndoResult, UndoToResult } from "./results";
 import type { SessionSnapshot } from "./state/types";
-import type { GameMove } from "@/game/contracts";
+import type { ForfeitReason, GameMove } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -29,6 +29,7 @@ export type SessionHandler = (payload: Record<string, unknown>) => void;
 export type SessionEmitter = EventEmitter<Record<string, SessionHandler>>;
 
 export type {
+  ForfeitResult,
   PlayMoveResult,
   RestartResult,
   RunResult,
@@ -53,7 +54,7 @@ export type GameSessionEvent =
   | { type: "ai-thinking"; player: PlayerSymbol }
   /** Control passes to the next player, or start() announces the human opening. */
   | { type: "turn"; player: PlayerSymbol }
-  /** A terminal move has produced a win or draw. */
+  /** A terminal move has produced a win or draw, or forfeit() ended the game without a move event. */
   | { type: "finished"; result: GameStatus };
 
 /** Event type — used as the key in `on`/`off` for typed dispatch. */
@@ -83,6 +84,7 @@ export interface GameSession {
   stop(): StopResult;
   undo(): UndoResult;
   undoTo(movesCount: number): UndoToResult;
+  forfeit(player: PlayerSymbol, reason?: ForfeitReason): ForfeitResult;
   dispose(): void;
   on<K extends GameSessionEventType>(
     event: K,

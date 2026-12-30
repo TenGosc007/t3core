@@ -1,6 +1,6 @@
 /** A serializable summary of a finished game, computed from its snapshot. */
 import type { AIPlayerSummary, GameSettings, SessionMode, SessionSnapshot } from "./state/types";
-import type { PlayerSymbol, VariantId } from "@/game/contracts";
+import type { FinishedGameStatus, PlayerSymbol, VariantId, WinReason } from "@/game/contracts";
 
 import { isVariantId } from "@/game/constants";
 
@@ -34,7 +34,7 @@ export type PlayerSummary = {
  */
 export type GameSummary = {
   /** Version of this shape; it changes when fields change incompatibly. */
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly mode: SessionMode;
   readonly variant: VariantId;
   /** The game's undo, pause and timing options, e.g. to accept only games without undo in a ranking. */
@@ -43,15 +43,17 @@ export type GameSummary = {
   readonly result: "win" | "draw";
   /** The winning symbol, or null for a draw. */
   readonly winner: PlayerSymbol | null;
+  /** What decided a win: a completed line or the reason of a forfeit; null for a draw. */
+  readonly endReason: WinReason | null;
   /** The human's symbol in singleplayer, otherwise null. */
   readonly humanSymbol: PlayerSymbol | null;
   /** The result from the human's point of view in singleplayer, otherwise null. */
   readonly outcome: "win" | "loss" | "draw" | null;
-  /** Every line the final move completed, as zero-based cells; empty for a draw. */
+  /** Every line the final move completed, as zero-based cells; empty for a draw or a forfeit. */
   readonly winningLines: readonly (readonly number[])[];
   /** Moves of both players. */
   readonly totalMoves: number;
-  /** Moves the winner made, or null for a draw. */
+  /** Moves the winner made to complete a line, or null for a draw or a forfeit. */
   readonly movesToWin: number | null;
   /** Wall-clock game time in milliseconds with the timing option, otherwise null. */
   readonly gameTimeMs: number | null;
@@ -89,6 +91,13 @@ function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalC
   });
 }
 
+/** The reason of a win; snapshots stored before 5.0 have none, and could only be won by a line. */
+function endReasonOf(status: FinishedGameStatus): WinReason | null {
+  if (status.status === "draw") return null;
+  const { reason = "line" }: { readonly reason?: WinReason } = status;
+  return reason;
+}
+
 /** The result for the human in singleplayer; null in the other modes. */
 function outcomeFor(humanSymbol: PlayerSymbol | null, winner: PlayerSymbol | null): GameSummary["outcome"] {
   if (humanSymbol === null) return null;
@@ -116,24 +125,26 @@ export function summarizeGame(snapshot: SessionSnapshot): GameSummary | null {
 
   const totalCells = variant.rows * variant.columns;
   const winner = gameStatus.status === "win" ? gameStatus.winner : null;
+  const endReason = endReasonOf(gameStatus);
   const players = Object.freeze({
     O: summarizePlayer(snapshot, "O", totalCells),
     X: summarizePlayer(snapshot, "X", totalCells),
   });
   const occupiedCells = players.O.cells.length + players.X.cells.length;
   return Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     mode: snapshot.mode,
     variant: variant.id,
     settings: snapshot.settings,
     result: gameStatus.status,
     winner,
+    endReason,
     humanSymbol: snapshot.humanSymbol,
     outcome: outcomeFor(snapshot.humanSymbol, winner),
     // The rules return frozen lines; the summary can share them.
     winningLines: gameStatus.status === "win" ? gameStatus.lines : NO_LINES,
     totalMoves: snapshot.moves.length,
-    movesToWin: winner === null ? null : players[winner].moves,
+    movesToWin: winner === null || endReason !== "line" ? null : players[winner].moves,
     gameTimeMs: timing === null ? null : timing.gameTimeMs,
     players,
     board: Object.freeze({

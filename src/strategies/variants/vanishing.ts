@@ -58,7 +58,7 @@ function createVanishingStrategy(id: VariantId, size: number, winLength: number,
 
   function getStatus(fields: BoardSnapshot, moves: readonly GameMove[] = []): Readonly<GameStatus> {
     const win = getWinningLines(fields, windows);
-    if (win !== null) return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(win.lines) });
+    if (win !== null) return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(win.lines) });
     return isRepeated(moves, limit) ? DRAW : RUNNING;
   }
 

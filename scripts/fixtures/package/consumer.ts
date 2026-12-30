@@ -27,6 +27,7 @@ import type {
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  ForfeitResult,
   VariantDescriptor,
   VariantId,
 } from "t3core";
@@ -71,9 +72,9 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
-      "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,replayBoard,replayPosition,summarizeGame") {
+      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,FORFEIT_REASONS,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,WIN_REASONS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isForfeitReason,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "isSessionPhase,isVariantId,isWinReason,replayBoard,replayPosition,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
@@ -224,6 +225,12 @@ async function verifyConsumer() {
   if (jumped.status !== "success" || human.movesCount !== 1 || human.snapshot.undoTargets.join() !== "0" ||
       human.undoTo(3).status !== "rejected") {
     throw new Error("undoTo or undo targets are broken");
+  }
+  const forfeited: ForfeitResult = human.forfeit("X", "timeout");
+  const lost = human.snapshot.gameStatus;
+  if (forfeited.status !== "success" || lost.status !== "win" || lost.winner !== "O" || lost.reason !== "timeout" ||
+      lost.lines.length !== 0 || summarizeGame(human.getSnapshot())?.endReason !== "timeout") {
+    throw new Error("Forfeits are broken");
   }
   human.dispose();
 

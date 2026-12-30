@@ -36,11 +36,11 @@ function readStatus(game: Game, previous?: SessionSnapshot): GameStatus {
   const winner = parsePlayerSymbol(status.winner);
   // Game keeps one status object per position, so phase-only changes share its lines.
   if (previous?.gameStatus.status === "win" && previous.gameStatus.winner === winner &&
-      previous.gameStatus.lines === status.lines) {
+      previous.gameStatus.reason === status.reason && previous.gameStatus.lines === status.lines) {
     return previous.gameStatus;
   }
   // Variant rules return frozen lines, so the snapshot can share them.
-  return Object.freeze({ status: "win", winner, lines: status.lines });
+  return Object.freeze({ status: "win", winner, reason: status.reason, lines: status.lines });
 }
 
 /** What a session adds to every snapshot of its Game; fixed except for the timing. */
@@ -70,6 +70,8 @@ export function createSnapshot(
   const moves = game.moves;
   const unchanged = previous?.board === board;
   const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
+  // A forfeit ends the game on the same board, and then no symbol or small board is next.
+  const samePosition = unchanged && previous.gameStatus.status === gameStatus.status;
   let undoTargets: readonly number[] = EMPTY;
   if (settings.undo) {
     undoTargets = unchanged && previous.phase !== "disposed"
@@ -79,8 +81,8 @@ export function createSnapshot(
   const common = {
     board,
     variant: game.variant,
-    ultimate: unchanged ? previous.ultimate : game.ultimate,
-    vanishing: unchanged ? previous.vanishing : game.vanishing,
+    ultimate: samePosition ? previous.ultimate : game.ultimate,
+    vanishing: samePosition ? previous.vanishing : game.vanishing,
     currentPlayer,
     movesCount: moves.length,
     legalMoves,

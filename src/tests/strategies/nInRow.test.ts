@@ -76,7 +76,7 @@ describe.each([
       const fields: BoardField[] = Array.from({ length: size * size }, (_, index) => index + 1);
       for (const index of line) fields[index] = "X";
       const status = rules.getStatus(fields);
-      expect(status).toEqual({ status: "win", winner: "X", lines: [line] });
+      expect(status).toEqual({ status: "win", winner: "X", reason: "line", lines: [line] });
       if (status.status !== "win") throw new Error("Expected a win");
       expect(Object.isFrozen(status.lines) && status.lines.every(Object.isFrozen)).toBe(true);
       expect(rules.getLegalMoves(fields, "O")).toEqual([]);

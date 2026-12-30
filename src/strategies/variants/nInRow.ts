@@ -23,7 +23,7 @@ function createNInRowStrategy(descriptor: VariantDescriptor): GameStrategy {
 
   function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {
     const win = getWinningLines(fields, windows);
-    if (win !== null) return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(win.lines) });
+    if (win !== null) return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(win.lines) });
     if (fields.every((field) => typeof field === "string")) return DRAW;
     if (descriptor.drawRule === "no-winnable-line" && !hasWinnableWindow(fields, windows)) return DRAW;
     return RUNNING;

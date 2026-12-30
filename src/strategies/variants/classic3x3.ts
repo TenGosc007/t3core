@@ -19,7 +19,7 @@ const descriptor = Object.freeze({
 
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {
   const win = getWinningLines(fields, WINNING_COMBINATIONS_3X3);
-  if (win !== null) return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(win.lines) });
+  if (win !== null) return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(win.lines) });
   return Object.freeze({ status: fields.every((field) => typeof field === "string") ? "draw" : "running" });
 }
 

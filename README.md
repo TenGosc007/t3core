@@ -45,7 +45,7 @@ a game, publishes its state and runs human and AI turns.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
 - [Summarize a game](https://github.com/TenGosc007/t3core/blob/main/docs/summarize-a-game.md): result summaries, undo/pause/timing options and move times.
 - [Troubleshooting](https://github.com/TenGosc007/t3core/blob/main/docs/troubleshooting.md): common problems and their fixes.
-- [Migrating to 4.0](https://github.com/TenGosc007/t3core/blob/main/docs/v4-migration.md), [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
+- [Migrating to 5.0](https://github.com/TenGosc007/t3core/blob/main/docs/v5-migration.md), [Migrating to 4.0](https://github.com/TenGosc007/t3core/blob/main/docs/v4-migration.md), [Migrating to 3.0](https://github.com/TenGosc007/t3core/blob/main/docs/v3-migration.md), [Migrating to 2.0](https://github.com/TenGosc007/t3core/blob/main/docs/v2-migration.md) and the [changelog](https://github.com/TenGosc007/t3core/blob/main/CHANGELOG.md).
 - `llms.txt` in the npm package: an index of these guides for AI coding tools,
   with links to the documentation of the installed version.
 

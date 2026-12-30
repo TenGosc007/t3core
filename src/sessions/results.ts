@@ -134,5 +134,14 @@ export type UndoToResult =
   | ActionRejected<"no_history" | "invalid_undo_target" | "disabled" | "disposed">
   | ActionAborted;
 
+/**
+ * Synchronous forfeit outcome. It cancels pending AI work and may be superseded
+ * by a callback, but never runs AI.
+ */
+export type ForfeitResult =
+  | ActionSuccess
+  | ActionRejected<"not_started" | "game_finished" | "disposed">
+  | ActionAborted;
+
 /** Internal completion of an operation that has already passed its guards. */
 export type OperationResult = ActionSuccess | ActionAborted | ActionError;

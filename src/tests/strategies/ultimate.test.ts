@@ -89,7 +89,7 @@ describe("result", () => {
     const fields = parse(O_WON, "X........", OPEN, OPEN, "...OOO...", OPEN, OPEN, OPEN, "O...O...O");
     const status = rules.getStatus(fields);
     expect(status).toEqual({
-      status: "win", winner: "O",
+      status: "win", winner: "O", reason: "line",
       lines: [[0, 1, 2], [39, 40, 41], [cellAt(8, 0), cellAt(8, 4), cellAt(8, 8)]],
     });
     expect(rules.getLegalMoves(fields, "X", last("O", 80))).toEqual([]);

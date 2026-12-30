@@ -2,6 +2,7 @@ import type {
   ActionAborted,
   ActionError,
   ActionSuccess,
+  ForfeitResult,
   OperationResult,
   PlayMoveResult,
   RestartResult,
@@ -18,7 +19,7 @@ import type {
   SessionHandler,
 } from "./types";
 import type { MoveStrategy } from "@/ai";
-import type { PlayerSymbol } from "@/game/contracts";
+import type { ForfeitReason, PlayerSymbol } from "@/game/contracts";
 import type { Game } from "@/game/Game";
 
 import { EventEmitter } from "eventemitter3";
@@ -34,6 +35,7 @@ import { reportUncaught } from "./reportUncaught";
 import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
 import { SessionClock } from "./state/SessionClock";
 import { SessionStore } from "./state/SessionStore";
+import { validateForfeit } from "./validateForfeit";
 
 export type { SessionOperation } from "./operations/SessionOperation";
 
@@ -194,6 +196,26 @@ export abstract class BaseSession {
       this._game.backToMove(target);
       if (!this._isCurrent(operation)) return { status: "aborted" };
       return this._complete(operation, paused ? "paused" : this._readyPhase);
+    } finally {
+      this._endOperation(operation);
+    }
+  }
+
+  /** Ends the game as a loss of `player`, in any phase between start() and the result. */
+  forfeit(player: PlayerSymbol, reason: ForfeitReason = "resignation"): ForfeitResult {
+    validateForfeit(player, reason, this._identity);
+    if (this._disposed) return { status: "rejected", reason: "disposed" };
+    if (this.snapshot.phase === "idle") return { status: "rejected", reason: "not_started" };
+    if (this._game.gameStatus.status !== "running") return { status: "rejected", reason: "game_finished" };
+    const generation = this._invalidateOperations();
+    if (!this._canBegin(generation)) return { status: "aborted" };
+    const operation = this._beginOperation();
+    try {
+      this._clock.recordForfeit(this._game.currentPlayer, this.snapshot.phase);
+      this._game.forfeit(player, reason);
+      if (!this._publish(operation, "finished", true)) return { status: "aborted" };
+      this._emit("finished", { result: this._game.gameStatus });
+      return this._outcome(operation);
     } finally {
       this._endOperation(operation);
     }

@@ -80,7 +80,7 @@ test("a line that needs the vanishing symbol does not win", () => {
 
 test("a line of the symbols that stay wins, and nothing vanishes any more", () => {
   const game = play(new Game({ variant: "vanishing-3x3" }), [4, 3, 0, 8, 1, 7, 2]);
-  expect(game.gameStatus).toEqual({ status: "win", winner: "O", lines: [[0, 1, 2]] });
+  expect(game.gameStatus).toEqual({ status: "win", winner: "O", reason: "line", lines: [[0, 1, 2]] });
   expect(game.removedCell).toBe(4);
   expect(game.vanishing).toEqual({ O: null, X: null });
   expect(game.savePlayerMove(5)).toBe("game_not_running");

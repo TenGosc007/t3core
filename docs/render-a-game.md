@@ -19,7 +19,7 @@ renderGame(); // Registration does not notify.
   replaces `undoTargets` with an empty array even though the board is unchanged.
   `ultimate` and `vanishing` keep their references together with the board.
   `settings` and `players` are the same objects for the whole game, and
-  `timing` changes only with a move or a restart.
+  `timing` changes only with a move, a forfeit or a restart.
 - `subscribe()` notifies after every change, including phase changes without a
   move. Each registration returns its own idempotent unsubscribe function.
 - `game.snapshot` is the same object as `getSnapshot()`.
@@ -30,7 +30,7 @@ renderGame(); // Registration does not notify.
 | --- | --- |
 | `board` | Frozen row-major cells (see below) |
 | `currentPlayer` | `O` or `X`, the player to move. After a win or draw it names the player who would move next, so read the outcome from `gameStatus` and do not prompt for a move. |
-| `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, lines }`, or `{ status: 'draw' }` |
+| `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, reason, lines }`, or `{ status: 'draw' }` |
 | `phase` | Lifecycle state (see below) |
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
 | `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
@@ -40,7 +40,7 @@ renderGame(); // Registration does not notify.
 | `canUndo`, `undoTargets` | Undo availability and the positions `undoTo()` can restore; see [Control a game](control-a-game.md) |
 | `settings` | The game's `undo`, `pause` and `timing` options, with defaults applied |
 | `players` | `{ O, X }`: each AI player's engine, difficulty, custom parameters and seed, or `null` for a human |
-| `timing` | With `timing: true`, `{ gameTimeMs, playerTimeMs: { O, X } }` up to the latest move; otherwise `null`. See [Summarize a game](summarize-a-game.md#measured-time) |
+| `timing` | With `timing: true`, `{ gameTimeMs, playerTimeMs: { O, X } }` up to the latest move or a forfeit; otherwise `null`. See [Summarize a game](summarize-a-game.md#measured-time) |
 | `error` | A serializable AI failure, or `null` |
 
 ## The board
@@ -63,10 +63,22 @@ To draw an earlier position, such as a history preview, build its board with
 vanishing symbols; see [Move history](control-a-game.md#move-history).
 
 A win lists every line its final move completed, as zero-based indices, for
-example `{ status: 'win', winner: 'O', lines: [[0, 4, 8]] }`. One move can
+example `{ status: 'win', winner: 'O', reason: 'line', lines: [[0, 4, 8]] }`. One move can
 complete two lines, so highlight `gameStatus.lines.flat()`. On the larger
 boards a line has `variant.winLength` cells, and a run longer than that is
 reported as each overlapping line it contains; `lines.flat()` still covers it.
+
+A player can also win because the opponent [forfeited](control-a-game.md#end-a-game-early).
+Then `lines` is empty and `reason` is `'resignation'`, `'timeout'` or
+`'abandonment'`, so tell the players why the game ended:
+
+```js
+const { gameStatus } = game.getSnapshot();
+if (gameStatus.status === 'win') {
+  highlight(gameStatus.lines.flat()); // Nothing after a forfeit.
+  if (gameStatus.reason !== 'line') showMessage(`${gameStatus.winner} wins by ${gameStatus.reason}`);
+}
+```
 
 ### Small boards
 
@@ -131,7 +143,7 @@ the `move` event.
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
 | `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
 | `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
-| `finished` | Won or drawn; `gameStatus` holds the result | all |
+| `finished` | Won, by a line or a forfeit, or drawn; `gameStatus` holds the result | all |
 | `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |
 | `disposed` | Permanently closed; the last position stays readable | all |
 

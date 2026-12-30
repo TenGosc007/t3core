@@ -1,8 +1,8 @@
 # Play in each mode
 
 t3core has three modes. Each instance exposes only the actions of its mode,
-at runtime and in TypeScript: human-driven games have `start()` and
-`playMove()`, AI-vs-AI games have `step()` and `run()`.
+at runtime and in TypeScript: human-driven games have `start()`,
+`playMove()` and [`forfeit()`](control-a-game.md#end-a-game-early), AI-vs-AI games have `step()` and `run()`.
 
 | Mode | Players | Entry points | After restart |
 | --- | --- | --- | --- |

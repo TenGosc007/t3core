@@ -1,3 +1,4 @@
+import type { ForfeitReason, PlayerSymbol } from "@/game/contracts";
 import type { BaseSession } from "@/sessions/BaseSession";
 import type { PvPGame } from "@/sessions/PvPGame";
 import type { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
@@ -38,6 +39,7 @@ class SessionFacade<Session extends BaseSession> {
 class HumanFacade extends SessionFacade<PvPGame | SinglePlayerGame> {
   start() { return this._session.start(); }
   playMove(index: number) { return this._session.playMove(index); }
+  forfeit(player: PlayerSymbol, reason?: ForfeitReason) { return this._session.forfeit(player, reason); }
 }
 
 class AIFacade extends SessionFacade<AIGame> {
