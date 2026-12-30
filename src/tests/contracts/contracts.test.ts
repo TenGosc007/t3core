@@ -10,7 +10,9 @@ import type {
 import type { FinishedGameStatus, PlayerSymbol, VariantId } from "@/game/contracts";
 import type {
   ActionResult,
+  AgreeDrawResult,
   EngineError,
+  ForfeitResult,
   PlayMoveResult,
   RestartResult,
   RunResult,
@@ -92,6 +94,7 @@ test("actions narrow refusals by method and run returns only terminal outcomes",
   expectTypeOf<Refusal<UndoToResult>["reason"]>()
     .toEqualTypeOf<"no_history" | "invalid_undo_target" | "disabled" | "disposed">();
   expectTypeOf<Refusal<StopResult>["reason"]>().toEqualTypeOf<"disabled" | "disposed">();
+  expectTypeOf<Refusal<ForfeitResult>["reason"]>().toEqualTypeOf<"not_started" | "game_finished" | "disposed">();
   expectTypeOf<Extract<RunResult, { status: "success" }>["value"]>().toEqualTypeOf<FinishedGameStatus>();
   expectTypeOf<Extract<StopResult | UndoResult, { status: "error" }>>().toBeNever();
   expectTypeOf<PlayMoveResult>().toExtend<ActionResult>();
@@ -104,6 +107,11 @@ test("mode-specific instances expose the correct actions and synchronous cleanup
   expectTypeOf<AivsAiInstance["run"]>().returns.toEqualTypeOf<Promise<RunResult>>();
   expectTypeOf<PvPInstance["stop"]>().returns.toEqualTypeOf<StopResult>();
   expectTypeOf<PvPInstance["undo"]>().returns.toEqualTypeOf<UndoResult>();
+  expectTypeOf<HumanInstance["forfeit"]>().returns.toEqualTypeOf<ForfeitResult>();
+  expectTypeOf<PvPInstance["agreeDraw"]>().returns.toEqualTypeOf<AgreeDrawResult>();
+  expectTypeOf<SinglePlayerInstance>().not.toHaveProperty("agreeDraw");
+  expectTypeOf<AivsAiInstance>().not.toHaveProperty("agreeDraw");
+  expectTypeOf<AivsAiInstance>().not.toHaveProperty("forfeit");
   expectTypeOf<PvPInstance["dispose"]>().returns.toBeVoid();
 });
 
@@ -205,7 +213,7 @@ test("invalid consumer calls and mutation attempts are rejected by tsc", () => {
     // @ts-expect-error Variant metadata cannot be mutated.
     state.variant.rows = 3;
     // @ts-expect-error The game cannot accept a move after finishing.
-    const inconsistent: SessionSnapshot = { ...state, phase: "finished", gameStatus: { status: "draw" }, legalMoves: [], canPlay: true, error: null };
+    const inconsistent: SessionSnapshot = { ...state, phase: "finished", gameStatus: { status: "draw", reason: "position" }, legalMoves: [], canPlay: true, error: null };
     return inconsistent;
   };
 

@@ -71,7 +71,7 @@ test("expert against expert always draws, whatever the seeds", async () => {
       });
       game.savePlayerMove(move);
     }
-    expect(game.gameStatus).toEqual({ status: "draw" });
+    expect(game.gameStatus).toEqual({ status: "draw", reason: "position" });
   }
 });
 

@@ -1,6 +1,6 @@
 # Control a game
 
-Pause, restart, undo and jump through the move history. Each action reports
+Pause, restart, undo, end a game early and jump through the move history. Each action reports
 its outcome as a result; see [Handle results and errors](handle-results-and-errors.md).
 
 ## Lifecycle actions
@@ -14,11 +14,60 @@ its outcome as a result; see [Handle results and errors](handle-results-and-erro
 | `restart()` | Cancels pending work and clears the board and history. Human-driven games start again, including an AI opening; AI vs AI returns to `ai-ready`. |
 | `undo()` | Synchronously restores the previous decision (see below). Refused with `disabled` when the game was created with `undo: false`. |
 | `undoTo(movesCount)` | Synchronously restores any position from `undoTargets` in one step. The current `movesCount` succeeds without changes. |
+| `forfeit(player, reason?)` | Synchronously ends a PvP or singleplayer game as a loss of `player` (see [below](#end-a-game-early)). |
+| `agreeDraw()` | Synchronously ends a PvP game as a draw that the players agreed on. |
 | `dispose()` | Permanently closes the game: cancels work, releases AI resources and removes listeners. |
 
 Stop, restart and undo keep each AI player's engine and its random sequence;
 only `dispose()` releases them. Repeated disposal is safe. After disposal the
 last snapshot stays readable and every action is refused with `disposed`.
+
+## End a game early
+
+`forfeit(player, reason)` ends a PvP or singleplayer game without a completed
+line: `player` loses and the opponent wins. AI-vs-AI games do not have it.
+
+```js
+import { TicTacToe } from 't3core';
+
+const game = new TicTacToe({ mode: 'pvp' });
+game.on('finished', ({ result }) => console.log(result));
+await game.start();
+await game.playMove(4);
+game.forfeit('X'); // X resigns.
+// { status: 'win', winner: 'O', reason: 'resignation', lines: [] }
+```
+
+| Reason | Use it when |
+| --- | --- |
+| `'resignation'` (default) | The player gave up |
+| `'timeout'` | The player ran out of time |
+| `'abandonment'` | The player left the game |
+
+t3core does not detect a timeout or a player who left; your application decides
+and reports it. `FORFEIT_REASONS` lists the reasons. Check a player and a reason
+from a network message with `isPlayerSymbol()` and `isForfeitReason()` first,
+because `forfeit()` throws for values it does not support.
+
+`agreeDraw()` ends a PvP game as `{ status: 'draw', reason: 'agreement' }`. Ask
+both players first: t3core records the agreement and does not manage the offer.
+A draw by the rules has the reason `'position'`; `DRAW_REASONS` lists both.
+Singleplayer has no `agreeDraw()`, because the AI cannot agree.
+
+Both actions behave alike:
+
+- They work in either player's turn, while the AI calculates, while the game is
+  paused and after an AI failure, also with `pause: false`. They cancel pending
+  AI work; the interrupted `playMove()` resolves as `aborted`.
+- In singleplayer only the human can `forfeit()`; the AI's symbol throws a `RangeError`.
+- Before `start()` they are refused with `not_started`, after a result with `game_finished`.
+- They publish one `finished` snapshot and emit `finished`, without `move`.
+  The board and the moves stay as they are.
+- `undo()` removes the result together with the last decision, as after any
+  finished game. `undoTo()` of the current `movesCount` keeps the result.
+- A list of moves does not contain the forfeit or agreement, so `replayPosition()` reports
+  such a game as running. Store `gameStatus` or the [summary](summarize-a-game.md)
+  next to the moves of a saved game.
 
 ## Turn off undo or pause
 
@@ -60,7 +109,7 @@ draws besides the cells, with the names and meaning the fields have in a snapsho
 | --- | --- |
 | `board` | The board, as from `replayBoard()` |
 | `currentPlayer` | The player to move |
-| `gameStatus` | Whether the position is running, won, with its `lines`, or drawn |
+| `gameStatus` | Whether the moves lead to a running, won or drawn position; a [forfeit or agreed draw](#end-a-game-early) is not part of the moves |
 | `ultimate` | The small boards of `ultimate-9x9`, otherwise `null`; see [Small boards](render-a-game.md#small-boards) |
 | `vanishing` | The symbols that vanish next, `null` where symbols stay; see [Vanishing symbols](render-a-game.md#vanishing-symbols) |
 
@@ -106,7 +155,7 @@ memoization key, for example in React's `useMemo`.
 Only one move calculation runs at a time:
 
 - A `playMove()`, `step()` or `run()` that overlaps another is refused with `busy`.
-- `stop()`, `restart()`, a valid undo and `dispose()` take effect immediately.
+- `stop()`, `restart()`, `forfeit()`, `agreeDraw()`, a valid undo and `dispose()` take effect immediately.
   The interrupted action resolves as `aborted`, even if an AI provider ignores
   its cancellation signal; a late answer never changes the current game.
   Cancellation cannot interrupt synchronous JavaScript, so a provider that

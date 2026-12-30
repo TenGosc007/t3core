@@ -1,6 +1,7 @@
 import type { CapabilitiesOptions, GameCapabilities, SelectableVariant, VariantsOptions } from "./catalog/types";
 import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
+import type { ForfeitReason } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -8,6 +9,8 @@ import type { SessionMode, SnapshotFor } from "@/sessions/state/types";
 import type {
   GameSessionEventPayload,
   GameSessionEventType,
+  AgreeDrawResult,
+  ForfeitResult,
   PlayMoveResult,
   RestartResult,
   StepResult,
@@ -145,8 +148,33 @@ type InstanceEvents = {
   dispose(): void;
 };
 
+/** Ending a human-driven game before a line or draw decides it. */
+type ForfeitAction = {
+  /**
+   * Ends the game: `player` loses and the opponent wins without a completed line.
+   * Use it for a resignation, or to record a timeout or a player who left, which
+   * your application detects. Works in either player's turn, while the AI
+   * calculates, while paused and after an AI failure, also with pause: false.
+   * Cancels pending work, publishes one finished snapshot and emits finished
+   * without a move event. The board and moves stay, so undo() removes the
+   * result together with the last decision, and replaying the moves does not
+   * reproduce it.
+   * @param player - The symbol that loses. In singleplayer only the human's symbol.
+   * @param reason - resignation (default), timeout or abandonment.
+   * @returns Success, a not_started/game_finished/disposed refusal, or aborted
+   *   after a superseding callback.
+   * @throws {TypeError} If an argument is not a string.
+   * @throws {RangeError} If the symbol or reason is unsupported, or the symbol is
+   *   the AI's. Validate untrusted input with isPlayerSymbol() and isForfeitReason().
+   * @example
+   * game.forfeit("X"); // X resigns and O wins.
+   * game.forfeit("X", "timeout");
+   */
+  forfeit(player: PlayerSymbol, reason?: ForfeitReason): ForfeitResult;
+};
+
 /** PvP instance with human input and shared lifecycle actions. No `step`/`run`. */
-export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents {
+export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents, ForfeitAction {
   /**
    * Starts or resumes local play. O opens a new game.
    * Repeated starts on active or finished games do not replay opening events.
@@ -159,13 +187,21 @@ export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents {
    * @returns An action result; invalid input is rejected without changing the board.
    */
   playMove(index: number): Promise<PlayMoveResult>;
+  /**
+   * Ends the game as a draw that both players agreed on. Your application asks
+   * the players; this call only records their agreement. It works in the same
+   * phases as forfeit() and has the same effects and refusals.
+   * @returns Success, a not_started/game_finished/disposed refusal, or aborted
+   *   after a superseding callback.
+   */
+  agreeDraw(): AgreeDrawResult;
   /** Local play with two human-controlled symbols. */
   readonly mode: "pvp";
 }
 
 /** Single Player instance — same surface as PvP. No `step`/`run`. */
 export interface SinglePlayerInstance
-  extends InstanceAccessors<"singleplayer">, InstanceEvents {
+  extends InstanceAccessors<"singleplayer">, InstanceEvents, ForfeitAction {
   /**
    * Starts or resumes play, awaiting an AI opening when the human is X.
    * Construction makes no moves: subscribe before calling this method.

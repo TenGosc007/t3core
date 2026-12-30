@@ -67,6 +67,14 @@ create a new game to change them. A component that calls `stop()` when it is
 hidden leaves such a game running. See
 [Summarize a game](summarize-a-game.md#choose-undo-pause-and-timing).
 
+## A win has no winning line
+
+The opponent forfeited: `gameStatus.reason` is `'resignation'`, `'timeout'` or
+`'abandonment'`, and `lines` is empty. Read the winner from `gameStatus.winner`,
+not from the lines. A saved list of moves does not contain the forfeit, so
+`replayPosition()` reports the game as running; store the result as well. See
+[End a game early](control-a-game.md#end-a-game-early).
+
 ## `summarizeGame()` returns `null`
 
 The position is still running: the game has not ended, or `undo()` reopened it.

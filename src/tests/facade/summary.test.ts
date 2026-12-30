@@ -57,12 +57,13 @@ test("a PvP win reports the winner, the lines, the moves and the cells of each p
   const game = await playPvp([2, 3, 0, 4, 1]);
   const summary = summarizeGame(game.snapshot);
   expect(summary).toEqual({
-    schemaVersion: 1,
+    schemaVersion: 2,
     mode: "pvp",
     variant: "classic-3x3",
     settings: { undo: true, pause: true, timing: false },
     result: "win",
     winner: "O",
+    endReason: "line",
     humanSymbol: null,
     outcome: null,
     winningLines: [[0, 1, 2]],
@@ -86,6 +87,7 @@ test("an early draw on 5x5 has no winner and leaves part of the board empty", as
     variant: "four-in-row-5x5",
     result: "draw",
     winner: null,
+    endReason: "position",
     winningLines: [],
     totalMoves: 18,
     movesToWin: null,
@@ -142,6 +144,20 @@ test("with timing, the summary carries the measured times", async () => {
 test("a snapshot stored before 4.0, without the ultimate field, has the same summary", async () => {
   const game = await playPvp([0, 3, 1, 4, 2]);
   const { ultimate: _, ...stored } = game.snapshot;
+  expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
+  game.dispose();
+});
+
+test("a win stored before 5.0, without a reason, was won by a line", async () => {
+  const game = await playPvp([0, 3, 1, 4, 2]);
+  const stored = { ...game.snapshot, gameStatus: { status: "win", winner: "O", lines: [[0, 1, 2]] } };
+  expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
+  game.dispose();
+});
+
+test("a draw stored before 5.0, without a reason, was drawn by the position", async () => {
+  const game = await playPvp(EARLY_DRAW_5X5, "four-in-row-5x5");
+  const stored = { ...game.snapshot, gameStatus: { status: "draw" } };
   expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
   game.dispose();
 });

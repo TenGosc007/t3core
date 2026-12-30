@@ -9,7 +9,7 @@ import { getWinnerFromFields, getWinningLines } from "@/utils/getWinnerFromField
 import { WINNING_COMBINATIONS_3X3 } from "./classic3x3";
 import { SMALL_BOARD_CELLS, SMALL_BOARD_LINES, smallBoardOf, smallCellOf, ULTIMATE_SIZE } from "./ultimateBoard";
 
-const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw" });
+const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw", reason: "position" });
 const RUNNING: Readonly<GameStatus> = Object.freeze({ status: "running" });
 const NO_MOVES: readonly number[] = Object.freeze([]);
 
@@ -52,7 +52,7 @@ function evaluate(fields: BoardSnapshot, results: readonly SmallBoardResult[]): 
   if (win !== null) {
     const boards = new Set(win.lines.flat());
     const lines = [...boards].flatMap((board) => getWinningLines(fields, SMALL_BOARD_LINES[board] ?? [])?.lines ?? []);
-    return Object.freeze({ status: "win", winner: win.winner, lines: Object.freeze(lines) });
+    return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(lines) });
   }
   return hasWinnableLine(fields, results) ? RUNNING : DRAW;
 }

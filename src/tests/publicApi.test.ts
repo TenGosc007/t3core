@@ -1,23 +1,23 @@
 import type {
-  AIConfig, AIDifficulty, AIEngineId, AIInput, BoardSnapshot, EngineError, EngineErrorCode, GameStatus, PlayerSymbol,
-  RejectionReason, SessionMode, SessionPhase, VariantId,
+  AIConfig, AIDifficulty, AIEngineId, AIInput, BoardSnapshot, DrawReason, EngineError, EngineErrorCode, ForfeitReason, GameStatus,
+  PlayerSymbol, RejectionReason, SessionMode, SessionPhase, VariantId, WinReason,
 } from "@/index";
 
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "@/index";
 import {
-  AIProviderError, AI_DIFFICULTIES, AI_ENGINE_IDS, ENGINE_ERROR_CODES, PLAYER_SYMBOLS, REJECTION_REASONS, SESSION_MODES,
-  SESSION_PHASES, TicTacToe, VARIANT_IDS, isAIDifficulty, isAIEngineId, isEngineErrorCode, isPlayerSymbol, isRejectionReason,
-  isSessionMode, isSessionPhase, isVariantId,
+  AIProviderError, AI_DIFFICULTIES, AI_ENGINE_IDS, DRAW_REASONS, ENGINE_ERROR_CODES, FORFEIT_REASONS, PLAYER_SYMBOLS, REJECTION_REASONS,
+  SESSION_MODES, SESSION_PHASES, TicTacToe, VARIANT_IDS, WIN_REASONS, isAIDifficulty, isAIEngineId, isDrawReason,
+  isEngineErrorCode, isForfeitReason, isPlayerSymbol, isRejectionReason, isSessionMode, isSessionPhase, isVariantId, isWinReason,
 } from "@/index";
 import { resolveGameStrategy } from "@/strategies/strategies";
 
 test("the public runtime API consists of the facade, provider error, game summary, board replay and enumerations", () => {
   expect(Object.keys(core).sort()).toEqual([
-    "AIProviderError", "AI_DIFFICULTIES", "AI_ENGINE_IDS", "ENGINE_ERROR_CODES", "PLAYER_SYMBOLS", "REJECTION_REASONS",
-    "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "isAIDifficulty", "isAIEngineId", "isEngineErrorCode",
-    "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId", "replayBoard",
+    "AIProviderError", "AI_DIFFICULTIES", "AI_ENGINE_IDS", "DRAW_REASONS", "ENGINE_ERROR_CODES", "FORFEIT_REASONS", "PLAYER_SYMBOLS", "REJECTION_REASONS",
+    "SESSION_MODES", "SESSION_PHASES", "TicTacToe", "VARIANT_IDS", "WIN_REASONS", "isAIDifficulty", "isAIEngineId", "isDrawReason", "isEngineErrorCode",
+    "isForfeitReason", "isPlayerSymbol", "isRejectionReason", "isSessionMode", "isSessionPhase", "isVariantId", "isWinReason", "replayBoard",
     "replayPosition", "summarizeGame",
   ]);
   expect(new AIProviderError("ai_timeout", "Budget exhausted").code).toBe("ai_timeout");
@@ -154,6 +154,21 @@ test("setup enumerations list exactly the symbol, variant and mode types, frozen
     expect(TicTacToe.getCapabilities({ variant }).variant.id).toBe(variant);
   }
   expect(TicTacToe.getCapabilities().modes).toBe(SESSION_MODES);
+});
+
+test("result enumerations list exactly the win, forfeit and draw reasons, and their guards narrow", () => {
+  expectTypeOf<(typeof FORFEIT_REASONS)[number]>().toEqualTypeOf<ForfeitReason>();
+  expectTypeOf<(typeof WIN_REASONS)[number]>().toEqualTypeOf<WinReason>();
+  expectTypeOf<Exclude<WinReason, ForfeitReason>>().toEqualTypeOf<"line">();
+  expectTypeOf<(typeof DRAW_REASONS)[number]>().toEqualTypeOf<DrawReason>();
+  expect(DRAW_REASONS).toEqual(["position", "agreement"]);
+  expect(FORFEIT_REASONS).toEqual(["resignation", "timeout", "abandonment"]);
+  expect(WIN_REASONS).toEqual(["line", ...FORFEIT_REASONS]);
+  for (const list of [FORFEIT_REASONS, WIN_REASONS, DRAW_REASONS]) expect(Object.isFrozen(list)).toBe(true);
+  expect(WIN_REASONS.every(isWinReason) && FORFEIT_REASONS.every(isForfeitReason) && DRAW_REASONS.every(isDrawReason)).toBe(true);
+  for (const value of ["line", "Timeout", "toString", "", null, 1]) expect(isForfeitReason(value)).toBe(false);
+  for (const value of ["line", "draw", "toString", "", null, 1]) expect(isDrawReason(value)).toBe(false);
+  for (const value of ["draw", "toString", "", null, 1]) expect(isWinReason(value)).toBe(false);
 });
 
 test("setup guards narrow untrusted values so they reach the constructor without a cast", () => {

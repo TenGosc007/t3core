@@ -43,9 +43,9 @@ test("alpha-beta publishes custom parameters for classic-3x3 with normal default
 test("full-search custom players always draw, including after restart", async () => {
   const player: AIConfig = { difficulty: "custom", custom: FULL_SEARCH };
   const game = new TicTacToe({ mode: "aivsai", aiPlayers: [{ ...player, seed: 1 }, { ...player, seed: 2 }] });
-  expect(await game.run()).toEqual({ status: "success", value: { status: "draw" } });
+  expect(await game.run()).toEqual({ status: "success", value: { status: "draw", reason: "position" } });
   await game.restart();
-  expect(await game.run()).toEqual({ status: "success", value: { status: "draw" } });
+  expect(await game.run()).toEqual({ status: "success", value: { status: "draw", reason: "position" } });
   game.dispose();
 });
 

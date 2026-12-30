@@ -52,8 +52,8 @@ test("a game ends in a draw once no line can be completed, and undo resumes it",
   await game.playMove(EARLY_DRAW_5X5[EARLY_DRAW_5X5.length - 1] ?? -1);
 
   const snapshot = game.snapshot;
-  expect(finished).toEqual([{ status: "draw" }]);
-  expect(snapshot).toMatchObject({ phase: "finished", gameStatus: { status: "draw" }, canPlay: false, legalMoves: [] });
+  expect(finished).toEqual([{ status: "draw", reason: "position" }]);
+  expect(snapshot).toMatchObject({ phase: "finished", gameStatus: { status: "draw", reason: "position" }, canPlay: false, legalMoves: [] });
   expect(snapshot.board.filter((field) => typeof field === "number")).toHaveLength(7);
   const empty = snapshot.board.findIndex((field) => typeof field === "number");
   expect(await game.playMove(empty)).toEqual({ status: "rejected", reason: "game_finished" });

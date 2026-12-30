@@ -89,20 +89,39 @@ export type VanishingState = { readonly O: number | null; readonly X: number | n
 /** Position without a winner or draw; session phase determines whether play is enabled. */
 export type RunningGameStatus = { readonly status: "running" };
 
-/** Terminal position: a win with its winning symbol and lines, or a draw. */
+/**
+ * Why a player lost without a completed line: they gave up (resignation), ran out
+ * of time (timeout) or left the game (abandonment). The application decides
+ * when a timeout or abandonment happened and reports it with forfeit().
+ */
+export type ForfeitReason = "resignation" | "timeout" | "abandonment";
+
+/** What decided a win: a completed line, or the reason the opponent forfeited. */
+export type WinReason = "line" | ForfeitReason;
+
+/** What decided a draw: the variant's drawRule for the position, or an agreement of the players. */
+export type DrawReason = "position" | "agreement";
+
+/** Finished game: a win with its winning symbol, reason and lines, or a draw. */
 export type FinishedGameStatus =
   | {
     readonly status: "win";
     readonly winner: PlayerSymbol;
+    /** A completed line, or why the opponent forfeited. */
+    readonly reason: WinReason;
     /**
      * Every completed line of the winner, each as zero-based row-major cell
-     * indices. One move can complete two lines at once; highlight `lines.flat()`.
+     * indices; empty when the opponent forfeited. One move can complete two lines at once; highlight `lines.flat()`.
      * With small boards, these are the lines that won the small boards of the
      * winning line, so three or more lines of three cells.
      */
     readonly lines: readonly (readonly number[])[];
   }
-  | { readonly status: "draw" };
+  | {
+    readonly status: "draw";
+    /** The position, by the variant's drawRule, or an agreement of the players. */
+    readonly reason: DrawReason;
+  };
 
 /** Position result, separate from the session lifecycle phase. */
 export type GameStatus = RunningGameStatus | FinishedGameStatus;

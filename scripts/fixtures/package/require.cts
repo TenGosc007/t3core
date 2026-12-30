@@ -3,9 +3,9 @@ import rust = require("t3core/rust");
 
 async function verifyRequire() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
-      "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,replayBoard,replayPosition,summarizeGame") {
+      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,DRAW_REASONS,ENGINE_ERROR_CODES,FORFEIT_REASONS,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,WIN_REASONS,isAIDifficulty,isAIEngineId,isDrawReason,isEngineErrorCode,isForfeitReason,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "isSessionPhase,isVariantId,isWinReason,replayBoard,replayPosition,summarizeGame") {
     throw new Error("Unexpected CommonJS public exports");
   }
   const capabilities: core.GameCapabilities = core.TicTacToe.getCapabilities();
@@ -65,6 +65,13 @@ async function verifyRequire() {
   await pvp.restart();
   if (state.phase !== "idle" || notifications !== 1 || !Object.isFrozen(getSnapshot())) {
     throw new Error("CommonJS observation or cleanup is broken");
+  }
+  if (pvp.forfeit("O").status !== "success" || !core.isForfeitReason("resignation") || !core.isWinReason("line")) {
+    throw new Error("CommonJS forfeit does not work");
+  }
+  await pvp.restart();
+  if (pvp.agreeDraw().status !== "success" || pvp.gameStatus.status !== "draw" || !core.isDrawReason(pvp.gameStatus.reason)) {
+    throw new Error("CommonJS agreed draw does not work");
   }
   pvp.dispose();
   if (getSnapshot().phase !== "disposed") throw new Error("CommonJS disposal is broken");

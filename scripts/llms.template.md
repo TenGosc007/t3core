@@ -22,6 +22,7 @@ of that version. Rules that apply to all code using the package:
   change, not at registration, so render once yourself.
 - Exceptions thrown by subscribers and event handlers do not reach the action;
   they are rethrown in a microtask and surface as uncaught errors.
+- A win can have no line: after `forfeit()`, `gameStatus.lines` is empty and `gameStatus.reason` says why. A draw has a `reason` too.
 - `dispose()` cancels pending AI work and removes listeners; later actions are refused.
 
 {{sections}}

@@ -1,4 +1,4 @@
-import type { GameMove, UltimateState, VanishingState } from "@/game/contracts";
+import type { ForfeitReason, GameMove, UltimateState, VanishingState } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { PlayerSymbol, PlayerSymbols } from "@/game/types/Symbol.types";
 import type { GameRules, GameStrategy } from "@/strategies";
@@ -6,6 +6,7 @@ import type { GameRules, GameStrategy } from "@/strategies";
 import { EventEmitter } from "eventemitter3";
 
 import { DEFAULT_GAME_SYMBOLS } from "@/constants/gameConstants";
+import { otherSymbol } from "@/game/constants";
 import {
   BackToMoveStatus,
   GameEvent,
@@ -20,6 +21,9 @@ import { resolveGameStrategy } from "@/strategies";
 
 import { Board } from "./Board";
 import { readVanishing } from "./vanishingState";
+
+const NO_LINES: readonly (readonly number[])[] = Object.freeze([]);
+const AGREED_DRAW: GameStatus = Object.freeze({ status: "draw", reason: "agreement" });
 
 /**
  * Internal game state, rules and history used by sessions.
@@ -92,6 +96,11 @@ export class Game implements IGame {
   private _updateGameState() {
     this._moves = null;
     this._updateGameStatus();
+    this._publishState();
+  }
+
+  /** Refreshes the snapshot from the current fields and emits `STATE_CHANGE`. */
+  private _publishState() {
     this._snapshot = {
       board: this._board.fields,
       currentPlayer: this._currentPlayer,
@@ -218,6 +227,28 @@ export class Game implements IGame {
     return PlayerMoveStatus.SUCCESS;
   }
 
+  /**
+   * Ends a running game: `player` loses without a completed line. The board and
+   * moves stay; a history restore or reset derives the status from them again.
+   *
+   * Emits {@link GameEvent.STATE_CHANGE} unless the game has already ended.
+   */
+  forfeit(player: PlayerSymbol, reason: ForfeitReason): void {
+    this._endWith(Object.freeze({ status: "win", winner: otherSymbol(player), reason, lines: NO_LINES }));
+  }
+
+  /** Ends a running game as a draw, with the same effects as {@link forfeit}. */
+  agreeDraw(): void {
+    this._endWith(AGREED_DRAW);
+  }
+
+  /** Replaces the running status with a result that the position does not show. */
+  private _endWith(status: GameStatus) {
+    if (this._gameStatus.status !== "running") return;
+    this._gameStatus = status;
+    this._publishState();
+  }
+
   /** The same validation gate is used by human input and AI results. */
   validateMove(index: number): PlayerMoveStatus {
     if (!this._isBoardIndexValid(index)) return PlayerMoveStatus.INVALID_INDEX;
@@ -240,7 +271,10 @@ export class Game implements IGame {
   get rules(): GameRules { return this._strategy; }
   /** A new object on every read; the session snapshot keeps one per position. */
   get ultimate(): UltimateState | null {
-    return this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
+    const state = this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
+    // The rules read only the board, which does not show a forfeit or agreed draw: no small board is next then.
+    if (state === null || state.activeBoard === null || this._gameStatus.status === "running") return state;
+    return Object.freeze({ ...state, activeBoard: null });
   }
 
   /** A new object on every read; the session snapshot keeps one per position. */
