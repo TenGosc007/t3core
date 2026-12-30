@@ -28,7 +28,8 @@ release (`npm view t3core version`) using `--baseline <version>`.
 ## 2. Read the results
 
 - Timing depends on the machine and its load. Treat changes under 10%, or
-  within the error column, as noise. Rerun with `--rounds 3` before reporting
+  within the error column, as noise. With several rounds, comparisons also
+  mark larger changes as noise when the rounds of both versions overlap. Rerun with `--rounds 3` before reporting
   a regression, and say which machine measured it.
 - Compare against a baseline measured in the same run (`--baseline`), not
   against numbers from another machine or day.

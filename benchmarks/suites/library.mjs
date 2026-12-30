@@ -10,6 +10,13 @@ import { playRandomPvp } from "../lib/games.mjs";
 import { createRandom, measureBlocking, sampleSync, time } from "../lib/harness.mjs";
 
 const SUBSCRIBERS = 10;
+// V8 optimizes code on a background thread, and what it has seen by then
+// differs between processes. Creating a game with an AI player can then take one
+// of two times, about 30% apart, for identical code. Optimizing on the main
+// thread removes most of that variation, once the warm-up has finished it. PvP
+// games are repeatable without it, and vary more with it.
+const AI_GAME_NODE_OPTIONS = ["--no-concurrent-recompilation"];
+const AI_GAME_WARMUP_MS = 200;
 
 /** Plays one PvP game with seeded random legal moves and times every move. */
 async function playPvpGame(TicTacToe, variant, random, subscribers) {
@@ -75,6 +82,11 @@ function engineLevels(TicTacToe, variant) {
   return levels;
 }
 
+/** Samples creating and disposing a game with an AI player; needs AI_GAME_NODE_OPTIONS. */
+function sampleCreateAIGame(TicTacToe, mode, variant) {
+  return sampleSync(() => new TicTacToe({ mode, variant }).dispose(), { warmupMs: AI_GAME_WARMUP_MS });
+}
+
 /** Scenarios for the t3core module `t3core` loaded from `entryUrl`. */
 export function createLibraryScenarios(t3core, { entryUrl }) {
   const { TicTacToe, VARIANT_IDS } = t3core;
@@ -126,12 +138,14 @@ export function createLibraryScenarios(t3core, { entryUrl }) {
       {
         id: `create:singleplayer:${variant}`,
         label: `Create and dispose a singleplayer game, ${variant}`,
-        run: () => sampleSync(() => new TicTacToe({ mode: "singleplayer", variant }).dispose()),
+        nodeOptions: AI_GAME_NODE_OPTIONS,
+        run: () => sampleCreateAIGame(TicTacToe, "singleplayer", variant),
       },
       {
         id: `create:aivsai:${variant}`,
         label: `Create and dispose an AI-vs-AI game, ${variant}`,
-        run: () => sampleSync(() => new TicTacToe({ mode: "aivsai", variant }).dispose()),
+        nodeOptions: AI_GAME_NODE_OPTIONS,
+        run: () => sampleCreateAIGame(TicTacToe, "aivsai", variant),
       },
       {
         id: `pvp-move:${variant}`,
