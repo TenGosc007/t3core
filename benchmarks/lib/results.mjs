@@ -11,14 +11,15 @@ import { runWorker } from "./targets.mjs";
 // Changes smaller than this are within the usual run-to-run variation.
 const NOISE_PERCENT = 10;
 
-/** Combines the samples of every round, keeping the scenario order. */
+/** Combines the samples of every round, keeping the scenario order and the statistics of each round. */
 function combine(roundResults) {
   const combined = new Map();
   for (const results of roundResults) {
     for (const { samples, ...scenario } of results) {
       const { id } = scenario;
-      const entry = combined.get(id) ?? { ...scenario, samples: [] };
+      const entry = combined.get(id) ?? { ...scenario, samples: [], rounds: [] };
       entry.samples.push(...samples);
+      entry.rounds.push(summarize(samples));
       combined.set(id, entry);
     }
   }
@@ -45,18 +46,31 @@ export function runSuite(suite, targets, { rounds = 1, filter = "" } = {}) {
 }
 
 /**
+ * Whether a change is within run-to-run variation: under NOISE_PERCENT, or
+ * with rounds of one version inside the range of the other. A process can run
+ * identical code at one of two speeds, so a few rounds can differ by more.
+ */
+function isNoise(before, after, statistic) {
+  const [old, value] = [before.stats[statistic], after.stats[statistic]];
+  if (old === 0) return false;
+  if (Math.abs((value - old) / old) * 100 < NOISE_PERCENT) return true;
+  const [oldRounds, rounds] = [before, after].map((result) => result.rounds.map((stats) => stats[statistic]));
+  return Math.min(...rounds) <= Math.max(...oldRounds) && Math.min(...oldRounds) <= Math.max(...rounds);
+}
+
+/**
  * Markdown table comparing a statistic of each scenario between a baseline
  * and the current results. Scenarios the baseline lacks show "—".
  */
 export function comparisonTable(baseline, current, { statistic = "median", labels }) {
   const before = new Map(baseline.map((result) => [result.id, result]));
-  const rows = current.map(({ id, label, unit, stats }) => {
-    const old = before.get(id)?.stats[statistic];
+  const rows = current.map((result) => {
+    const { id, label, unit, stats } = result;
+    const previous = before.get(id);
+    const old = previous?.stats[statistic];
     const value = stats[statistic];
     let change = formatChange(old, value);
-    if (old !== undefined && old !== 0 && Math.abs((value - old) / old) * 100 < NOISE_PERCENT) {
-      change += " (noise)";
-    }
+    if (previous && isNoise(previous, result, statistic)) change += " (noise)";
     if (old === undefined) change = "new";
     return [label, old === undefined ? "—" : formatValue(old, unit), formatValue(value, unit), change];
   });
