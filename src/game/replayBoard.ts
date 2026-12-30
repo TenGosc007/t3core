@@ -115,7 +115,7 @@ function replay(variant: VariantId | VariantDescriptor, moves: readonly GameMove
     if ((index === last || rules.getVanishing) && rules.getStatus(board, played).status !== "running") {
       throw new RangeError("Move " + index + " follows the end of the game.");
     }
-    if (rules.isCellInPlay?.(board, position, previous) === false) {
+    if (rules.getCellRefusal?.(board, position, previous)) {
       throw new RangeError("Move " + index + " is not in a small board open to it: " + position + ".");
     }
     const oldest = rules.getVanishing?.(played)[player] ?? null;

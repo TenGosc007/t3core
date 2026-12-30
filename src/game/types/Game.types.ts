@@ -17,7 +17,8 @@ export const PlayerMoveStatus = {
   ALREADY_SELECTED: "already_selected",
   GAME_NOT_RUNNING: "game_not_running",
   INVALID_INDEX: "invalid_index",
-  ILLEGAL_MOVE: "illegal_move",
+  WRONG_SMALL_BOARD: "wrong_small_board",
+  SMALL_BOARD_CLOSED: "small_board_closed",
 } as const;
 export type PlayerMoveStatus =
   (typeof PlayerMoveStatus)[keyof typeof PlayerMoveStatus];

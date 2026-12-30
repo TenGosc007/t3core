@@ -1,4 +1,4 @@
-import type { ActionAborted, ActionRejected, ActionSuccess } from "./results";
+import type { ActionAborted, ActionRejected, ActionSuccess, MoveRefusal } from "./results";
 import type { AgreeDrawResult, PlayMoveResult, StartResult } from "./types";
 
 import { PlayerMoveStatus } from "@/game/types/Game.types";
@@ -9,7 +9,7 @@ import { parsePlayerSymbol } from "./state/createSnapshot";
 type MoveOutcome =
   | ActionSuccess
   | ActionAborted
-  | ActionRejected<"game_finished" | "illegal_move" | "invalid_index" | "already_selected">;
+  | ActionRejected<MoveRefusal>;
 
 /** Play between two people, without AI; the modes differ in who enters which move. */
 export abstract class TwoPlayerSession extends BaseSession {

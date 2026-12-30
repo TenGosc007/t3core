@@ -170,7 +170,8 @@ using `getLegalMoves`, `isLegalMove` and `getStatus`; never mutate the input.
 `getStatus` applies the variant's `drawRule`, so on the larger boards it reports
 a draw before the board is full.
 The session validates the returned move through the same Game rules as human
-input. A rule-specific human refusal is `rejected/illegal_move`; an invalid AI
+input. A human move against the rules is `rejected` with the reason, for example
+`wrong_small_board`; an invalid AI
 answer produces `error/illegal_ai_move`.
 
 On `ultimate-9x9` the last move decides where the next one may go. There,

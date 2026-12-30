@@ -25,8 +25,8 @@ switch (result.status) {
 | Method | Return type | Possible refusal reasons |
 | --- | --- | --- |
 | `start()` | `Promise<StartResult>` | `busy`, `session_error`, `disposed` |
-| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `wrong_turn` (remote), `session_error`, `disposed` |
-| `receiveMove(index, moveNumber)` | `Promise<ReceiveMoveResult>` | `not_started`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `wrong_turn`, `duplicate_move`, `move_conflict`, `move_gap`, `invalid_move_number`, `session_error`, `disposed` |
+| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `wrong_small_board`, `small_board_closed`, `wrong_turn` (remote), `session_error`, `disposed` |
+| `receiveMove(index, moveNumber)` | `Promise<ReceiveMoveResult>` | `not_started`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `wrong_small_board`, `small_board_closed`, `wrong_turn`, `duplicate_move`, `move_conflict`, `move_gap`, `invalid_move_number`, `session_error`, `disposed` |
 | `step()` | `Promise<StepResult>` | `game_finished`, `busy`, `session_error`, `disposed` |
 | `run()` | `Promise<RunResult>` | `busy`, `session_error`, `disposed` |
 | `restart()` | `Promise<RestartResult>` | `disposed` |
@@ -44,6 +44,9 @@ switch (result.status) {
   `isRejectionReason()` to validate a stored reason.
 - [Play over a network](play-over-a-network.md#handle-received-moves) explains
   the refusals of `receiveMove()`.
+- `wrong_small_board` and `small_board_closed` occur only on `ultimate-9x9`. With
+  the first, the player must play in the small board `snapshot.ultimate.activeBoard`;
+  with the second, in any small board that is not won yet.
 - `disabled` means a remote game, or a game created with `pause: false` (for `stop()`) or
   `undo: false` (for undo); see [Control a game](control-a-game.md#turn-off-undo-or-pause).
   A disposed game reports `disposed` instead.

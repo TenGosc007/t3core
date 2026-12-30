@@ -1,7 +1,7 @@
 import type { GameMove, PlayerSymbol, SmallBoardResult, UltimateState } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
-import type { GameStrategy } from "@/strategies/strategies.types";
+import type { CellRefusal, GameStrategy } from "@/strategies/strategies.types";
 
 import { VARIANT } from "@/game/constants";
 import { getWinnerFromFields, getWinningLines } from "@/utils/getWinnerFromFields";
@@ -76,9 +76,11 @@ function directedBoard(results: readonly SmallBoardResult[], lastMove: GameMove 
   return results[board] === null ? board : null;
 }
 
-function isInPlay(results: readonly SmallBoardResult[], cell: number, lastMove: GameMove | null): boolean {
+/** A directed player learns about the wrong board first, also when the chosen one is closed. */
+function cellRefusal(results: readonly SmallBoardResult[], cell: number, lastMove: GameMove | null): CellRefusal | null {
   const board = smallBoardOf(cell);
-  return results[board] === null && (directedBoard(results, lastMove) ?? board) === board;
+  if ((directedBoard(results, lastMove) ?? board) !== board) return "wrong_small_board";
+  return results[board] === null ? null : "small_board_closed";
 }
 
 /**
@@ -95,7 +97,7 @@ export const ultimateStrategy: GameStrategy = Object.freeze({
     if (fields.length !== ULTIMATE_SIZE || typeof fields[index] !== "number") return false;
     const previous = requireLastMove(fields, lastMove);
     const results = smallBoardResults(fields);
-    return isInPlay(results, index, previous) && evaluate(fields, results).status === "running";
+    return cellRefusal(results, index, previous) === null && evaluate(fields, results).status === "running";
   },
   getLegalMoves: (fields: BoardSnapshot, _player: PlayerSymbol, lastMove?: GameMove | null) => {
     if (fields.length !== ULTIMATE_SIZE) return NO_MOVES;
@@ -103,10 +105,10 @@ export const ultimateStrategy: GameStrategy = Object.freeze({
     const results = smallBoardResults(fields);
     if (evaluate(fields, results).status !== "running") return NO_MOVES;
     return Object.freeze(fields.flatMap((field, cell) =>
-      typeof field === "number" && isInPlay(results, cell, previous) ? [cell] : []));
+      typeof field === "number" && cellRefusal(results, cell, previous) === null ? [cell] : []));
   },
-  isCellInPlay: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) =>
-    isInPlay(smallBoardResults(fields), index, lastMove),
+  getCellRefusal: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) =>
+    cellRefusal(smallBoardResults(fields), index, lastMove),
   getUltimateState: (fields: BoardSnapshot, lastMove: GameMove | null): UltimateState => {
     const results = smallBoardResults(fields);
     return Object.freeze({

@@ -89,7 +89,7 @@ await game.start();
 await game.playMove(10); // The center cell of the top left small board.
 console.log(game.snapshot.ultimate?.activeBoard); // 4, the center small board.
 console.log(game.snapshot.legalMoves); // [30, 31, 32, 39, 40, 41, 48, 49, 50]
-console.log(await game.playMove(0)); // { status: 'rejected', reason: 'illegal_move' }
+console.log(await game.playMove(0)); // { status: 'rejected', reason: 'wrong_small_board' }
 ```
 
 Cells keep one index from 0 to 80, row by row across the whole board. To show the
