@@ -3,7 +3,7 @@ import type { AlphaBetaCustomOptions } from "@/ai/engines/alphabeta/config";
 import type { MCTSCustomOptions } from "@/ai/engines/mcts/config";
 import type { AIEngineId } from "@/ai/providers/players";
 import type { AIProvider, ProviderConfig } from "@/ai/providers/types";
-import type { PlayerSymbol, VariantId } from "@/game/contracts";
+import type { GameMove, PlayerSymbol, VariantId } from "@/game/contracts";
 
 /**
  * Selects a built-in or registered AI engine and its engine-specific options.
@@ -101,9 +101,9 @@ export type AIConfig<Providers extends readonly AIProvider[] = readonly []> =
   | ProviderConfig<Providers[number]>;
 
 /**
- * Undo, pause and timing, shared by every mode. Omitted options keep the 2.x
+ * Undo, pause, timing and the initial moves, shared by every mode. Omitted options keep the 2.x
  * behavior. Timing needs a game that can be neither undone nor paused, so
- * `timing: true` requires `undo: false` and `pause: false`.
+ * `timing: true` requires `undo: false` and `pause: false`, and no `initialMoves`.
  * @example { undo: false, pause: false, timing: true } // a timed, ranked game
  */
 export type GameSettingsOptions =
@@ -114,6 +114,16 @@ export type GameSettingsOptions =
     readonly pause?: boolean;
     /** Measure the game and each player's move time; default false. */
     readonly timing?: false;
+    /**
+     * Starts from the position after these moves instead of an empty board, for
+     * example to resume a saved game from `snapshot.moves`. The moves must form
+     * a legal game of the variant, as for replayBoard(); an invalid list throws.
+     * The game is idle until start(), or step()/run() in AI-vs-AI, unless the
+     * moves already finish it. They emit no events and can be undone; restart()
+     * begins with an empty board. A forfeit or agreed draw is not a move.
+     * @example { mode: "pvp", variant: saved.variant, initialMoves: saved.moves }
+     */
+    readonly initialMoves?: readonly GameMove[];
   }
   | {
     /** Timing requires undo to be disabled. */
@@ -126,6 +136,8 @@ export type GameSettingsOptions =
      * time from request to answer for AI players.
      */
     readonly timing: true;
+    /** Not available with timing: the time spent on these moves is unknown. */
+    readonly initialMoves?: never;
   };
 
 type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {

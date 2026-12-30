@@ -395,6 +395,13 @@ unfinished turn to the player to move. One publication is followed by
 `agreeDraw()` of PvP shares this path in `BaseSession._endEarly`; the offer and
 its acceptance belong to the application.
 
+The `initialMoves` option fills `Game` before its session exists. `buildSession`
+checks the list with the replay of `replayBoard` and applies it through
+`savePlayerMove`, before it creates any AI strategy, so an invalid list leaves
+nothing to release. The session then starts in `idle`, or `finished` when the
+moves end the game, and undo keeps `idle`. `SessionClock` cannot know the time of
+those moves, so the option excludes `timing`.
+
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in
 cleanup. Owned strategies are disposed once; every player is cleaned up even if

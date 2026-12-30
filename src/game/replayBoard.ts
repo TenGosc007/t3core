@@ -78,6 +78,16 @@ export function replayPosition(
   });
 }
 
+/**
+ * Checks a list of moves from outside the library like {@link replayBoard}.
+ * @returns The moves as new `{ player, position }` objects.
+ * @throws {RangeError} For a move that breaks the rules.
+ * @throws {TypeError} When `moves` is not an array of `{ player, position }` objects.
+ */
+export function checkMoves(variant: VariantId | VariantDescriptor, moves: readonly GameMove[]): readonly GameMove[] {
+  return replay(variant, moves).played;
+}
+
 type Replay = {
   readonly rules: GameStrategy;
   readonly board: BoardSnapshot;

@@ -5,6 +5,7 @@ import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { ProviderMoveStrategy } from "@/ai/providers/ProviderMoveStrategy";
 import { otherSymbol } from "@/game/constants";
 import { Game } from "@/game/Game";
+import { checkMoves } from "@/game/replayBoard";
 import { AIGame } from "@/sessions/AIGame";
 import { PvPGame } from "@/sessions/PvPGame";
 import { reportUncaught } from "@/sessions/reportUncaught";
@@ -18,6 +19,10 @@ export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): 
   const settings = resolveSettings(options);
   const catalog = new ProviderCatalog(options.variant, options.aiProviders);
   const game = new Game({ variant: options.variant });
+  // Before any AI is created, so an invalid list leaves nothing to dispose.
+  if (options.initialMoves !== undefined) {
+    for (const { position } of checkMoves(game.variant, options.initialMoves)) game.savePlayerMove(position);
+  }
   if (options.mode === "pvp") {
     return new PvPGame({ game, settings, players: Object.freeze({ O: null, X: null }) });
   }

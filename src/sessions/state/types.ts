@@ -153,7 +153,7 @@ type RunningState = {
  */
 export type SessionSnapshot = SnapshotBase & (
   | (SessionIdentity & RunningState & {
-    /** Constructed but not started; no opening move has been calculated. */
+    /** Constructed but not started, on an empty board or after the initial moves; nothing has been calculated. */
     readonly phase: "idle";
     /** Whether human input through playMove() is currently enabled. */
     readonly canPlay: false;
