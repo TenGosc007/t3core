@@ -1,6 +1,6 @@
 # Control a game
 
-Pause, restart, undo, end a game early and jump through the move history. Each action reports
+Pause, restart, undo, end a game early, resume a saved one and jump through the move history. Each action reports
 its outcome as a result; see [Handle results and errors](handle-results-and-errors.md).
 
 ## Lifecycle actions
@@ -149,6 +149,43 @@ memoization key, for example in React's `useMemo`.
   `no_history`.
 - Otherwise, a target that is not listed is refused with `invalid_undo_target`.
 - Refusals cancel nothing.
+
+## Save and resume a game
+
+`initialMoves` creates a game from the position after a list of moves. Store
+`snapshot.moves` with the variant, and pass both back:
+
+```js
+import { TicTacToe } from 't3core';
+
+const { variant, moves } = game.getSnapshot();
+const saved = JSON.stringify({ variant: variant.id, moves });
+
+// Later, for example after a reload:
+const { variant: savedVariant, moves: initialMoves } = JSON.parse(saved);
+const resumed = new TicTacToe({ mode: 'pvp', variant: savedVariant, initialMoves });
+render(resumed.getSnapshot()); // The saved position, in the idle phase.
+await resumed.start();
+```
+
+- Every mode accepts it. The game waits in `idle`: call `start()`, which also
+  plays a pending AI turn in singleplayer, or `step()` or `run()` in AI vs AI.
+- The moves emit no events and count as history: `undo()` and `undoTo()` can
+  take them back, also before the start, which keeps the game `idle`.
+- When the moves finish the game, its phase is `finished` from the beginning
+  and no `finished` event follows.
+- `restart()` begins a new game on an empty board.
+- The list must be a legal game of the variant. The constructor throws the same
+  errors as `replayBoard()`, so catch them when the data comes from outside.
+- It cannot be combined with `timing: true`, because the time spent on those
+  moves is unknown; the constructor throws a `TypeError`.
+- A list of moves holds neither a forfeit nor an agreed draw. Store the
+  result of such a game and do not resume it.
+- The game settings and the AI configuration are not part of the moves; store
+  and pass them as well. A seeded AI starts its random sequence again.
+
+An existing game cannot load moves. To bring it to another position, for
+example after a lost connection, dispose of it, create a new one and subscribe again.
 
 ## Concurrency
 

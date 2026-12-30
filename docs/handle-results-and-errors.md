@@ -84,11 +84,14 @@ player or reason:
   configuration, an unsupported difficulty, a non-finite seed, malformed
   custom parameters or provider metadata, duplicate engine IDs, an `undo`,
   `pause` or `timing` option that is not a boolean, `timing: true` without
-  `undo: false` and `pause: false`, a forfeiting player or reason that is not a string.
+  `undo: false` and `pause: false`, a forfeiting player or reason that is not a string,
+  an `initialMoves` that is not an array of `{ player, position }` moves or is
+  combined with `timing: true`.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
-  human symbol other than `O`/`X`, a custom parameter outside its range, a
-  `moveDelayMs` outside 0–2147483647, an unknown forfeit reason, a forfeiting
-  player other than `O`/`X` or, in singleplayer, the AI's symbol.
+  human symbol other than `O`/`X`, a custom parameter outside its range, a move
+  in `initialMoves` that breaks the rules, a `moveDelayMs` outside
+  0–2147483647, an unknown forfeit reason, a forfeiting player other than
+  `O`/`X` or, in singleplayer, the AI's symbol.
 
 Messages name the rejected value, for example `Unsupported game mode: solo`.
 

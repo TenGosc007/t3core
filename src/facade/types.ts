@@ -97,7 +97,7 @@ type InstanceEvents = {
     handler: (payload: GameSessionEventPayload<K>) => void,
   ): unknown;
   /**
-   * Cancels pending work, clears the board and history, and clears AI errors.
+   * Cancels pending work, clears the board and history, including initialMoves, and clears AI errors.
    * Human-driven games start automatically, including an AI opening when needed.
    * AI-vs-AI returns to ai-ready; call step() or run() to continue.
    * Retains AI resources and their RNG sequences.
@@ -116,7 +116,7 @@ type InstanceEvents = {
    * Cancels pending work and restores the previous decision without starting AI.
    * PvP and AI-vs-AI undo one ply. Singleplayer undoes the last human move and
    * its AI reply, if any. An AI opening alone cannot be undone.
-   * A valid undo clears AI errors and preserves pause. No history means no cancellation.
+   * A valid undo clears AI errors and preserves pause, and idle before the start. No history means no cancellation.
    * A game created with undo: false refuses it with disabled.
    * @returns Success, no_history/disabled/disposed refusal, or aborted after a superseding callback.
    */

@@ -188,14 +188,16 @@ export abstract class BaseSession {
 
   /** Restores a validated undo target in one operation and one publication. */
   private _restore(target: number): ActionSuccess | ActionAborted {
-    const paused = this.snapshot.phase === "paused";
+    // A game created with initial moves can be undone before it starts, and stays idle then.
+    const { phase } = this.snapshot;
+    const kept = phase === "paused" || phase === "idle" ? phase : this._readyPhase;
     const generation = this._invalidateOperations();
     if (!this._canBegin(generation)) return { status: "aborted" };
     const operation = this._beginOperation();
     try {
       this._game.backToMove(target);
       if (!this._isCurrent(operation)) return { status: "aborted" };
-      return this._complete(operation, paused ? "paused" : this._readyPhase);
+      return this._complete(operation, kept);
     } finally {
       this._endOperation(operation);
     }

@@ -221,6 +221,11 @@ async function verifyConsumer() {
       moves.length !== 5 || moves[4]?.position !== 2 || !Object.isFrozen(moves)) {
     throw new Error("Move history or winning lines are broken");
   }
+  const resumed: PvPInstance = new TicTacToe({ mode: "pvp", initialMoves: moves.slice(0, 4) });
+  await resumed.start();
+  await resumed.playMove(2);
+  if (resumed.snapshot.gameStatus.status !== "win" || resumed.movesCount !== 5) throw new Error("initialMoves are broken");
+  resumed.dispose();
   const jumped: UndoToResult = human.undoTo(1);
   if (jumped.status !== "success" || human.movesCount !== 1 || human.snapshot.undoTargets.join() !== "0" ||
       human.undoTo(3).status !== "rejected") {

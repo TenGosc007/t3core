@@ -7,7 +7,7 @@ import type {
   SinglePlayerInstance,
   TicTacToeConstructor,
 } from "@/facade/types";
-import type { FinishedGameStatus, PlayerSymbol, VariantId } from "@/game/contracts";
+import type { FinishedGameStatus, GameMove, PlayerSymbol, VariantId } from "@/game/contracts";
 import type {
   ActionResult,
   AgreeDrawResult,
@@ -50,6 +50,9 @@ test("v2 options accept only implemented variants, fixed symbols and engine-spec
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>, Record<string, never>] }>().toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai"; aiPlayers: readonly [Record<string, never>] }>().not.toExtend<TicTacToeOptions>();
   expectTypeOf<{ mode: "aivsai" }>().toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "pvp"; initialMoves: readonly GameMove[] }>().toExtend<TicTacToeOptions>();
+  expectTypeOf<{ mode: "pvp"; undo: false; pause: false; timing: true; initialMoves: readonly GameMove[] }>()
+    .not.toExtend<TicTacToeOptions>();
 });
 
 test("internal enumeration objects name exactly the public variant and built-in engine IDs", () => {

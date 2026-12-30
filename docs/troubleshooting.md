@@ -67,6 +67,13 @@ create a new game to change them. A component that calls `stop()` when it is
 hidden leaves such a game running. See
 [Summarize a game](summarize-a-game.md#choose-undo-pause-and-timing).
 
+## `Option initialMoves requires timing: false`
+
+A timed game cannot start from saved moves, because the time spent on them is
+unknown and its result would be wrong. Resume the game without `timing`, or
+start a new timed one. See
+[Save and resume a game](control-a-game.md#save-and-resume-a-game).
+
 ## A win has no winning line
 
 The opponent forfeited: `gameStatus.reason` is `'resignation'`, `'timeout'` or

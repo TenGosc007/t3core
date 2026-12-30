@@ -6,7 +6,7 @@ import { isPlayerSymbol } from "@/game/constants";
 
 type Options = TicTacToeOptions<readonly AIProvider[]>;
 
-const COMMON_KEYS = ["mode", "variant", "aiProviders", "undo", "pause", "timing"] as const;
+const COMMON_KEYS = ["mode", "variant", "aiProviders", "undo", "pause", "timing", "initialMoves"] as const;
 /** Fields typed as optional `never` in other modes, so TypeScript allows undefined. */
 const MODE_KEYS: readonly string[] = ["humanSymbol", "ai", "aiPlayers"];
 
@@ -28,7 +28,18 @@ export function validateOptions(options: Options): void {
   if (options.aiProviders !== undefined && !Array.isArray(options.aiProviders)) {
     throw new TypeError("aiProviders must be an array.");
   }
-  resolveSettings(options);
+  validateInitialMoves(options.initialMoves, resolveSettings(options));
+}
+
+/** Check the shape of the list and its settings; buildSession checks each move against the rules. */
+function validateInitialMoves(moves: unknown, { timing }: GameSettings): void {
+  if (moves === undefined) return;
+  if (!Array.isArray(moves)) {
+    throw new TypeError("initialMoves must be an array of { player, position } moves.");
+  }
+  if (timing) {
+    throw new TypeError("Option initialMoves requires timing: false, because the time of those moves is unknown.");
+  }
 }
 
 /** Read a boolean option; undefined means the default. */

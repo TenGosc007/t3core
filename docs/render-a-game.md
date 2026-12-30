@@ -141,7 +141,7 @@ the `move` event.
 
 | Phase | Meaning | Modes |
 | --- | --- | --- |
-| `idle` | Created; not started yet | all |
+| `idle` | Created, on an empty board or after `initialMoves`; not started yet | all |
 | `human-turn` | Waiting for `playMove()` | `pvp`, `singleplayer` |
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
 | `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
