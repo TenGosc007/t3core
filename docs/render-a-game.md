@@ -19,7 +19,7 @@ renderGame(); // Registration does not notify.
   replaces `undoTargets` with an empty array even though the board is unchanged.
   `ultimate` and `vanishing` keep their references together with the board.
   `settings` and `players` are the same objects for the whole game, and
-  `timing` changes only with a move, a forfeit or a restart.
+  `timing` changes only with a move, a forfeit, an agreed draw or a restart.
 - `subscribe()` notifies after every change, including phase changes without a
   move. Each registration returns its own idempotent unsubscribe function.
 - `game.snapshot` is the same object as `getSnapshot()`.
@@ -30,7 +30,7 @@ renderGame(); // Registration does not notify.
 | --- | --- |
 | `board` | Frozen row-major cells (see below) |
 | `currentPlayer` | `O` or `X`, the player to move. After a win or draw it names the player who would move next, so read the outcome from `gameStatus` and do not prompt for a move. |
-| `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, reason, lines }`, or `{ status: 'draw' }` |
+| `gameStatus` | `{ status: 'running' }`, a win `{ status: 'win', winner, reason, lines }`, or a draw `{ status: 'draw', reason }` |
 | `phase` | Lifecycle state (see below) |
 | `canPlay`, `legalMoves` | Whether human input is accepted, and the zero-based legal cell indices |
 | `mode`, `humanSymbol`, `variant` | The mode, the human symbol in singleplayer (otherwise `null`) and the variant descriptor |
@@ -40,7 +40,7 @@ renderGame(); // Registration does not notify.
 | `canUndo`, `undoTargets` | Undo availability and the positions `undoTo()` can restore; see [Control a game](control-a-game.md) |
 | `settings` | The game's `undo`, `pause` and `timing` options, with defaults applied |
 | `players` | `{ O, X }`: each AI player's engine, difficulty, custom parameters and seed, or `null` for a human |
-| `timing` | With `timing: true`, `{ gameTimeMs, playerTimeMs: { O, X } }` up to the latest move or a forfeit; otherwise `null`. See [Summarize a game](summarize-a-game.md#measured-time) |
+| `timing` | With `timing: true`, `{ gameTimeMs, playerTimeMs: { O, X } }` up to the latest move or an early end; otherwise `null`. See [Summarize a game](summarize-a-game.md#measured-time) |
 | `error` | A serializable AI failure, or `null` |
 
 ## The board
@@ -79,6 +79,9 @@ if (gameStatus.status === 'win') {
   if (gameStatus.reason !== 'line') showMessage(`${gameStatus.winner} wins by ${gameStatus.reason}`);
 }
 ```
+
+A draw has the reason `'position'` when the rules ended the game, or
+`'agreement'` after `agreeDraw()`.
 
 ### Small boards
 
@@ -143,7 +146,7 @@ the `move` event.
 | `ai-thinking` | An AI move is being calculated | `singleplayer`, `aivsai` |
 | `ai-ready` | Waiting for `step()` or `run()`, or pausing between moves of `run({ moveDelayMs })` | `aivsai` |
 | `paused` | Stopped with the position kept; resume with `start()`, `step()` or `run()` | all |
-| `finished` | Won, by a line or a forfeit, or drawn; `gameStatus` holds the result | all |
+| `finished` | Won, by a line or a forfeit, or drawn, by the rules or an agreement; `gameStatus` holds the result | all |
 | `error` | An AI calculation failed; `error` holds the details | `singleplayer`, `aivsai` |
 | `disposed` | Permanently closed; the last position stays readable | all |
 

@@ -204,6 +204,11 @@ export abstract class BaseSession {
   /** Ends the game as a loss of `player`, in any phase between start() and the result. */
   forfeit(player: PlayerSymbol, reason: ForfeitReason = "resignation"): ForfeitResult {
     validateForfeit(player, reason, this._identity);
+    return this._endEarly(() => this._game.forfeit(player, reason));
+  }
+
+  /** Publishes a result that no move produced; `end` applies it to the running Game. */
+  protected _endEarly(end: () => void): ForfeitResult {
     if (this._disposed) return { status: "rejected", reason: "disposed" };
     if (this.snapshot.phase === "idle") return { status: "rejected", reason: "not_started" };
     if (this._game.gameStatus.status !== "running") return { status: "rejected", reason: "game_finished" };
@@ -211,8 +216,8 @@ export abstract class BaseSession {
     if (!this._canBegin(generation)) return { status: "aborted" };
     const operation = this._beginOperation();
     try {
-      this._clock.recordForfeit(this._game.currentPlayer, this.snapshot.phase);
-      this._game.forfeit(player, reason);
+      this._clock.recordEarlyEnd(this._game.currentPlayer, this.snapshot.phase);
+      end();
       if (!this._publish(operation, "finished", true)) return { status: "aborted" };
       this._emit("finished", { result: this._game.gameStatus });
       return this._outcome(operation);

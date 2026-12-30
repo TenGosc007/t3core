@@ -60,20 +60,20 @@ export type GamePlayers = {
 
 /**
  * Time measured with the timing option, in milliseconds, up to the latest move
- * or the forfeit that ended the game.
+ * or the forfeit or agreed draw that ended the game.
  * After a win or draw it covers the whole game.
  */
 export type GameTiming = {
   /**
    * Wall-clock time from the first start(), or step()/run() in AI-vs-AI, to the
-   * latest move or forfeit. It includes AI calculations, moveDelayMs pauses and waiting
+   * latest move, forfeit or agreed draw. It includes AI calculations, moveDelayMs pauses and waiting
    * for the next step(). 0 before the first move.
    */
   readonly gameTimeMs: number;
   /**
    * Time each player spent on its moves: a human from the start of its turn to
    * the accepted move, an AI from the request to the engine's answer, without
-   * moveDelayMs pauses or waiting for step(). A forfeit adds the unfinished turn
+   * moveDelayMs pauses or waiting for step(). A forfeit or agreed draw adds the unfinished turn
    * to the player whose turn it was.
    */
   readonly playerTimeMs: { readonly O: number; readonly X: number };
@@ -128,7 +128,7 @@ type SnapshotBase = {
   readonly players: GamePlayers;
   /**
    * Measured time with the timing option, otherwise null. A new object only
-   * after a move, forfeit or restart; phase changes keep the reference.
+   * after a move, forfeit, agreed draw or restart; phase changes keep the reference.
    */
   readonly timing: GameTiming | null;
 };

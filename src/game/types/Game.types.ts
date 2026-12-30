@@ -32,7 +32,7 @@ export type BackToMoveStatus =
 
 /** Game events emitted by the `Game` instance. */
 export const GameEvent = {
-  /** Emitted after every state-changing action: `savePlayerMove`, `forfeit`, `backToMove`, and `reset`. */
+  /** Emitted after every state-changing action: `savePlayerMove`, `forfeit`, `agreeDraw`, `backToMove`, and `reset`. */
   STATE_CHANGE: "STATE_CHANGE",
 } as const;
 
@@ -99,6 +99,9 @@ export interface IGame {
 
   /** Ends a running game as a loss of `player`, keeping the board and moves. */
   forfeit: (player: PlayerSymbol, reason: ForfeitReason) => void;
+
+  /** Ends a running game as an agreed draw, keeping the board and moves. */
+  agreeDraw: () => void;
 
   /** Restores the game to a previous state at the given history index. */
   backToMove: (index: number) => BackToMoveStatus;

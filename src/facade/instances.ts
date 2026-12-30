@@ -1,10 +1,10 @@
 import type { ForfeitReason, PlayerSymbol } from "@/game/contracts";
 import type { BaseSession } from "@/sessions/BaseSession";
-import type { PvPGame } from "@/sessions/PvPGame";
 import type { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
 import type { GameSessionEventPayload, GameSessionEventType, RunOptions } from "@/sessions/types";
 
 import { AIGame } from "@/sessions/AIGame";
+import { PvPGame } from "@/sessions/PvPGame";
 
 /** Shared delegation; each concrete facade adds only its mode's actions. */
 class SessionFacade<Session extends BaseSession> {
@@ -36,10 +36,14 @@ class SessionFacade<Session extends BaseSession> {
   dispose(): void { this._session.dispose(); }
 }
 
-class HumanFacade extends SessionFacade<PvPGame | SinglePlayerGame> {
+class HumanFacade<Session extends PvPGame | SinglePlayerGame> extends SessionFacade<Session> {
   start() { return this._session.start(); }
   playMove(index: number) { return this._session.playMove(index); }
   forfeit(player: PlayerSymbol, reason?: ForfeitReason) { return this._session.forfeit(player, reason); }
+}
+
+class PvPFacade extends HumanFacade<PvPGame> {
+  agreeDraw() { return this._session.agreeDraw(); }
 }
 
 class AIFacade extends SessionFacade<AIGame> {
@@ -48,5 +52,6 @@ class AIFacade extends SessionFacade<AIGame> {
 }
 
 export function createInstance(session: PvPGame | SinglePlayerGame | AIGame) {
-  return session instanceof AIGame ? new AIFacade(session) : new HumanFacade(session);
+  if (session instanceof AIGame) return new AIFacade(session);
+  return session instanceof PvPGame ? new PvPFacade(session) : new HumanFacade(session);
 }

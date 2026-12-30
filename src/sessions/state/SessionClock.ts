@@ -15,7 +15,7 @@ const ZERO: GameTiming = Object.freeze({
  * Measures a game when the timing option is on. Time is read at turn
  * boundaries, when an AI request starts and when turnElapsed() is queried;
  * nothing ticks in between. `current` is replaced only when a move or
- * forfeit is recorded or the game is reset, so phase-only snapshots keep it. Timing requires undo
+ * an early end is recorded or the game is reset, so phase-only snapshots keep it. Timing requires undo
  * and pause to be off, so there are no paused intervals or removed moves to
  * account for.
  */
@@ -106,10 +106,10 @@ export class SessionClock {
   }
 
   /**
-   * Adds the unfinished turn of `player`, whose turn it was when the game was
-   * forfeited in `phase`; the forfeiting player can be the other one.
+   * Adds the unfinished turn of `player`, whose turn it was when a forfeit or
+   * agreed draw ended the game in `phase`; the forfeiting player can be the other one.
    */
-  recordForfeit(player: PlayerSymbol, phase: SessionSnapshot["phase"]): void {
+  recordEarlyEnd(player: PlayerSymbol, phase: SessionSnapshot["phase"]): void {
     const elapsed = this.turnElapsed(phase);
     if (elapsed === null) return;
     this._request = null;

@@ -192,7 +192,7 @@ test("a whole game runs through the facade", async () => {
     mode: "aivsai", aiProviders: rustEngines,
     aiPlayers: [{ engine: "alphabeta-rust", difficulty: "expert" }, { engine: "alphabeta", difficulty: "expert" }],
   });
-  expect(await game.run()).toMatchObject({ status: "success", value: { status: "draw" } });
+  expect(await game.run()).toMatchObject({ status: "success", value: { status: "draw", reason: "position" } });
   expect(game.snapshot.players.O).toMatchObject({ engine: "external", provider: "alphabeta-rust" });
   game.dispose();
 });

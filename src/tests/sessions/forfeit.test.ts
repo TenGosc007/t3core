@@ -246,8 +246,54 @@ test("the summary names the reason, and a forfeit has no line and no moves to wi
   game.dispose();
 });
 
-test("AI vs AI has no forfeit", () => {
-  const game = new TicTacToe({ mode: "aivsai" });
-  expect("forfeit" in game).toBe(false);
+test("PvP players can agree on a draw, with one publication and no move event", async () => {
+  const game = new TicTacToe({ mode: "pvp", variant: "vanishing-3x3" });
+  const events: string[] = [];
+  const phases: string[] = [];
+  expect(game.agreeDraw()).toEqual({ status: "rejected", reason: "not_started" });
+  await game.start();
+  for (const move of [0, 1, 2, 3, 4, 6]) await game.playMove(move);
+  for (const event of ["move", "turn", "finished"] as const) game.on(event, () => events.push(event));
+  game.subscribe(() => phases.push(game.getSnapshot().phase));
+  const { board, moves } = game.snapshot;
+  game.stop();
+  expect(game.agreeDraw()).toEqual(success);
+  const status = { status: "draw", reason: "agreement" };
+  expect(game.snapshot).toMatchObject({
+    phase: "finished", gameStatus: status, canPlay: false, legalMoves: [], vanishing: { O: null, X: null },
+  });
+  expect(game.snapshot.board).toBe(board);
+  expect(game.snapshot.moves).toBe(moves);
+  expect(events).toEqual(["finished"]);
+  expect(phases).toEqual(["paused", "finished"]);
+  expect(summarizeGame(game.snapshot)).toMatchObject({
+    result: "draw", winner: null, endReason: "agreement", winningLines: [], movesToWin: null, totalMoves: 6,
+  });
+  expect(game.agreeDraw()).toEqual({ status: "rejected", reason: "game_finished" });
+  expect(game.forfeit("O")).toEqual({ status: "rejected", reason: "game_finished" });
+  expect(game.undo()).toEqual(success);
+  expect(game.snapshot).toMatchObject({ phase: "human-turn", movesCount: 5, gameStatus: { status: "running" } });
   game.dispose();
+  expect(game.agreeDraw()).toEqual({ status: "rejected", reason: "disposed" });
+});
+
+test("timing adds the unfinished turn before an agreed draw", async () => {
+  let time = 0;
+  const session = new PvPGame({ game: new Game(), settings: TIMED, now: () => time });
+  await session.start();
+  time = 30;
+  await session.playMove(4);
+  time = 100;
+  session.agreeDraw();
+  expect(session.snapshot.timing).toEqual({ gameTimeMs: 100, playerTimeMs: { O: 30, X: 70 } });
+  session.dispose();
+});
+
+test("each mode has only its own ways to end a game early", () => {
+  const single = new TicTacToe({ mode: "singleplayer" });
+  const ai = new TicTacToe({ mode: "aivsai" });
+  expect("forfeit" in single).toBe(true);
+  expect("agreeDraw" in single).toBe(false);
+  expect("forfeit" in ai || "agreeDraw" in ai).toBe(false);
+  for (const game of [single, ai]) game.dispose();
 });

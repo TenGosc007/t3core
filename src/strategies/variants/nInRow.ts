@@ -7,7 +7,7 @@ import { VARIANT } from "@/game/constants";
 import { getWinningLines } from "@/utils/getWinnerFromFields";
 import { createLineWindows, hasWinnableWindow } from "@/utils/lineWindows";
 
-const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw" });
+const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw", reason: "position" });
 const RUNNING: Readonly<GameStatus> = Object.freeze({ status: "running" });
 
 /**

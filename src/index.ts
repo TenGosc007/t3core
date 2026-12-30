@@ -10,7 +10,8 @@ export {
   isSessionMode, isSessionPhase, isRejectionReason, isEngineErrorCode,
 } from "./sessions/constants";
 export {
-  FORFEIT_REASONS, PLAYER_SYMBOLS, VARIANT_IDS, WIN_REASONS, isForfeitReason, isPlayerSymbol, isVariantId, isWinReason,
+  DRAW_REASONS, FORFEIT_REASONS, PLAYER_SYMBOLS, VARIANT_IDS, WIN_REASONS,
+  isDrawReason, isForfeitReason, isPlayerSymbol, isVariantId, isWinReason,
 } from "./game/constants";
 export type { SessionPhase } from "./sessions/constants";
 export { AI_DIFFICULTIES, isAIDifficulty } from "./ai/difficulty";
@@ -29,7 +30,7 @@ export type {
 export type {
   BoardField, BoardSnapshot, GameMove, PlayerSymbol, VariantId, VariantDescriptor,
   SmallBoardResult, UltimateState, VanishingState,
-  GameStatus, RunningGameStatus, FinishedGameStatus, ForfeitReason, WinReason,
+  GameStatus, RunningGameStatus, FinishedGameStatus, DrawReason, ForfeitReason, WinReason,
 } from "./game/contracts";
 export type {
   SessionSnapshot, SnapshotFor, SessionMode, GameSettings, AIPlayerSummary, AIPlayerConfiguration, GamePlayers,
@@ -37,7 +38,7 @@ export type {
 } from "./sessions/state/types";
 export type {
   ActionResult, PlayMoveResult, StartResult, StepResult, RunResult,
-  RestartResult, StopResult, ForfeitResult, UndoResult, UndoToResult, EngineError, EngineErrorCode, RejectionReason,
+  RestartResult, StopResult, ForfeitResult, AgreeDrawResult, UndoResult, UndoToResult, EngineError, EngineErrorCode, RejectionReason,
 } from "./sessions/results";
 export type { GameSessionEvent, GameSessionEventType, GameSessionEventPayload, RunOptions } from "./sessions/types";
 export type {

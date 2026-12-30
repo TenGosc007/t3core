@@ -9,6 +9,7 @@ import type { SessionMode, SnapshotFor } from "@/sessions/state/types";
 import type {
   GameSessionEventPayload,
   GameSessionEventType,
+  AgreeDrawResult,
   ForfeitResult,
   PlayMoveResult,
   RestartResult,
@@ -186,6 +187,14 @@ export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents, F
    * @returns An action result; invalid input is rejected without changing the board.
    */
   playMove(index: number): Promise<PlayMoveResult>;
+  /**
+   * Ends the game as a draw that both players agreed on. Your application asks
+   * the players; this call only records their agreement. It works in the same
+   * phases as forfeit() and has the same effects and refusals.
+   * @returns Success, a not_started/game_finished/disposed refusal, or aborted
+   *   after a superseding callback.
+   */
+  agreeDraw(): AgreeDrawResult;
   /** Local play with two human-controlled symbols. */
   readonly mode: "pvp";
 }

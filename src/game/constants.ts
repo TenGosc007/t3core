@@ -1,5 +1,5 @@
-/** Runtime lists of player symbols, variant IDs and win reasons, for validating external input. */
-import type { ForfeitReason, PlayerSymbol, VariantId, WinReason } from "./contracts";
+/** Runtime lists of player symbols, variant IDs and the reasons of a result, for validating external input. */
+import type { DrawReason, ForfeitReason, PlayerSymbol, VariantId, WinReason } from "./contracts";
 
 /** Both player symbols, in turn order: O always starts. Frozen; contract tests keep it in sync with PlayerSymbol. */
 export const PLAYER_SYMBOLS = Object.freeze(["O", "X"] as const satisfies readonly PlayerSymbol[]);
@@ -38,10 +38,14 @@ export const FORFEIT_REASONS = Object.freeze([
 /** Every reason of a win: a line, then the forfeits. Frozen; contract tests keep it in sync with WinReason. */
 export const WIN_REASONS = Object.freeze(["line", ...FORFEIT_REASONS] as const satisfies readonly WinReason[]);
 
+/** Every reason of a draw. Frozen; contract tests keep it in sync with DrawReason. */
+export const DRAW_REASONS = Object.freeze(["position", "agreement"] as const satisfies readonly DrawReason[]);
+
 const symbols: ReadonlySet<string> = new Set(PLAYER_SYMBOLS);
 const variants: ReadonlySet<string> = new Set(VARIANT_IDS);
 const forfeitReasons: ReadonlySet<string> = new Set(FORFEIT_REASONS);
 const winReasons: ReadonlySet<string> = new Set(WIN_REASONS);
+const drawReasons: ReadonlySet<string> = new Set(DRAW_REASONS);
 
 /**
  * Checks untrusted data, such as a network message, for a reason that forfeit() accepts.
@@ -59,6 +63,15 @@ export function isForfeitReason(value: unknown): value is ForfeitReason {
  */
 export function isWinReason(value: unknown): value is WinReason {
   return typeof value === "string" && winReasons.has(value);
+}
+
+/**
+ * Checks untrusted data, such as a stored result, for the reason of a draw.
+ * @param value - Any value.
+ * @returns Whether `value` is one of {@link DRAW_REASONS}.
+ */
+export function isDrawReason(value: unknown): value is DrawReason {
+  return typeof value === "string" && drawReasons.has(value);
 }
 
 /**

@@ -29,6 +29,7 @@ export type SessionHandler = (payload: Record<string, unknown>) => void;
 export type SessionEmitter = EventEmitter<Record<string, SessionHandler>>;
 
 export type {
+  AgreeDrawResult,
   ForfeitResult,
   PlayMoveResult,
   RestartResult,
@@ -54,7 +55,7 @@ export type GameSessionEvent =
   | { type: "ai-thinking"; player: PlayerSymbol }
   /** Control passes to the next player, or start() announces the human opening. */
   | { type: "turn"; player: PlayerSymbol }
-  /** A terminal move has produced a win or draw, or forfeit() ended the game without a move event. */
+  /** A terminal move has produced a win or draw, or forfeit() or agreeDraw() ended the game without a move event. */
   | { type: "finished"; result: GameStatus };
 
 /** Event type — used as the key in `on`/`off` for typed dispatch. */

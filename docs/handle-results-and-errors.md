@@ -17,7 +17,7 @@ const result = await game.playMove(4);
 switch (result.status) {
   case 'success': break; // value is undefined; run() returns the final result.
   case 'rejected': console.log(result.reason); break; // For example 'already_selected'.
-  case 'aborted': break; // stop, restart, undo, forfeit or dispose superseded this action.
+  case 'aborted': break; // stop, restart, undo, forfeit, agreeDraw or dispose superseded this action.
   case 'error': console.error(result.error.code, result.error.message); break; // AI failure.
 }
 ```
@@ -33,6 +33,7 @@ switch (result.status) {
 | `undo()` | `UndoResult` | `no_history`, `disabled`, `disposed` |
 | `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disabled`, `disposed` |
 | `forfeit(player, reason?)` | `ForfeitResult` | `not_started`, `game_finished`, `disposed` |
+| `agreeDraw()` | `AgreeDrawResult` | `not_started`, `game_finished`, `disposed` |
 | `dispose()` | `void` | None; repeated disposal is safe |
 
 - Success carries `value: undefined`, except `run()`, whose value is the win or
@@ -43,7 +44,7 @@ switch (result.status) {
 - `disabled` means the game was created with `pause: false` (for `stop()`) or
   `undo: false` (for undo); see [Control a game](control-a-game.md#turn-off-undo-or-pause).
   A disposed game reports `disposed` instead.
-- `stop()`, `undo()` and `forfeit()` can report `aborted` when a callback they trigger starts
+- `stop()`, `undo()`, `forfeit()` and `agreeDraw()` can report `aborted` when a callback they trigger starts
   newer work; none of them runs the AI or returns an AI error.
 
 ## AI failures

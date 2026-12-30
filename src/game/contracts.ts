@@ -99,6 +99,9 @@ export type ForfeitReason = "resignation" | "timeout" | "abandonment";
 /** What decided a win: a completed line, or the reason the opponent forfeited. */
 export type WinReason = "line" | ForfeitReason;
 
+/** What decided a draw: the variant's drawRule for the position, or an agreement of the players. */
+export type DrawReason = "position" | "agreement";
+
 /** Finished game: a win with its winning symbol, reason and lines, or a draw. */
 export type FinishedGameStatus =
   | {
@@ -114,7 +117,11 @@ export type FinishedGameStatus =
      */
     readonly lines: readonly (readonly number[])[];
   }
-  | { readonly status: "draw" };
+  | {
+    readonly status: "draw";
+    /** The position, by the variant's drawRule, or an agreement of the players. */
+    readonly reason: DrawReason;
+  };
 
 /** Position result, separate from the session lifecycle phase. */
 export type GameStatus = RunningGameStatus | FinishedGameStatus;

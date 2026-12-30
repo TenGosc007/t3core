@@ -87,7 +87,7 @@ test("an early draw on 5x5 has no winner and leaves part of the board empty", as
     variant: "four-in-row-5x5",
     result: "draw",
     winner: null,
-    endReason: null,
+    endReason: "position",
     winningLines: [],
     totalMoves: 18,
     movesToWin: null,
@@ -151,6 +151,13 @@ test("a snapshot stored before 4.0, without the ultimate field, has the same sum
 test("a win stored before 5.0, without a reason, was won by a line", async () => {
   const game = await playPvp([0, 3, 1, 4, 2]);
   const stored = { ...game.snapshot, gameStatus: { status: "win", winner: "O", lines: [[0, 1, 2]] } };
+  expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
+  game.dispose();
+});
+
+test("a draw stored before 5.0, without a reason, was drawn by the position", async () => {
+  const game = await playPvp(EARLY_DRAW_5X5, "four-in-row-5x5");
+  const stored = { ...game.snapshot, gameStatus: { status: "draw" } };
   expect(Reflect.apply(summarizeGame, undefined, [stored])).toEqual(summarizeGame(game.snapshot));
   game.dispose();
 });

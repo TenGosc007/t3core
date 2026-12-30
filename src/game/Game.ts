@@ -23,6 +23,7 @@ import { Board } from "./Board";
 import { readVanishing } from "./vanishingState";
 
 const NO_LINES: readonly (readonly number[])[] = Object.freeze([]);
+const AGREED_DRAW: GameStatus = Object.freeze({ status: "draw", reason: "agreement" });
 
 /**
  * Internal game state, rules and history used by sessions.
@@ -233,8 +234,18 @@ export class Game implements IGame {
    * Emits {@link GameEvent.STATE_CHANGE} unless the game has already ended.
    */
   forfeit(player: PlayerSymbol, reason: ForfeitReason): void {
+    this._endWith(Object.freeze({ status: "win", winner: otherSymbol(player), reason, lines: NO_LINES }));
+  }
+
+  /** Ends a running game as a draw, with the same effects as {@link forfeit}. */
+  agreeDraw(): void {
+    this._endWith(AGREED_DRAW);
+  }
+
+  /** Replaces the running status with a result that the position does not show. */
+  private _endWith(status: GameStatus) {
     if (this._gameStatus.status !== "running") return;
-    this._gameStatus = Object.freeze({ status: "win", winner: otherSymbol(player), reason, lines: NO_LINES });
+    this._gameStatus = status;
     this._publishState();
   }
 
@@ -261,7 +272,7 @@ export class Game implements IGame {
   /** A new object on every read; the session snapshot keeps one per position. */
   get ultimate(): UltimateState | null {
     const state = this._strategy.getUltimateState?.(this.board, this.lastMove) ?? null;
-    // The rules read only the board, which does not show a forfeit: no small board is next then.
+    // The rules read only the board, which does not show a forfeit or agreed draw: no small board is next then.
     if (state === null || state.activeBoard === null || this._gameStatus.status === "running") return state;
     return Object.freeze({ ...state, activeBoard: null });
   }

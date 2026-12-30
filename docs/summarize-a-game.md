@@ -100,7 +100,7 @@ The times depend on the players and the machine.
 | `mode`, `variant` | The mode and the variant ID |
 | `settings` | The game's `undo`, `pause` and `timing` options |
 | `result`, `winner` | `'win'` with the winning symbol, or `'draw'` with `null` |
-| `endReason` | `'line'` for a completed line, or `'resignation'`, `'timeout'` or `'abandonment'` after a [forfeit](control-a-game.md#end-a-game-early); `null` for a draw |
+| `endReason` | `'line'` for a completed line, or `'resignation'`, `'timeout'` or `'abandonment'` after a [forfeit](control-a-game.md#end-a-game-early); for a draw `'position'` when the rules ended the game, or `'agreement'` |
 | `humanSymbol`, `outcome` | In singleplayer, the human's symbol and `'win'`, `'loss'` or `'draw'` from the human's point of view; `null` in the other modes |
 | `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw or a forfeit. |
 | `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made to complete a line (`null` for a draw or a forfeit) |
@@ -167,7 +167,7 @@ A seed reproduces the moves of the first game of an instance only:
 ## Measured time
 
 With `timing: true`, `snapshot.timing` holds `{ gameTimeMs, playerTimeMs: { O, X } }`
-in milliseconds, up to the latest move or a forfeit; after a win or draw it
+in milliseconds, up to the latest move, a forfeit or an agreed draw; after a win or draw it
 covers the whole game. Without timing it is `null`.
 
 - **Game time** is wall-clock time from the first `start()`, or the first
@@ -179,14 +179,14 @@ covers the whole game. Without timing it is `null`.
   `moveDelayMs` pauses or the time before the next `step()`, so engines
   compare fairly at any pace. An engine that yields while it calculates, such
   as `mcts`, also lets other work of your application run in that time.
-- **A forfeit** adds the unfinished turn to the player whose turn it was, which
-  can be the one who did not forfeit.
+- **A forfeit or agreed draw** adds the unfinished turn to the player whose turn it was, which
+  after a forfeit can be the other player.
 - `restart()` starts a new measurement. A human-driven game starts it at once,
   AI vs AI at its next `step()` or `run()`.
 - The clock keeps running while the page is hidden; the game cannot be paused.
 
 The time is read from `performance.now()` when moves happen; nothing ticks in
-between, so `snapshot.timing` changes only with a move, a forfeit or a restart.
+between, so `snapshot.timing` changes only with a move, an early end or a restart.
 
 Times measured in the player's browser or process can be manipulated. When a
 ranking depends on them, measure on your server as well.
@@ -228,8 +228,9 @@ new game's first turn.
 
 The summary contains only numbers, strings, booleans, `null`, arrays and
 plain objects, so `JSON.stringify(summary)` stores or sends it as is. Check
-`schemaVersion` when you read stored summaries, and `isWinReason()` when you
-read a reason from untrusted data; `WIN_REASONS` lists them. To accept only fair ranked
+`schemaVersion` when you read stored summaries, and `isWinReason()` or
+`isDrawReason()` when you read a reason from untrusted data; `WIN_REASONS` and
+`DRAW_REASONS` list them. To accept only fair ranked
 games, check `settings.undo === false` before storing a result.
 
 ## Next steps

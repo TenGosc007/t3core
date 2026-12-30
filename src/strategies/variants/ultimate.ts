@@ -9,7 +9,7 @@ import { getWinnerFromFields, getWinningLines } from "@/utils/getWinnerFromField
 import { WINNING_COMBINATIONS_3X3 } from "./classic3x3";
 import { SMALL_BOARD_CELLS, SMALL_BOARD_LINES, smallBoardOf, smallCellOf, ULTIMATE_SIZE } from "./ultimateBoard";
 
-const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw" });
+const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw", reason: "position" });
 const RUNNING: Readonly<GameStatus> = Object.freeze({ status: "running" });
 const NO_MOVES: readonly number[] = Object.freeze([]);
 

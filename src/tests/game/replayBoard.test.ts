@@ -85,7 +85,7 @@ test("a replayed position draws by repetition and refuses the moves replayBoard 
   expect(replayPosition("vanishing-3x3", moves.slice(0, 21)))
     .toMatchObject({ gameStatus: { status: "running" }, vanishing: { O: 0, X: 7 } });
   expect(replayPosition("vanishing-3x3", moves))
-    .toMatchObject({ gameStatus: { status: "draw" }, vanishing: { O: null, X: null } });
+    .toMatchObject({ gameStatus: { status: "draw", reason: "position" }, vanishing: { O: null, X: null } });
   expect(() => replayPosition("classic-3x3", [O(4), X(4)])).toThrow(new RangeError("Move 1 takes an occupied cell: 4."));
   // @ts-expect-error Unknown variant ID.
   expect(() => replayPosition("classic-4x4", [])).toThrow(RangeError);

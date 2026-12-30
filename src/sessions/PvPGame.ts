@@ -1,5 +1,5 @@
 import type { SessionOptions } from "./BaseSession";
-import type { GameSession, PlayMoveResult, StartResult } from "./types";
+import type { AgreeDrawResult, GameSession, PlayMoveResult, StartResult } from "./types";
 import type { Game } from "@/game/Game";
 
 import { PlayerMoveStatus } from "@/game/types/Game.types";
@@ -15,6 +15,13 @@ export class PvPGame extends BaseSession implements GameSession {
 
   start(): Promise<StartResult> {
     return this._startSession();
+  }
+
+  /** Ends the game as a draw that the players agreed on. */
+  // Called through the facade wrapper, which fallow does not resolve.
+  // fallow-ignore-next-line unused-class-member
+  agreeDraw(): AgreeDrawResult {
+    return this._endEarly(() => this._game.agreeDraw());
   }
 
   async playMove(index: number): Promise<PlayMoveResult> {

@@ -29,9 +29,9 @@ function readStatus(game: Game, previous?: SessionSnapshot): GameStatus {
   const status = game.gameStatus;
   if (status.status === "running") return RUNNING;
   if (status.status === "draw") {
-    return previous?.gameStatus.status === "draw"
+    return previous?.gameStatus.status === "draw" && previous.gameStatus.reason === status.reason
       ? previous.gameStatus
-      : Object.freeze({ status: "draw" });
+      : Object.freeze({ status: "draw", reason: status.reason });
   }
   const winner = parsePlayerSymbol(status.winner);
   // Game keeps one status object per position, so phase-only changes share its lines.
@@ -70,7 +70,7 @@ export function createSnapshot(
   const moves = game.moves;
   const unchanged = previous?.board === board;
   const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
-  // A forfeit ends the game on the same board, and then no symbol or small board is next.
+  // A forfeit or agreed draw ends the game on the same board, and then no symbol or small board is next.
   const samePosition = unchanged && previous.gameStatus.status === gameStatus.status;
   let undoTargets: readonly number[] = EMPTY;
   if (settings.undo) {

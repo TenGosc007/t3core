@@ -1,6 +1,6 @@
 /** A serializable summary of a finished game, computed from its snapshot. */
 import type { AIPlayerSummary, GameSettings, SessionMode, SessionSnapshot } from "./state/types";
-import type { FinishedGameStatus, PlayerSymbol, VariantId, WinReason } from "@/game/contracts";
+import type { DrawReason, FinishedGameStatus, PlayerSymbol, VariantId, WinReason } from "@/game/contracts";
 
 import { isVariantId } from "@/game/constants";
 
@@ -43,8 +43,8 @@ export type GameSummary = {
   readonly result: "win" | "draw";
   /** The winning symbol, or null for a draw. */
   readonly winner: PlayerSymbol | null;
-  /** What decided a win: a completed line or the reason of a forfeit; null for a draw. */
-  readonly endReason: WinReason | null;
+  /** What decided a win, a completed line or the reason of a forfeit, or a draw, the position or an agreement. */
+  readonly endReason: WinReason | DrawReason;
   /** The human's symbol in singleplayer, otherwise null. */
   readonly humanSymbol: PlayerSymbol | null;
   /** The result from the human's point of view in singleplayer, otherwise null. */
@@ -91,11 +91,10 @@ function summarizePlayer(snapshot: SessionSnapshot, symbol: PlayerSymbol, totalC
   });
 }
 
-/** The reason of a win; snapshots stored before 5.0 have none, and could only be won by a line. */
-function endReasonOf(status: FinishedGameStatus): WinReason | null {
-  if (status.status === "draw") return null;
-  const { reason = "line" }: { readonly reason?: WinReason } = status;
-  return reason;
+/** The reason of the result; snapshots stored before 5.0 have none, because only the position could end a game. */
+function endReasonOf(status: FinishedGameStatus): WinReason | DrawReason {
+  const { reason }: { readonly reason?: WinReason | DrawReason } = status;
+  return reason ?? (status.status === "win" ? "line" : "position");
 }
 
 /** The result for the human in singleplayer; null in the other modes. */

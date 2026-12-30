@@ -2,7 +2,8 @@
 
 t3core has three modes. Each instance exposes only the actions of its mode,
 at runtime and in TypeScript: human-driven games have `start()`,
-`playMove()` and [`forfeit()`](control-a-game.md#end-a-game-early), AI-vs-AI games have `step()` and `run()`.
+`playMove()` and [`forfeit()`](control-a-game.md#end-a-game-early)
+(PvP also `agreeDraw()`), AI-vs-AI games have `step()` and `run()`.
 
 | Mode | Players | Entry points | After restart |
 | --- | --- | --- | --- |
@@ -53,7 +54,7 @@ draw as soon as neither player can still complete a line.
   moves. With `n` empty cells, the player to move has `ceil(n / 2)` moves left
   and the other player `floor(n / 2)`.
 - The draw finishes the game like any other: the move emits `finished` with
-  `{ result: { status: 'draw' } }`, the phase becomes `finished` and
+  `{ result: { status: 'draw', reason: 'position' } }`, the phase becomes `finished` and
   `legalMoves` is empty, while some cells of `board` stay empty.
 - The rule never ends a game that some order of the remaining moves could
   still win. Undo returns to a running position as usual.
@@ -176,7 +177,7 @@ const game = new TicTacToe({
 
 await game.step(); // Exactly one move; no start() needed.
 const result = await game.run(); // Remaining moves to a win or draw.
-if (result.status === 'success') console.log(result.value); // { status: 'draw' } or a win.
+if (result.status === 'success') console.log(result.value); // { status: 'draw', reason: 'position' } or a win.
 ```
 
 - `aiPlayers` lists the `O` player first. Each player gets its own engine

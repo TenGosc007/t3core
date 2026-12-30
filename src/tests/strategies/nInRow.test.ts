@@ -134,7 +134,7 @@ describe.each([
 
 test("a draw is declared once every line holds both symbols", () => {
   const fields = parse("OX.OO", "OXOXO", "OOX.X", "XXXOO", "OXXXO");
-  expect(fourInRow5x5Strategy.getStatus(fields)).toEqual({ status: "draw" });
+  expect(fourInRow5x5Strategy.getStatus(fields)).toEqual({ status: "draw", reason: "position" });
   expect(fourInRow5x5Strategy.getLegalMoves(fields, "X")).toEqual([]);
   expect(fourInRow5x5Strategy.isLegalMove(fields, 2, "X")).toBe(false);
 });
@@ -144,7 +144,7 @@ test("a line without opposing symbols is dead when its owner has too few moves l
   // 4-9-14-19 holds no X but needs two more O.
   const fields = parse("OXOO.", "XXOXO", "XOOXO", "XOXX.", "OXOOX");
   expect([4, 9, 14, 19].some((index) => fields[index] === "X")).toBe(false);
-  expect(fourInRow5x5Strategy.getStatus(fields)).toEqual({ status: "draw" });
+  expect(fourInRow5x5Strategy.getStatus(fields)).toEqual({ status: "draw", reason: "position" });
 });
 
 test("classic 3x3 keeps full-board draws, even when no line is winnable", () => {

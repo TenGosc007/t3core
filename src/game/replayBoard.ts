@@ -57,7 +57,7 @@ export function replayBoard(variant: VariantId | VariantDescriptor, moves: reado
  * @param variant - The variant the moves were played on: `snapshot.variant`, or a variant ID.
  * @param moves - `{ player, position }` moves, oldest first, with zero-based positions.
  * @returns A new frozen position; its fields equal those of the snapshot after the same moves,
- *   except that a forfeit is not a move: a forfeited game replays as running.
+ *   except that a forfeit or agreed draw is not a move: such a game replays as running.
  * @throws {RangeError} For an unknown variant or a move that breaks the rules.
  * @throws {TypeError} When `moves` is not an array of `{ player, position }` objects.
  * @example

@@ -110,13 +110,13 @@ describe("result", () => {
   test("the game is drawn once every line of small boards is blocked for both", () => {
     // O X O / O X X / X O and an open board: neither player has a line left.
     const blocked = [O_WON, X_WON, O_WON, O_WON, X_WON, X_WON, X_WON, O_WON];
-    expect(rules.getStatus(parse(...blocked, OPEN))).toEqual({ status: "draw" });
+    expect(rules.getStatus(parse(...blocked, OPEN))).toEqual({ status: "draw", reason: "position" });
     // With the last small board of a line still open, X can win the bottom row.
     const open = [O_WON, X_WON, O_WON, O_WON, O_WON, X_WON, X_WON, X_WON, OPEN];
     expect(rules.getStatus(parse(...open)).status).toBe("running");
     // Unless X has no line left inside it, and O none either.
     expect(rules.getStatus(parse(...open.slice(0, -1), "OXOOXX.O.")).status).toBe("running");
-    expect(rules.getStatus(parse(...open.slice(0, -1), FULL))).toEqual({ status: "draw" });
+    expect(rules.getStatus(parse(...open.slice(0, -1), FULL))).toEqual({ status: "draw", reason: "position" });
   });
 });
 

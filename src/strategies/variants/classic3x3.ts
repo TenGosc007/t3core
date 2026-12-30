@@ -17,10 +17,13 @@ const descriptor = Object.freeze({
   smallBoards: null, markLimit: null,
 });
 
+const DRAW: Readonly<GameStatus> = Object.freeze({ status: "draw", reason: "position" });
+const RUNNING: Readonly<GameStatus> = Object.freeze({ status: "running" });
+
 function getStatus(fields: BoardSnapshot): Readonly<GameStatus> {
   const win = getWinningLines(fields, WINNING_COMBINATIONS_3X3);
   if (win !== null) return Object.freeze({ status: "win", winner: win.winner, reason: "line", lines: Object.freeze(win.lines) });
-  return Object.freeze({ status: fields.every((field) => typeof field === "string") ? "draw" : "running" });
+  return fields.every((field) => typeof field === "string") ? DRAW : RUNNING;
 }
 
 function isLegalMove(fields: BoardSnapshot, index: number): boolean {

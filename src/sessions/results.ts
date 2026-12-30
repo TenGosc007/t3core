@@ -143,5 +143,8 @@ export type ForfeitResult =
   | ActionRejected<"not_started" | "game_finished" | "disposed">
   | ActionAborted;
 
+/** Synchronous agreeDraw outcome, with the refusals of a forfeit. */
+export type AgreeDrawResult = ForfeitResult;
+
 /** Internal completion of an operation that has already passed its guards. */
 export type OperationResult = ActionSuccess | ActionAborted | ActionError;

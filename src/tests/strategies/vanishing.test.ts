@@ -96,7 +96,7 @@ describe("repetition", () => {
     const game = new Game({ variant: "vanishing-3x3" });
     let ply = 0;
     while (game.gameStatus.status === "running") play(game, [cells[ply++] ?? -1]);
-    expect(game.gameStatus).toEqual({ status: "draw" });
+    expect(game.gameStatus).toEqual({ status: "draw", reason: "position" });
     // Six plies fill both players' symbols, and the cycle has eight.
     expect(ply).toBe(6 + 8 + 8);
     expect(replayBoard("vanishing-3x3", game.moves)).toEqual(game.board);
@@ -109,13 +109,13 @@ describe("repetition", () => {
     expect(game.gameStatus).toEqual({ status: "running" });
     const other = game.getLegalMoves().find((cell) => cell !== cells[21]);
     play(game, [other ?? -1]);
-    expect(game.gameStatus).not.toEqual({ status: "draw" });
+    expect(game.gameStatus).not.toEqual({ status: "draw", reason: "position" });
   });
 
   test("the same cells in another order of age are another position", () => {
     const rules = resolveGameStrategy({ variant: "vanishing-3x3" });
     const board = replayBoard("vanishing-3x3", moves(cells.slice(0, 22 - 8)));
-    expect(rules.getStatus(board, moves(cells.slice(0, 22)))).toEqual({ status: "draw" });
+    expect(rules.getStatus(board, moves(cells.slice(0, 22)))).toEqual({ status: "draw", reason: "position" });
     expect(rules.getStatus(board)).toEqual({ status: "running" });
     const swapped = [...cells.slice(0, 22)];
     [swapped[0], swapped[2]] = [swapped[2] ?? 0, swapped[0] ?? 0];

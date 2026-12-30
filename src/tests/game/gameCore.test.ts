@@ -31,7 +31,7 @@ test("Check if the game ends in a draw", () => {
   game.savePlayerMove(6);
   game.savePlayerMove(8);
 
-  expect(game.gameStatus).toEqual({ status: "draw" });
+  expect(game.gameStatus).toEqual({ status: "draw", reason: "position" });
 });
 
 test("Reset the game", () => {
