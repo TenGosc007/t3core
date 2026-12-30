@@ -56,7 +56,7 @@ export const ALPHA_BETA_CONFIG: Readonly<Record<AIDifficulty, AlphaBetaSettings>
  * Ranges of the custom difficulty on classic 3x3, published as provider metadata.
  * Defaults come from the normal preset; nine plies cover every 3x3 game.
  */
-export const ALPHA_BETA_CUSTOM_PARAMETERS: AICustomParameters = Object.freeze({
+const ALPHA_BETA_CUSTOM_PARAMETERS: AICustomParameters = Object.freeze({
   maxDepth: Object.freeze({ type: "integer", min: 1, max: 9, default: ALPHA_BETA_CONFIG.normal.maxDepth }),
   mistakeRate: Object.freeze({ type: "number", min: 0, max: 1, default: ALPHA_BETA_CONFIG.normal.mistakeRate }),
 });
