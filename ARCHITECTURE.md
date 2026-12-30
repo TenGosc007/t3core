@@ -13,7 +13,7 @@ The public API is the set of values and types re-exported by
 `AIProviderError`, the pure [`summarizeGame`](src/sessions/summary.ts) and
 [`replayBoard` and `replayPosition`](src/game/replayBoard.ts), and frozen enumerations, each with its type guard:
 [session](src/sessions/constants.ts) `SESSION_MODES`, `SESSION_PHASES`, `REJECTION_REASONS` and `ENGINE_ERROR_CODES`;
-[game](src/game/constants.ts) `PLAYER_SYMBOLS` and `VARIANT_IDS`; the
+[game](src/game/constants.ts) `PLAYER_SYMBOLS`, `VARIANT_IDS`, `FORFEIT_REASONS`, `WIN_REASONS` and `DRAW_REASONS`; the
 [engine list](src/ai/providers/players.ts) `AI_ENGINE_IDS`; and the
 [difficulty list](src/ai/difficulty.ts) `AI_DIFFICULTIES`. Other exports are types.
 Contract tests check that each enumeration lists exactly the members of its union type.
@@ -31,7 +31,7 @@ public to npm consumers.
 
 The [README](README.md) and the [guides](docs/README.md) describe public usage
 and action outcomes; the [provider guide](docs/ai-providers.md) covers custom AI
-engines, and the migration guides ([4.0](docs/v4-migration.md), [3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
+engines, and the migration guides ([5.0](docs/v5-migration.md), [4.0](docs/v4-migration.md), [3.0](docs/v3-migration.md), [2.0](docs/v2-migration.md)) cover breaking changes.
 
 | Module | Responsibility | Boundary |
 | --- | --- | --- |
@@ -163,7 +163,8 @@ board history.
 
 `Game.snapshot` caches `{ board, currentPlayer, gameStatus }`. Its reference
 remains stable between accepted state operations and changes after a
-successful `savePlayerMove`, successful `backToMove`, or `reset`. Rejected
+successful `savePlayerMove`, successful `backToMove`, `forfeit` or
+`agreeDraw` of a running game, or `reset`. Rejected
 moves do not replace it. Its board array is always frozen at runtime. The
 low-level snapshot wrapper is not frozen, and status freezing is not a general
 low-level guarantee; treat the surrounding objects as read-only too.
@@ -178,7 +179,8 @@ descriptions are frozen once per session and shared by every snapshot. With
 `undo: false`, undo targets are always empty. The entire snapshot, including
 nested arrays and metadata, is frozen. Repeated reads reuse its reference. A
 phase-only change reuses the board, the legal-moves, moves and undo-target
-arrays, `ultimate` and `vanishing`; disposal replaces the undo targets with an
+arrays, `ultimate` and `vanishing`; a forfeit or agreed draw keeps the board but replaces the
+last two, because nothing is next any more; disposal replaces the undo targets with an
 empty array. Session `movesCount` is the length of `moves` for the current
 position; it does not count retained future history. A win result carries every
 line completed by the final move; the rules return frozen references to their
@@ -188,7 +190,8 @@ winning combinations or windows. On the larger boards a run longer than
 Snapshot types encode valid phase/result/input combinations. Narrowing on
 `phase` determines input availability and the result: `finished` has a terminal
 result and disables play, while `error` carries an AI error and a running
-position. PvP cannot enter AI phases; AI-vs-AI cannot enter `human-turn`.
+position. PvP and remote games cannot enter AI phases; AI-vs-AI cannot enter `human-turn`,
+and only a remote game enters `remote-turn`.
 Disposed snapshots preserve the previous result/error but disable play and undo.
 
 Types cannot prove board length, numeric bounds, occupancy, turn ownership or
@@ -213,7 +216,7 @@ There are three notification surfaces:
 
 | Surface | Payload | When it notifies |
 | --- | --- | --- |
-| `Game.on(GameEvent.STATE_CHANGE, handler)` | `GameEventPayload`: `{ board, currentPlayer, gameStatus }` | Synchronously after an accepted move, history restore, or reset has updated the snapshot. |
+| `Game.on(GameEvent.STATE_CHANGE, handler)` | `GameEventPayload`: `{ board, currentPlayer, gameStatus }` | Synchronously after an accepted move, forfeit, agreed draw, history restore, or reset has updated the snapshot. |
 | Session/facade `subscribe(callback)` | No arguments; read `getSnapshot()` in the callback. | After session moves, phase changes, errors and reset, in every mode. |
 | Session/facade `on(event, handler)` | Typed gameplay payload from `GameSessionEventPayload`. | During session operations, as described below. |
 
@@ -229,13 +232,13 @@ Session events carry these payloads, without a `type` field:
 | `move` | `{ player, position, removed }` | A move has been applied; `removed` is the cell whose symbol vanished with it, or `null`. |
 | `turn` | `{ player }` | Control passes to the next player; human-driven `start()` also announces the opening human turn. |
 | `ai-thinking` | `{ player }` | An AI calculation is about to start. |
-| `finished` | `{ result }` | The session reached a win or draw. |
+| `finished` | `{ result }` | The session reached a win or draw, with a terminal move, a forfeit or an agreed draw. |
 
 When callbacks do not invalidate the operation or throw, an accepted move updates
 Game and emits `STATE_CHANGE`. The session then commits its full snapshot and
 notifies session/facade subscribers before emitting `move`. A terminal move
 is followed by `finished`.
-A nonterminal PvP or AI move is followed by `turn`. A nonterminal human move
+A nonterminal PvP, remote or AI move is followed by `turn`. A nonterminal human move
 in single-player instead starts `ai-thinking` and the AI calculation; the
 AI's reply then emits its own `move` and `turn` or `finished`. Subscribers
 observe both board snapshots separately. If the human ends the game, there
@@ -274,7 +277,9 @@ stateDiagram-v2
     idle --> active: start / step / run
     active --> paused: stop
     paused --> active: start / step / run
-    active --> finished: terminal move
+    active --> finished: terminal move / forfeit / agreeDraw
+    paused --> finished: forfeit / agreeDraw
+    error --> finished: forfeit
     active --> error: AI failure
     finished --> active: undo
     error --> active: undo with history
@@ -315,6 +320,7 @@ listeners before starting a session.
 | `pvp` | `start()`, then `playMove(index)` | Human turn; undo restores one move. |
 | `singleplayer` | `start()`, then `playMove(index)`; start/resume calculates an AI turn when needed. | Restart starts automatically; undo restores the last human decision and any AI reply. |
 | `aivsai` | `step()` for one move or `run()` to completion. | `ai-ready` without autoplay; undo restores one move. |
+| `remote` | `start()`, then `playMove(index)` for the local and `receiveMove(index, moveNumber)` for the other player. | Neither; `undo` and `stop` are refused with `disabled` and the facade has no `restart`. |
 
 [`BaseSession`](src/sessions/BaseSession.ts) owns generation/operation guards,
 shared lifecycle actions, snapshot publication and event dispatch. Snapshot
@@ -345,11 +351,11 @@ request settles, so a stale request never clears a newer one. The read-only
 demand from these marks; nothing ticks between them. Moves are recorded after
 the generation check, before publication, so stale answers add nothing and a
 move's snapshot already carries its time. The clock replaces its frozen timing
-only when a move is recorded or restart resets it, so phase-only snapshots keep
+only when a move or an early end is recorded or restart resets it, so phase-only snapshots keep
 the reference and timing adds no publications. Tests inject the time source
 through the session constructors.
 
-`restart`, `stop`, valid `undo` and `dispose` invalidate old work before callbacks.
+`restart`, `stop`, `forfeit`, `agreeDraw`, valid `undo` and `dispose` invalidate old work before callbacks.
 Every asynchronous continuation checks generation and operation identity before
 validation or mutation and after helpers/callbacks. Old actions promptly report
 `aborted` even if a strategy never resolves. Late rejections are consumed without
@@ -380,6 +386,33 @@ invalidating operations, so a no-history or invalid-target refusal does not
 cancel work. `undoTo` of the current `movesCount` succeeds before any of this:
 it neither cancels work nor publishes, so history views can list the current
 position without special cases.
+
+`forfeit(player, reason)` of the human-driven modes validates its arguments, then
+its phase, and only then invalidates operations. `Game.forfeit` replaces the
+status and keeps the board and moves; the variant rules know nothing about it,
+so a history restore or reset, which derive the status from the position,
+remove the result, and replayed moves do not reproduce it. The clock adds the
+unfinished turn to the player to move. One publication is followed by
+`finished`, without `move`. In singleplayer only the human can forfeit.
+`agreeDraw()` of PvP and remote games shares this path in `BaseSession._endEarly`; the offer and
+its acceptance belong to the application.
+
+[`TwoPlayerSession`](src/sessions/TwoPlayerSession.ts) holds what
+[`PvPGame`](src/sessions/PvPGame.ts) and [`RemoteGame`](src/sessions/RemoteGame.ts)
+share: applying one human move with its publication and events. `RemoteGame`
+adds turn ownership. `_readyPhase` compares the current player with the local
+symbol, and `receiveMove` compares the move number with the history before it
+looks at the turn or the result, so a repeated message is always reported as a
+duplicate. A received move during event delivery waits like a local one, and
+waiting moves are applied in the order they arrived. Transport, player identity,
+game IDs and disputes between the two sides belong to the application.
+
+The `initialMoves` option fills `Game` before its session exists. `buildSession`
+checks the list with the replay of `replayBoard` and applies it through
+`savePlayerMove`, before it creates any AI strategy, so an invalid list leaves
+nothing to release. The session then starts in `idle`, or `finished` when the
+moves end the game, and undo keeps `idle`. `SessionClock` cannot know the time of
+those moves, so the option excludes `timing`.
 
 `dispose` marks the instance closed before notifications, publishes a final
 frozen snapshot preserving board/result/error, and removes all listeners in

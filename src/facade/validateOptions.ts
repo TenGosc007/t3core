@@ -6,9 +6,9 @@ import { isPlayerSymbol } from "@/game/constants";
 
 type Options = TicTacToeOptions<readonly AIProvider[]>;
 
-const COMMON_KEYS = ["mode", "variant", "aiProviders", "undo", "pause", "timing"] as const;
+const COMMON_KEYS = ["mode", "variant", "aiProviders", "undo", "pause", "timing", "initialMoves"] as const;
 /** Fields typed as optional `never` in other modes, so TypeScript allows undefined. */
-const MODE_KEYS: readonly string[] = ["humanSymbol", "ai", "aiPlayers"];
+const MODE_KEYS: readonly string[] = ["humanSymbol", "localSymbol", "ai", "aiPlayers"];
 
 /** Guard JavaScript callers as well as declarations; unknown options are errors. */
 export function validateOptions(options: Options): void {
@@ -28,7 +28,18 @@ export function validateOptions(options: Options): void {
   if (options.aiProviders !== undefined && !Array.isArray(options.aiProviders)) {
     throw new TypeError("aiProviders must be an array.");
   }
-  resolveSettings(options);
+  validateInitialMoves(options.initialMoves, resolveSettings(options));
+}
+
+/** Check the shape of the list and its settings; buildSession checks each move against the rules. */
+function validateInitialMoves(moves: unknown, { timing }: GameSettings): void {
+  if (moves === undefined) return;
+  if (!Array.isArray(moves)) {
+    throw new TypeError("initialMoves must be an array of { player, position } moves.");
+  }
+  if (timing) {
+    throw new TypeError("Option initialMoves requires timing: false, because the time of those moves is unknown.");
+  }
 }
 
 /** Read a boolean option; undefined means the default. */
@@ -41,16 +52,20 @@ function readFlag(options: Options, key: "undo" | "pause" | "timing", fallback: 
 
 /**
  * The undo, pause and timing options with their defaults, frozen. Timing
- * requires a game that can be neither undone nor paused.
+ * requires a game that can be neither undone nor paused; a remote game never can.
  */
 export function resolveSettings(options: Options): GameSettings {
+  const remote = options.mode === "remote";
   const settings = {
-    undo: readFlag(options, "undo", true),
-    pause: readFlag(options, "pause", true),
+    undo: readFlag(options, "undo", !remote),
+    pause: readFlag(options, "pause", !remote),
     timing: readFlag(options, "timing", false),
   };
   if (settings.timing && (settings.undo || settings.pause)) {
     throw new TypeError("Option timing requires undo: false and pause: false.");
+  }
+  if (remote && (settings.undo || settings.pause)) {
+    throw new TypeError("A remote game supports neither undo nor pause.");
   }
   return Object.freeze(settings);
 }
@@ -79,7 +94,7 @@ function validateModeOptions(options: Options): readonly string[] {
     case "pvp":
       return [];
     case "singleplayer":
-      validateHumanSymbol(options.humanSymbol);
+      if (options.humanSymbol !== undefined) validateSymbol(options.humanSymbol, "Human");
       return ["humanSymbol", "ai"];
     case "aivsai": {
       // Omitted players use the defaults; holes and undefined slots would otherwise
@@ -92,14 +107,18 @@ function validateModeOptions(options: Options): readonly string[] {
       }
       return ["aiPlayers"];
     }
+    case "remote":
+      validateSymbol(options.localSymbol, "Local");
+      return ["localSymbol"];
     default:
       throw new RangeError("Unsupported game mode: " + mode);
   }
 }
 
-/** An omitted symbol defaults to O; otherwise a string that is O or X. */
-function validateHumanSymbol(symbol: unknown): void {
-  if (symbol === undefined) return;
-  if (typeof symbol !== "string") throw new TypeError("Human symbol must be a string.");
-  if (!isPlayerSymbol(symbol)) throw new RangeError("Unsupported human symbol: " + symbol + ". Use O or X.");
+/** The symbol of a human or local player: a string that is O or X. */
+function validateSymbol(symbol: unknown, player: "Human" | "Local"): void {
+  if (typeof symbol !== "string") throw new TypeError(player + " symbol must be a string.");
+  if (!isPlayerSymbol(symbol)) {
+    throw new RangeError("Unsupported " + player.toLowerCase() + " symbol: " + symbol + ". Use O or X.");
+  }
 }

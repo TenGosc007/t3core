@@ -1,14 +1,17 @@
 # Play in each mode
 
-t3core has three modes. Each instance exposes only the actions of its mode,
-at runtime and in TypeScript: human-driven games have `start()` and
-`playMove()`, AI-vs-AI games have `step()` and `run()`.
+t3core has four modes. Each instance exposes only the actions of its mode,
+at runtime and in TypeScript: human-driven games have `start()`,
+`playMove()` and [`forfeit()`](control-a-game.md#end-a-game-early)
+(PvP also `agreeDraw()`), AI-vs-AI games have `step()` and `run()`. Remote games
+add `receiveMove()` and have no `restart()`.
 
 | Mode | Players | Entry points | After restart |
 | --- | --- | --- | --- |
 | `pvp` | Two humans on one device | `start()`, then `playMove(index)` | Human turn |
 | `singleplayer` | One human against one AI | `start()`, then `playMove(index)` | Starts automatically, including an AI opening |
 | `aivsai` | Two AI players | `step()` or `run()` | `ai-ready`; call `step()` or `run()` again |
+| `remote` | Two humans on two devices ([guide](play-over-a-network.md)) | `start()`, then `playMove(index)` and `receiveMove(index, moveNumber)` | Not available; create a new game |
 
 Symbols are always `O` and `X`, and `O` always opens the game.
 
@@ -53,7 +56,7 @@ draw as soon as neither player can still complete a line.
   moves. With `n` empty cells, the player to move has `ceil(n / 2)` moves left
   and the other player `floor(n / 2)`.
 - The draw finishes the game like any other: the move emits `finished` with
-  `{ result: { status: 'draw' } }`, the phase becomes `finished` and
+  `{ result: { status: 'draw', reason: 'position' } }`, the phase becomes `finished` and
   `legalMoves` is empty, while some cells of `board` stay empty.
 - The rule never ends a game that some order of the remaining moves could
   still win. Undo returns to a running position as usual.
@@ -86,7 +89,7 @@ await game.start();
 await game.playMove(10); // The center cell of the top left small board.
 console.log(game.snapshot.ultimate?.activeBoard); // 4, the center small board.
 console.log(game.snapshot.legalMoves); // [30, 31, 32, 39, 40, 41, 48, 49, 50]
-console.log(await game.playMove(0)); // { status: 'rejected', reason: 'illegal_move' }
+console.log(await game.playMove(0)); // { status: 'rejected', reason: 'wrong_small_board' }
 ```
 
 Cells keep one index from 0 to 80, row by row across the whole board. To show the
@@ -176,7 +179,7 @@ const game = new TicTacToe({
 
 await game.step(); // Exactly one move; no start() needed.
 const result = await game.run(); // Remaining moves to a win or draw.
-if (result.status === 'success') console.log(result.value); // { status: 'draw' } or a win.
+if (result.status === 'success') console.log(result.value); // { status: 'draw', reason: 'position' } or a win.
 ```
 
 - `aiPlayers` lists the `O` player first. Each player gets its own engine
@@ -269,5 +272,6 @@ see [Build a setup screen](build-a-setup-screen.md).
 
 ## Next steps
 
+- [Play over a network](play-over-a-network.md): the remote mode.
 - [Configure the AI](configure-the-ai.md).
 - [Control a game](control-a-game.md): stop, restart, undo and history.

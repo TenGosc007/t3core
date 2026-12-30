@@ -2,6 +2,7 @@ import type { AIConfig, GameMove } from "@/index";
 
 import { expect, test, vi } from "vitest";
 
+import { mulberry32, pickRandom } from "@/ai/rng";
 import { AI_DIFFICULTIES, replayBoard, summarizeGame, TicTacToe } from "@/index";
 
 const variant = "ultimate-9x9";
@@ -30,21 +31,44 @@ test("the descriptor names the small boards, which the other variants lack", () 
   });
   expect(variants.filter(({ smallBoards }) => smallBoards !== null)).toHaveLength(1);
   const { modes, aiEngines } = TicTacToe.getCapabilities({ variant });
-  expect(modes).toEqual(["pvp", "singleplayer", "aivsai"]);
+  expect(modes).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
   expect(aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
 });
 
-test("the snapshot shows where to play, and an illegal small board is refused", async () => {
+test("the snapshot shows where to play, and another small board is refused", async () => {
   const game = await startPvp(10);
   expect(game.snapshot.ultimate).toEqual({ activeBoard: 4, boards: Array(9).fill(null) });
   expect(game.snapshot.legalMoves).toEqual([30, 31, 32, 39, 40, 41, 48, 49, 50]);
   const before = game.snapshot;
-  expect(await game.playMove(0)).toEqual({ status: "rejected", reason: "illegal_move" });
+  expect(await game.playMove(0)).toEqual({ status: "rejected", reason: "wrong_small_board" });
   expect(game.snapshot).toBe(before);
   game.dispose();
   const classic = new TicTacToe({ mode: "pvp" });
   expect(classic.snapshot.ultimate).toBeNull();
   classic.dispose();
+});
+
+test("every refused empty cell of whole games names its reason", async () => {
+  const seen = new Set<string>();
+  for (const seed of [1, 2, 3]) {
+    const game = await startPvp();
+    const rng = mulberry32(seed);
+    while (game.snapshot.canPlay) {
+      const before = game.snapshot;
+      const { board, legalMoves, ultimate } = before;
+      // A directed player hears about the wrong board first, also when the chosen one is closed.
+      const reason = ultimate?.activeBoard === null ? "small_board_closed" : "wrong_small_board";
+      for (const [cell, field] of board.entries()) {
+        if (typeof field !== "number" || legalMoves.includes(cell)) continue;
+        expect(await game.playMove(cell)).toEqual({ status: "rejected", reason });
+        seen.add(reason);
+      }
+      expect(game.snapshot).toBe(before);
+      await game.playMove(pickRandom(legalMoves, rng));
+    }
+    game.dispose();
+  }
+  expect([...seen].sort()).toEqual(["small_board_closed", "wrong_small_board"]);
 });
 
 test("undo and restart bring back the small board to play in", async () => {

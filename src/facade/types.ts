@@ -1,6 +1,7 @@
 import type { CapabilitiesOptions, GameCapabilities, SelectableVariant, VariantsOptions } from "./catalog/types";
-import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
+import type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, RemoteOptions, TicTacToeOptions } from "./options";
 import type { AIProvider } from "@/ai/providers/types";
+import type { ForfeitReason } from "@/game/contracts";
 import type { BoardSnapshot } from "@/game/types/Board.types";
 import type { GameStatus } from "@/game/types/Game.types";
 import type { PlayerSymbol } from "@/game/types/Symbol.types";
@@ -8,7 +9,10 @@ import type { SessionMode, SnapshotFor } from "@/sessions/state/types";
 import type {
   GameSessionEventPayload,
   GameSessionEventType,
+  AgreeDrawResult,
+  ForfeitResult,
   PlayMoveResult,
+  ReceiveMoveResult,
   RestartResult,
   StepResult,
   StopResult,
@@ -19,7 +23,7 @@ import type {
   StartResult,
 } from "@/sessions/types";
 
-export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, TicTacToeOptions } from "./options";
+export type { PvpOptions, SinglePlayerOptions, AivsAiOptions, HumanOptions, RemoteOptions, TicTacToeOptions } from "./options";
 
 /** Common read-only accessors shared by all instance interfaces. */
 type InstanceAccessors<Mode extends SessionMode> = {
@@ -45,9 +49,9 @@ type InstanceAccessors<Mode extends SessionMode> = {
   readonly movesCount: number;
   /**
    * Milliseconds spent in the current turn so far, for a running clock; null
-   * without the timing option. A human turn counts from the previous move or
-   * the start of the game, an AI turn from the start of its calculation; other
-   * phases report 0. Reading it publishes nothing. This function is bound and
+   * without the timing option. A human turn, local or remote, counts from the
+   * previous move or the start of the game, an AI turn from the start of its
+   * calculation; other phases report 0. Reading it publishes nothing. This function is bound and
    * stable, so a timer can call it directly.
    * @example
    * const { timing, currentPlayer } = game.getSnapshot();
@@ -94,14 +98,6 @@ type InstanceEvents = {
     handler: (payload: GameSessionEventPayload<K>) => void,
   ): unknown;
   /**
-   * Cancels pending work, clears the board and history, and clears AI errors.
-   * Human-driven games start automatically, including an AI opening when needed.
-   * AI-vs-AI returns to ai-ready; call step() or run() to continue.
-   * Retains AI resources and their RNG sequences.
-   * @returns Success, disposed refusal, cancellation or an AI failure during opening.
-   */
-  restart(): Promise<RestartResult>;
-  /**
    * Synchronously cancels pending work and pauses without clearing the board.
    * Resume with start() in human modes or step()/run() in AI-vs-AI.
    * In idle, paused, finished or error state with no pending work, this is a no-op.
@@ -113,7 +109,7 @@ type InstanceEvents = {
    * Cancels pending work and restores the previous decision without starting AI.
    * PvP and AI-vs-AI undo one ply. Singleplayer undoes the last human move and
    * its AI reply, if any. An AI opening alone cannot be undone.
-   * A valid undo clears AI errors and preserves pause. No history means no cancellation.
+   * A valid undo clears AI errors and preserves pause, and idle before the start. No history means no cancellation.
    * A game created with undo: false refuses it with disabled.
    * @returns Success, no_history/disabled/disposed refusal, or aborted after a superseding callback.
    */
@@ -145,8 +141,58 @@ type InstanceEvents = {
   dispose(): void;
 };
 
+/** Ending a human-driven game before a line or draw decides it. */
+type ForfeitAction = {
+  /**
+   * Ends the game: `player` loses and the opponent wins without a completed line.
+   * Use it for a resignation, or to record a timeout or a player who left, which
+   * your application detects. In a remote game, call it on both sides.
+   * Works in either player's turn, while the AI calculates, while paused and
+   * after an AI failure, also with pause: false.
+   * Cancels pending work, publishes one finished snapshot and emits finished
+   * without a move event. The board and moves stay, so undo() removes the
+   * result together with the last decision, and replaying the moves does not
+   * reproduce it.
+   * @param player - The symbol that loses. In singleplayer only the human's symbol.
+   * @param reason - resignation (default), timeout or abandonment.
+   * @returns Success, a not_started/game_finished/disposed refusal, or aborted
+   *   after a superseding callback.
+   * @throws {TypeError} If an argument is not a string.
+   * @throws {RangeError} If the symbol or reason is unsupported, or the symbol is
+   *   the AI's. Validate untrusted input with isPlayerSymbol() and isForfeitReason().
+   * @example
+   * game.forfeit("X"); // X resigns and O wins.
+   * game.forfeit("X", "timeout");
+   */
+  forfeit(player: PlayerSymbol, reason?: ForfeitReason): ForfeitResult;
+};
+
+/** Starting over; a remote game has none, because both sides must agree on a new game. */
+type RestartAction = {
+  /**
+   * Cancels pending work, clears the board and history, including initialMoves, and clears AI errors.
+   * Human-driven games start automatically, including an AI opening when needed.
+   * AI-vs-AI returns to ai-ready; call step() or run() to continue.
+   * Retains AI resources and their RNG sequences.
+   * @returns Success, disposed refusal, cancellation or an AI failure during opening.
+   */
+  restart(): Promise<RestartResult>;
+};
+
+/** Ending a game between two people by agreement. */
+type AgreeDrawAction = {
+  /**
+   * Ends the game as a draw that both players agreed on. Your application asks
+   * the players; this call only records their agreement. It works in the same
+   * phases as forfeit() and has the same effects and refusals.
+   * @returns Success, a not_started/game_finished/disposed refusal, or aborted
+   *   after a superseding callback.
+   */
+  agreeDraw(): AgreeDrawResult;
+};
+
 /** PvP instance with human input and shared lifecycle actions. No `step`/`run`. */
-export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents {
+export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents, RestartAction, ForfeitAction, AgreeDrawAction {
   /**
    * Starts or resumes local play. O opens a new game.
    * Repeated starts on active or finished games do not replay opening events.
@@ -165,7 +211,7 @@ export interface PvPInstance extends InstanceAccessors<"pvp">, InstanceEvents {
 
 /** Single Player instance — same surface as PvP. No `step`/`run`. */
 export interface SinglePlayerInstance
-  extends InstanceAccessors<"singleplayer">, InstanceEvents {
+  extends InstanceAccessors<"singleplayer">, InstanceEvents, RestartAction, ForfeitAction {
   /**
    * Starts or resumes play, awaiting an AI opening when the human is X.
    * Construction makes no moves: subscribe before calling this method.
@@ -185,7 +231,7 @@ export interface SinglePlayerInstance
 }
 
 /** AI-vs-AI instance with stepping, autoplay and shared lifecycle actions. No `playMove`/`start`. */
-export interface AivsAiInstance extends InstanceAccessors<"aivsai">, InstanceEvents {
+export interface AivsAiInstance extends InstanceAccessors<"aivsai">, InstanceEvents, RestartAction {
   /**
    * Starts or resumes AI-vs-AI and calculates exactly one move.
    * A nonterminal move returns to ai-ready; no start() call is required.
@@ -213,6 +259,48 @@ export interface AivsAiInstance extends InstanceAccessors<"aivsai">, InstanceEve
   readonly mode: "aivsai";
 }
 
+/**
+ * One side of a game between two devices. Your application carries the moves:
+ * it sends each local move and passes the opponent's to receiveMove().
+ * undo(), undoTo() and stop() are refused with disabled, and there is no
+ * restart(): create a new game for a rematch.
+ */
+export interface RemoteInstance extends InstanceAccessors<"remote">, InstanceEvents, ForfeitAction, AgreeDrawAction {
+  /**
+   * Starts the game, or continues it after initialMoves. The phase becomes
+   * human-turn when the local player is to move, otherwise remote-turn.
+   * Repeated starts do not replay opening events.
+   * @returns Success or a busy/session_error/disposed refusal; callbacks may supersede it.
+   */
+  start(): Promise<StartResult>;
+  /**
+   * Applies a move of the local player. Send it to the opponent from the move
+   * event, with movesCount as its number.
+   * @param index - Zero-based row-major cell index.
+   * @returns An action result; wrong_turn while the opponent is to move.
+   */
+  playMove(index: number): Promise<PlayMoveResult>;
+  /**
+   * Applies a move of the opponent that your application received. Safe for
+   * untrusted, repeated and reordered messages: a move is applied only when it
+   * is the next one, legal and the opponent's; anything else is refused and
+   * changes nothing.
+   * @param index - Zero-based row-major cell index.
+   * @param moveNumber - Number of the move in the game, from 1: the opponent's
+   *   movesCount after the move.
+   * @returns An action result. duplicate_move can be ignored; after
+   *   move_conflict or move_gap compare the moves of both sides.
+   * @example
+   * game.on("move", ({ player, position }) => {
+   *   if (player === game.snapshot.localSymbol) send({ position, moveNumber: game.movesCount });
+   * });
+   * onMessage(({ position, moveNumber }) => game.receiveMove(position, moveNumber));
+   */
+  receiveMove(index: number, moveNumber: number): Promise<ReceiveMoveResult>;
+  /** One local human against a human on another device. */
+  readonly mode: "remote";
+}
+
 /** A human-driven instance (PvP or singleplayer) with start() and playMove(); narrow by mode. */
 export type HumanInstance = PvPInstance | SinglePlayerInstance;
 
@@ -229,7 +317,7 @@ export interface TicTacToeConstructor {
   getCapabilities(options?: CapabilitiesOptions): GameCapabilities;
   /**
    * Lists the variants a setup screen can offer for a play mode, in catalog order.
-   * PvP lists every implemented variant; AI modes list only variants with at
+   * PvP and remote list every implemented variant; AI modes list only variants with at
    * least one compatible engine, including engines from aiProviders.
    * Never validates player options or creates engines.
    * @param options - Optional mode filter and additional providers; omitted mode lists every variant.
@@ -276,6 +364,15 @@ export interface TicTacToeConstructor {
    */
   new <const Providers extends readonly AIProvider[] = readonly []>(options: AivsAiOptions<Providers>): AivsAiInstance;
   /**
+   * Creates an idle side of a game between two devices.
+   * @param options - The symbol played here and, to resume, the moves so far.
+   * @throws Throws synchronously for invalid configuration.
+   * @example
+   * const game = new TicTacToe({ mode: "remote", localSymbol: "O" });
+   * await game.start();
+   */
+  new <const Providers extends readonly AIProvider[] = readonly []>(options: RemoteOptions<Providers>): RemoteInstance;
+  /**
    * Creates a human-driven game whose mode (PvP or singleplayer) is chosen at runtime.
    * The result always has start() and playMove(); narrow it by mode for mode-specific data.
    * @param options - PvP or singleplayer configuration.
@@ -294,5 +391,5 @@ export interface TicTacToeConstructor {
    */
   new <const Providers extends readonly AIProvider[] = readonly []>(
     options: TicTacToeOptions<Providers>,
-  ): PvPInstance | SinglePlayerInstance | AivsAiInstance;
+  ): PvPInstance | SinglePlayerInstance | AivsAiInstance | RemoteInstance;
 }

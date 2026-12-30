@@ -49,7 +49,7 @@ export type AIEngineCapabilities = Omit<
 export type GameCapabilities = {
   /** Resolved metadata for the queried variant. */
   readonly variant: VariantDescriptor;
-  /** Supported modes; a variant without compatible AI engines exposes only pvp. */
+  /** Supported modes; a variant without compatible AI engines exposes only pvp and remote. */
   readonly modes: readonly SessionMode[];
   /** alphabeta when compatible, otherwise null; custom engines are never implicit defaults. */
   readonly defaultAIEngine: string | null;

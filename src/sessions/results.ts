@@ -25,9 +25,15 @@ export type RejectionReason =
   | "paused"
   | "game_finished"
   | "busy"
-  | "illegal_move"
   | "invalid_index"
   | "already_selected"
+  | "wrong_small_board"
+  | "small_board_closed"
+  | "wrong_turn"
+  | "duplicate_move"
+  | "move_conflict"
+  | "move_gap"
+  | "invalid_move_number"
   | "no_history"
   | "invalid_undo_target"
   | "session_error"
@@ -77,16 +83,50 @@ export type StartResult = ActionResult<
   "busy" | "session_error" | "disposed"
 >;
 
-/** Human move outcome, including the awaited AI reply in singleplayer. */
+/**
+ * Why the rules refuse a move of the current player. On ultimate-9x9,
+ * wrong_small_board: the previous move sends the player to another small board,
+ * named by snapshot.ultimate.activeBoard; small_board_closed: any open small
+ * board is allowed, but this one is already won.
+ */
+export type MoveRefusal =
+  | "game_finished"
+  | "invalid_index"
+  | "already_selected"
+  | "wrong_small_board"
+  | "small_board_closed";
+
+/**
+ * Human move outcome, including the awaited AI reply in singleplayer.
+ * wrong_turn: in a remote game, the opponent is to move.
+ */
 export type PlayMoveResult = ActionResult<
   void,
   | "not_started"
   | "paused"
-  | "game_finished"
   | "busy"
-  | "illegal_move"
-  | "invalid_index"
-  | "already_selected"
+  | MoveRefusal
+  | "wrong_turn"
+  | "session_error"
+  | "disposed"
+>;
+
+/**
+ * Outcome of a move received from the remote opponent. The number of the move
+ * decides first: duplicate_move repeats a known move and can be ignored,
+ * move_conflict contradicts one and move_gap skips one, so both sides must
+ * compare their moves. wrong_turn: the next move belongs to the local player.
+ */
+export type ReceiveMoveResult = ActionResult<
+  void,
+  | "not_started"
+  | "busy"
+  | MoveRefusal
+  | "wrong_turn"
+  | "duplicate_move"
+  | "move_conflict"
+  | "move_gap"
+  | "invalid_move_number"
   | "session_error"
   | "disposed"
 >;
@@ -133,6 +173,18 @@ export type UndoToResult =
   | ActionSuccess
   | ActionRejected<"no_history" | "invalid_undo_target" | "disabled" | "disposed">
   | ActionAborted;
+
+/**
+ * Synchronous forfeit outcome. It cancels pending AI work and may be superseded
+ * by a callback, but never runs AI.
+ */
+export type ForfeitResult =
+  | ActionSuccess
+  | ActionRejected<"not_started" | "game_finished" | "disposed">
+  | ActionAborted;
+
+/** Synchronous agreeDraw outcome, with the refusals of a forfeit. */
+export type AgreeDrawResult = ForfeitResult;
 
 /** Internal completion of an operation that has already passed its guards. */
 export type OperationResult = ActionSuccess | ActionAborted | ActionError;

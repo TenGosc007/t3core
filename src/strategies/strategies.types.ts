@@ -40,15 +40,18 @@ export type GameRules = {
   readonly getStatus: (fields: BoardSnapshot, moves?: readonly GameMove[]) => Readonly<GameStatus>;
 };
 
+/** Why the rules of a variant refuse an empty cell in a running game. */
+export type CellRefusal = "wrong_small_board" | "small_board_closed";
+
 /** Internal rule strategy; board construction remains owned by Game. */
 export type GameStrategy = GameRules & {
   readonly descriptor: VariantDescriptor;
   readonly boardSize: number;
   /**
-   * Whether the variant lets the next move go to a cell, apart from occupancy
-   * and the game status. Absent when every empty cell is allowed.
+   * Why the next move may not go to a cell, apart from occupancy and the game
+   * status, or null when it may. Absent when every empty cell is allowed.
    */
-  readonly isCellInPlay?: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) => boolean;
+  readonly getCellRefusal?: (fields: BoardSnapshot, index: number, lastMove: GameMove | null) => CellRefusal | null;
   /** Frozen small-board state; absent for variants with a single board. */
   readonly getUltimateState?: (fields: BoardSnapshot, lastMove: GameMove | null) => UltimateState;
   /** Frozen cells of the symbols that vanish next; absent for variants without a symbol limit. */

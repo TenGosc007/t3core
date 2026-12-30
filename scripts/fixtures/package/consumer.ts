@@ -27,6 +27,9 @@ import type {
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  ReceiveMoveResult,
+  RemoteInstance,
+  ForfeitResult,
   VariantDescriptor,
   VariantId,
 } from "t3core";
@@ -71,9 +74,9 @@ const choiceProvider: AIProvider<"choice", { prefer: "first" | "last" }> = {
 
 async function verifyConsumer() {
   if (Object.keys(core).sort().join() !==
-      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,ENGINE_ERROR_CODES,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
-      "TicTacToe,VARIANT_IDS,isAIDifficulty,isAIEngineId,isEngineErrorCode,isPlayerSymbol,isRejectionReason,isSessionMode," +
-      "isSessionPhase,isVariantId,replayBoard,replayPosition,summarizeGame") {
+      "AIProviderError,AI_DIFFICULTIES,AI_ENGINE_IDS,DRAW_REASONS,ENGINE_ERROR_CODES,FORFEIT_REASONS,PLAYER_SYMBOLS,REJECTION_REASONS,SESSION_MODES,SESSION_PHASES," +
+      "TicTacToe,VARIANT_IDS,WIN_REASONS,isAIDifficulty,isAIEngineId,isDrawReason,isEngineErrorCode,isForfeitReason,isPlayerSymbol,isRejectionReason,isSessionMode," +
+      "isSessionPhase,isVariantId,isWinReason,replayBoard,replayPosition,summarizeGame") {
     throw new Error("The runtime public API contains unexpected exports");
   }
   const ranked: GameSettingsOptions = { undo: false, pause: false, timing: true };
@@ -220,10 +223,30 @@ async function verifyConsumer() {
       moves.length !== 5 || moves[4]?.position !== 2 || !Object.isFrozen(moves)) {
     throw new Error("Move history or winning lines are broken");
   }
+  const resumed: PvPInstance = new TicTacToe({ mode: "pvp", initialMoves: moves.slice(0, 4) });
+  await resumed.start();
+  await resumed.playMove(2);
+  if (resumed.snapshot.gameStatus.status !== "win" || resumed.movesCount !== 5) throw new Error("initialMoves are broken");
+  resumed.dispose();
+  const online: RemoteInstance = new TicTacToe({ mode: "remote", localSymbol: "X" });
+  await online.start();
+  const received: ReceiveMoveResult = await online.receiveMove(4, 1);
+  const repeated = await online.receiveMove(4, 1);
+  if (received.status !== "success" || repeated.status !== "rejected" || repeated.reason !== "duplicate_move" ||
+      online.snapshot.phase !== "human-turn" || "restart" in online) {
+    throw new Error("Remote play is broken");
+  }
+  online.dispose();
   const jumped: UndoToResult = human.undoTo(1);
   if (jumped.status !== "success" || human.movesCount !== 1 || human.snapshot.undoTargets.join() !== "0" ||
       human.undoTo(3).status !== "rejected") {
     throw new Error("undoTo or undo targets are broken");
+  }
+  const forfeited: ForfeitResult = human.forfeit("X", "timeout");
+  const lost = human.snapshot.gameStatus;
+  if (forfeited.status !== "success" || lost.status !== "win" || lost.winner !== "O" || lost.reason !== "timeout" ||
+      lost.lines.length !== 0 || summarizeGame(human.getSnapshot())?.endReason !== "timeout") {
+    throw new Error("Forfeits are broken");
   }
   human.dispose();
 

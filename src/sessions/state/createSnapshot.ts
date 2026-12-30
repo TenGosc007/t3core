@@ -1,5 +1,5 @@
 import type { EngineError } from "../results";
-import type { GamePlayers, GameSettings, GameTiming, SessionIdentity, SessionSnapshot } from "./types";
+import type { AIIdentity, GamePlayers, GameSettings, GameTiming, SessionIdentity, SessionSnapshot } from "./types";
 import type {
   BoardSnapshot,
   GameStatus,
@@ -29,18 +29,18 @@ function readStatus(game: Game, previous?: SessionSnapshot): GameStatus {
   const status = game.gameStatus;
   if (status.status === "running") return RUNNING;
   if (status.status === "draw") {
-    return previous?.gameStatus.status === "draw"
+    return previous?.gameStatus.status === "draw" && previous.gameStatus.reason === status.reason
       ? previous.gameStatus
-      : Object.freeze({ status: "draw" });
+      : Object.freeze({ status: "draw", reason: status.reason });
   }
   const winner = parsePlayerSymbol(status.winner);
   // Game keeps one status object per position, so phase-only changes share its lines.
   if (previous?.gameStatus.status === "win" && previous.gameStatus.winner === winner &&
-      previous.gameStatus.lines === status.lines) {
+      previous.gameStatus.reason === status.reason && previous.gameStatus.lines === status.lines) {
     return previous.gameStatus;
   }
   // Variant rules return frozen lines, so the snapshot can share them.
-  return Object.freeze({ status: "win", winner, lines: status.lines });
+  return Object.freeze({ status: "win", winner, reason: status.reason, lines: status.lines });
 }
 
 /** What a session adds to every snapshot of its Game; fixed except for the timing. */
@@ -70,6 +70,8 @@ export function createSnapshot(
   const moves = game.moves;
   const unchanged = previous?.board === board;
   const legalMoves = unchanged ? previous.legalMoves : game.getLegalMoves();
+  // A forfeit or agreed draw ends the game on the same board, and then no symbol or small board is next.
+  const samePosition = unchanged && previous.gameStatus.status === gameStatus.status;
   let undoTargets: readonly number[] = EMPTY;
   if (settings.undo) {
     undoTargets = unchanged && previous.phase !== "disposed"
@@ -79,8 +81,8 @@ export function createSnapshot(
   const common = {
     board,
     variant: game.variant,
-    ultimate: unchanged ? previous.ultimate : game.ultimate,
-    vanishing: unchanged ? previous.vanishing : game.vanishing,
+    ultimate: samePosition ? previous.ultimate : game.ultimate,
+    vanishing: samePosition ? previous.vanishing : game.vanishing,
     currentPlayer,
     movesCount: moves.length,
     legalMoves,
@@ -106,8 +108,12 @@ export function createSnapshot(
 /** Fields shared by every running-game snapshot, before identity and phase. */
 type RunningFields = Omit<
   Extract<SessionSnapshot, { readonly phase: "paused" }>,
-  "mode" | "humanSymbol" | "phase" | "canPlay"
+  "mode" | "humanSymbol" | "localSymbol" | "phase" | "canPlay"
 >;
+
+function hasAI(identity: SessionIdentity): identity is AIIdentity {
+  return identity.mode === "singleplayer" || identity.mode === "aivsai";
+}
 
 /** Return null for a phase that the session mode cannot report. */
 function createRunningSnapshot(
@@ -122,16 +128,19 @@ function createRunningSnapshot(
     case "human-turn":
       if (identity.mode === "aivsai") break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: true });
+    case "remote-turn":
+      if (identity.mode !== "remote") break;
+      return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "ai-ready":
       if (identity.mode !== "aivsai") break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "ai-thinking":
-      if (identity.mode === "pvp") break;
+      if (!hasAI(identity)) break;
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "paused":
       return Object.freeze({ ...running, ...identity, phase, canPlay: false });
     case "error":
-      if (identity.mode === "pvp" || error === null) break;
+      if (!hasAI(identity) || error === null) break;
       return Object.freeze({ ...running, ...identity, phase, error: Object.freeze({ ...error }), canPlay: false });
     case "finished":
     case "disposed":

@@ -1,7 +1,10 @@
 import type {
   ActionAborted,
   ActionError,
+  ActionRejected,
   ActionSuccess,
+  ForfeitResult,
+  MoveRefusal,
   OperationResult,
   PlayMoveResult,
   RestartResult,
@@ -18,7 +21,7 @@ import type {
   SessionHandler,
 } from "./types";
 import type { MoveStrategy } from "@/ai";
-import type { PlayerSymbol } from "@/game/contracts";
+import type { ForfeitReason, PlayerSymbol } from "@/game/contracts";
 import type { Game } from "@/game/Game";
 
 import { EventEmitter } from "eventemitter3";
@@ -34,6 +37,7 @@ import { reportUncaught } from "./reportUncaught";
 import { getUndoTarget, getUndoTargets } from "./state/getUndoTarget";
 import { SessionClock } from "./state/SessionClock";
 import { SessionStore } from "./state/SessionStore";
+import { validateForfeit } from "./validateForfeit";
 
 export type { SessionOperation } from "./operations/SessionOperation";
 
@@ -55,7 +59,8 @@ const DEFAULT_SETTINGS: GameSettings = Object.freeze({ undo: true, pause: true, 
 /** AI seats of a mode when the caller does not describe them. */
 function defaultPlayers(identity: SessionIdentity): GamePlayers {
   switch (identity.mode) {
-    case "pvp": return Object.freeze({ O: null, X: null });
+    case "pvp":
+    case "remote": return Object.freeze({ O: null, X: null });
     case "aivsai": return Object.freeze({ O: EXTERNAL_PLAYER, X: EXTERNAL_PLAYER });
     case "singleplayer":
       return Object.freeze(identity.humanSymbol === "O" ? { O: null, X: EXTERNAL_PLAYER } : { O: EXTERNAL_PLAYER, X: null });
@@ -186,14 +191,41 @@ export abstract class BaseSession {
 
   /** Restores a validated undo target in one operation and one publication. */
   private _restore(target: number): ActionSuccess | ActionAborted {
-    const paused = this.snapshot.phase === "paused";
+    // A game created with initial moves can be undone before it starts, and stays idle then.
+    const { phase } = this.snapshot;
+    const kept = phase === "paused" || phase === "idle" ? phase : this._readyPhase;
     const generation = this._invalidateOperations();
     if (!this._canBegin(generation)) return { status: "aborted" };
     const operation = this._beginOperation();
     try {
       this._game.backToMove(target);
       if (!this._isCurrent(operation)) return { status: "aborted" };
-      return this._complete(operation, paused ? "paused" : this._readyPhase);
+      return this._complete(operation, kept);
+    } finally {
+      this._endOperation(operation);
+    }
+  }
+
+  /** Ends the game as a loss of `player`, in any phase between start() and the result. */
+  forfeit(player: PlayerSymbol, reason: ForfeitReason = "resignation"): ForfeitResult {
+    validateForfeit(player, reason, this._identity);
+    return this._endEarly(() => this._game.forfeit(player, reason));
+  }
+
+  /** Publishes a result that no move produced; `end` applies it to the running Game. */
+  protected _endEarly(end: () => void): ForfeitResult {
+    if (this._disposed) return { status: "rejected", reason: "disposed" };
+    if (this.snapshot.phase === "idle") return { status: "rejected", reason: "not_started" };
+    if (this._game.gameStatus.status !== "running") return { status: "rejected", reason: "game_finished" };
+    const generation = this._invalidateOperations();
+    if (!this._canBegin(generation)) return { status: "aborted" };
+    const operation = this._beginOperation();
+    try {
+      this._clock.recordEarlyEnd(this._game.currentPlayer, this.snapshot.phase);
+      end();
+      if (!this._publish(operation, "finished", true)) return { status: "aborted" };
+      this._emit("finished", { result: this._game.gameStatus });
+      return this._outcome(operation);
     } finally {
       this._endOperation(operation);
     }
@@ -226,16 +258,19 @@ export abstract class BaseSession {
     return this;
   }
 
-  protected get _readyPhase(): "human-turn" | "ai-ready" {
-    return this._identity.mode === "aivsai" ? "ai-ready" : "human-turn";
+  /** The phase of a running position that waits for its next move. */
+  protected get _readyPhase(): "human-turn" | "remote-turn" | "ai-ready" {
+    if (this._identity.mode === "aivsai") return "ai-ready";
+    const { localSymbol } = this._identity;
+    return localSymbol === null || localSymbol === this._game.currentPlayer ? "human-turn" : "remote-turn";
   }
 
   protected async _startSession(): Promise<StartResult> {
     if (this._delivering && this._superseded(await this._afterDelivery())) return { status: "aborted" };
     const refusal = this._availability();
     if (refusal) return { status: "rejected", reason: refusal };
-    if (this.snapshot.board === this._game.board &&
-        (this.snapshot.phase === "human-turn" || this.snapshot.phase === "finished")) {
+    const { board, phase } = this.snapshot;
+    if (board === this._game.board && (phase === "human-turn" || phase === "remote-turn" || phase === "finished")) {
       return { status: "success", value: undefined };
     }
     this._clock.startGame();
@@ -278,8 +313,14 @@ export abstract class BaseSession {
       // The AI owns the turn even while a cancellation has released the lock
       // and abort listeners run before the paused snapshot is published.
       case "ai-thinking": return { status: "rejected", reason: "busy" };
+      case "remote-turn": return { status: "rejected", reason: "wrong_turn" };
       default: break;
     }
+    return this._moveRefusal(index);
+  }
+
+  /** Why the rules refuse a move of the current player, or null for a legal one. */
+  protected _moveRefusal(index: number): ActionRejected<MoveRefusal> | null {
     // Validate before claiming an operation, so a rejected move from a callback
     // cannot supersede the operation that is still delivering its events.
     const status = this._game.validateMove(index);

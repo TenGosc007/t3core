@@ -15,33 +15,48 @@ import type {
 
 export type { AIPlayerConfiguration, AIPlayerSummary } from "@/ai/providers/players";
 
-/** Mode and human symbol: O/X in singleplayer, otherwise null. */
+/** Mode, the human symbol in singleplayer and the local symbol in a remote game; otherwise null. */
 export type SessionIdentity =
   | {
     /** Local human-vs-human play. */
     readonly mode: "pvp";
     /** No single human symbol is assigned in PvP. */
-    readonly humanSymbol: null
+    readonly humanSymbol: null;
+    /** Only a remote game has a local symbol. */
+    readonly localSymbol: null
   }
   | {
     /** One human against one AI engine. */
     readonly mode: "singleplayer";
     /** Human-controlled symbol; the AI controls the other O/X symbol. */
-    readonly humanSymbol: PlayerSymbol
+    readonly humanSymbol: PlayerSymbol;
+    /** Only a remote game has a local symbol. */
+    readonly localSymbol: null
   }
   | {
     /** Two AI engines controlled by step() or run(). */
     readonly mode: "aivsai";
     /** No human symbol is assigned in AI-vs-AI. */
-    readonly humanSymbol: null
+    readonly humanSymbol: null;
+    /** Only a remote game has a local symbol. */
+    readonly localSymbol: null
+  }
+  | {
+    /** One side of a game between two people on different devices. */
+    readonly mode: "remote";
+    /** Both players are human; localSymbol tells which one plays here. */
+    readonly humanSymbol: null;
+    /** The symbol played on this device; the opponent's moves arrive through receiveMove(). */
+    readonly localSymbol: PlayerSymbol
   };
 
-/** Local PvP, human-vs-AI singleplayer, or AI-vs-AI autoplay/stepping. */
+/** Local PvP, human-vs-AI singleplayer, AI-vs-AI autoplay/stepping, or one side of a remote game. */
 export type SessionMode = SessionIdentity["mode"];
 
 /**
  * Game options resolved at construction; they never change during a game.
- * Each defaults to the 2.x behavior: undo and pause allowed, no timing.
+ * Each defaults to the 2.x behavior: undo and pause allowed, no timing. A
+ * remote game never allows undo or pause.
  */
 export type GameSettings = {
   /** Whether undo() and undoTo() may restore earlier positions. */
@@ -59,26 +74,29 @@ export type GamePlayers = {
 };
 
 /**
- * Time measured with the timing option, in milliseconds, up to the latest move.
+ * Time measured with the timing option, in milliseconds, up to the latest move
+ * or the forfeit or agreed draw that ended the game.
  * After a win or draw it covers the whole game.
  */
 export type GameTiming = {
   /**
    * Wall-clock time from the first start(), or step()/run() in AI-vs-AI, to the
-   * latest move. It includes AI calculations, moveDelayMs pauses and waiting
+   * latest move, forfeit or agreed draw. It includes AI calculations, moveDelayMs pauses and waiting
    * for the next step(). 0 before the first move.
    */
   readonly gameTimeMs: number;
   /**
    * Time each player spent on its moves: a human from the start of its turn to
    * the accepted move, an AI from the request to the engine's answer, without
-   * moveDelayMs pauses or waiting for step().
+   * moveDelayMs pauses or waiting for step(). A forfeit or agreed draw adds the unfinished turn
+   * to the player whose turn it was.
    */
   readonly playerTimeMs: { readonly O: number; readonly X: number };
 };
 
 type HumanIdentity = Exclude<SessionIdentity, { readonly mode: "aivsai" }>;
-type AIIdentity = Exclude<SessionIdentity, { readonly mode: "pvp" }>;
+/** The modes with an AI player. */
+export type AIIdentity = Exclude<SessionIdentity, { readonly mode: "pvp" | "remote" }>;
 
 type SnapshotBase = {
   /** Frozen row-major position; numeric labels are empty and O/X are occupied. */
@@ -126,7 +144,7 @@ type SnapshotBase = {
   readonly players: GamePlayers;
   /**
    * Measured time with the timing option, otherwise null. A new object only
-   * after a move or restart; phase changes keep the reference.
+   * after a move, forfeit, agreed draw or restart; phase changes keep the reference.
    */
   readonly timing: GameTiming | null;
 };
@@ -151,7 +169,7 @@ type RunningState = {
  */
 export type SessionSnapshot = SnapshotBase & (
   | (SessionIdentity & RunningState & {
-    /** Constructed but not started; no opening move has been calculated. */
+    /** Constructed but not started, on an empty board or after the initial moves; nothing has been calculated. */
     readonly phase: "idle";
     /** Whether human input through playMove() is currently enabled. */
     readonly canPlay: false;
@@ -161,6 +179,12 @@ export type SessionSnapshot = SnapshotBase & (
     readonly phase: "human-turn";
     /** Whether human input through playMove() is currently enabled. */
     readonly canPlay: true;
+  })
+  | (Extract<SessionIdentity, { readonly mode: "remote" }> & RunningState & {
+    /** Waiting for the opponent's move through receiveMove(). */
+    readonly phase: "remote-turn";
+    /** Whether human input through playMove() is currently enabled. */
+    readonly canPlay: false;
   })
   | (Extract<SessionIdentity, { readonly mode: "aivsai" }> & RunningState & {
     /** AI-vs-AI is ready but inactive; call step() or run(). */
@@ -181,7 +205,7 @@ export type SessionSnapshot = SnapshotBase & (
     readonly canPlay: false;
   })
   | (SessionIdentity & {
-    /** A win or draw; restart for a new game or undo when available. */
+    /** A win, by a line or a forfeit, or a draw; restart for a new game or undo when available. */
     readonly phase: "finished";
     /** Position result; phase separately describes the session lifecycle. */
     readonly gameStatus: FinishedGameStatus;

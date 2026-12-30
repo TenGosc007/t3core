@@ -20,6 +20,9 @@ and would force consumers to import a value where a string works.
 | --- | --- | --- | --- | --- |
 | Player symbols | `PlayerSymbol` | `PLAYER_SYMBOLS` | — (`otherSymbol()`) | `isPlayerSymbol` |
 | Variants | `VariantId` | `VARIANT_IDS` | `VARIANT` | `isVariantId` |
+| Forfeit reasons | `ForfeitReason` | `FORFEIT_REASONS` | — | `isForfeitReason` |
+| Win reasons | `WinReason` | `WIN_REASONS`: `line`, then the forfeit reasons | — | `isWinReason` |
+| Draw reasons | `DrawReason` | `DRAW_REASONS` | — | `isDrawReason` |
 | Modes | `SessionMode` | `SESSION_MODES` | — | `isSessionMode` |
 | Phases | `SessionPhase` | `SESSION_PHASES` | — | `isSessionPhase` |
 | Refusal reasons | `RejectionReason` | `REJECTION_REASONS` | — | `isRejectionReason` |

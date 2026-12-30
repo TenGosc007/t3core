@@ -73,7 +73,7 @@ test("the summary counts every move but only the symbols left on the board", asy
   await game.start();
   for (const cell of [4, 3, 0, 8, 1, 7, 2]) await game.playMove(cell);
   expect(game.snapshot).toMatchObject({
-    phase: "finished", gameStatus: { status: "win", winner: "O", lines: [[0, 1, 2]] }, vanishing: { O: null, X: null },
+    phase: "finished", gameStatus: { status: "win", winner: "O", reason: "line", lines: [[0, 1, 2]] }, vanishing: { O: null, X: null },
   });
   expect(summarizeGame(game.snapshot)).toMatchObject({
     result: "win", totalMoves: 7, movesToWin: 4,
@@ -86,7 +86,7 @@ test("the summary counts every move but only the symbols left on the board", asy
 test.each(["vanishing-3x3", "vanishing-5x5", "vanishing-7x7"] as const)("%s runs AI against AI to a result", async (variant) => {
   const { aiEngines, modes } = TicTacToe.getCapabilities({ variant });
   expect(aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
-  expect(modes).toEqual(["pvp", "singleplayer", "aivsai"]);
+  expect(modes).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
   const game = new TicTacToe({
     mode: "aivsai", variant,
     aiPlayers: [{ engine: "alphabeta", difficulty: "hard", seed: 1 }, { engine: "random", seed: 2 }],

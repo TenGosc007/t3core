@@ -35,7 +35,7 @@ export class AIGame extends BaseSession {
   private readonly _strategies: readonly [MoveStrategy, MoveStrategy];
 
   constructor(options: { game: Game; strategies: [MoveStrategy, MoveStrategy] } & SessionOptions) {
-    super(options.game, { mode: "aivsai", humanSymbol: null }, options.strategies, options);
+    super(options.game, { mode: "aivsai", humanSymbol: null, localSymbol: null }, options.strategies, options);
     this._strategies = options.strategies;
   }
 

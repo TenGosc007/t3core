@@ -13,7 +13,7 @@ test("capabilities are frozen metadata and never validate options or create engi
   const capabilities = TicTacToe.getCapabilities({ aiProviders: [custom.provider] });
   expect(capabilities).toMatchObject({
     variant: { id: "classic-3x3", rows: 3, columns: 3, winLength: 3 },
-    modes: ["pvp", "singleplayer", "aivsai"], defaultAIEngine: "alphabeta",
+    modes: ["pvp", "singleplayer", "aivsai", "remote"], defaultAIEngine: "alphabeta",
     aiEngines: [
       {
         id: "alphabeta", version: "2.2.0",
@@ -43,7 +43,7 @@ test("an isolated known PvP-only rule variant is valid, while an unknown variant
   const rules = Object.freeze({ ...classic3x3Strategy, descriptor });
   const catalog = new ProviderCatalog(descriptor.id, [], new Map([[descriptor.id, rules]]));
   expect(catalog.capabilities()).toEqual({
-    variant: descriptor, modes: ["pvp"], defaultAIEngine: null, aiEngines: [],
+    variant: descriptor, modes: ["pvp", "remote"], defaultAIEngine: null, aiEngines: [],
   });
   expect(() => catalog.prepare()).toThrow("No default");
   expect(() => catalog.prepare({ engine: "alphabeta" })).toThrow("does not support");
@@ -83,7 +83,7 @@ test("a custom provider is selected by engine and receives immutable data and re
   played[0] = "O";
   played[1] = "O";
   played[2] = "O";
-  expect(input.rules.getStatus(played)).toEqual({ status: "win", winner: "O", lines: [[0, 1, 2]] });
+  expect(input.rules.getStatus(played)).toEqual({ status: "win", winner: "O", reason: "line", lines: [[0, 1, 2]] });
   game.dispose();
   game.dispose();
   expect(custom.cleanups[0]).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-import type { GameMove, GameStatus, UltimateState, VanishingState, VariantDescriptor, VariantId } from "../contracts";
+import type { ForfeitReason, GameMove, GameStatus, UltimateState, VanishingState, VariantDescriptor, VariantId } from "../contracts";
 import type { BoardSnapshot } from "./Board.types";
 import type { PlayerSymbol } from "./Symbol.types";
 import type { GameRules } from "@/strategies/strategies.types";
@@ -17,7 +17,8 @@ export const PlayerMoveStatus = {
   ALREADY_SELECTED: "already_selected",
   GAME_NOT_RUNNING: "game_not_running",
   INVALID_INDEX: "invalid_index",
-  ILLEGAL_MOVE: "illegal_move",
+  WRONG_SMALL_BOARD: "wrong_small_board",
+  SMALL_BOARD_CLOSED: "small_board_closed",
 } as const;
 export type PlayerMoveStatus =
   (typeof PlayerMoveStatus)[keyof typeof PlayerMoveStatus];
@@ -32,7 +33,7 @@ export type BackToMoveStatus =
 
 /** Game events emitted by the `Game` instance. */
 export const GameEvent = {
-  /** Emitted after every state-changing action: `savePlayerMove`, `backToMove`, and `reset`. */
+  /** Emitted after every state-changing action: `savePlayerMove`, `forfeit`, `agreeDraw`, `backToMove`, and `reset`. */
   STATE_CHANGE: "STATE_CHANGE",
 } as const;
 
@@ -96,6 +97,12 @@ export interface IGame {
 
   /** Places the current player's symbol at the given 0-based index. */
   savePlayerMove: (index: number) => PlayerMoveStatus;
+
+  /** Ends a running game as a loss of `player`, keeping the board and moves. */
+  forfeit: (player: PlayerSymbol, reason: ForfeitReason) => void;
+
+  /** Ends a running game as an agreed draw, keeping the board and moves. */
+  agreeDraw: () => void;
 
   /** Restores the game to a previous state at the given history index. */
   backToMove: (index: number) => BackToMoveStatus;

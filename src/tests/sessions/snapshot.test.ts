@@ -37,7 +37,7 @@ test("initial state is complete, deeply frozen and stable across reads", async (
   expect(initial).toEqual({
     board: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     variant: { id: "classic-3x3", rows: 3, columns: 3, winLength: 3, lineRule: "at-least", drawRule: "full-board", smallBoards: null, markLimit: null },
-    mode: "pvp", humanSymbol: null, currentPlayer: "O",
+    mode: "pvp", humanSymbol: null, localSymbol: null, currentPlayer: "O",
     gameStatus: { status: "running" }, phase: "idle", canPlay: false,
     legalMoves: [0, 1, 2, 3, 4, 5, 6, 7, 8], movesCount: 0, canUndo: false, error: null,
     moves: [], undoTargets: [], ultimate: null, vanishing: null,
@@ -128,7 +128,7 @@ test("a terminal human move publishes finished once and never calls AI", async (
   expect(phases).toEqual(["finished"]);
   expect(calculateMove).not.toHaveBeenCalled();
   expect(session.snapshot).toMatchObject({
-    canPlay: false, legalMoves: [], movesCount: 5, gameStatus: { status: "win", winner: "O", lines: [[0, 1, 2]] },
+    canPlay: false, legalMoves: [], movesCount: 5, gameStatus: { status: "win", winner: "O", reason: "line", lines: [[0, 1, 2]] },
   });
   expect(Object.isFrozen(session.snapshot.gameStatus)).toBe(true);
   expect(Object.isFrozen(session.snapshot.legalMoves)).toBe(true);
@@ -344,7 +344,7 @@ test("a win reports every completed line, frozen, and keeps its reference across
   // O completes both diagonals with the final move at the centre.
   for (const move of [0, 1, 2, 3, 6, 5, 8, 7, 4]) await session.playMove(move);
   const state = session.snapshot;
-  expect(state.gameStatus).toEqual({ status: "win", winner: "O", lines: [[0, 4, 8], [2, 4, 6]] });
+  expect(state.gameStatus).toEqual({ status: "win", winner: "O", reason: "line", lines: [[0, 4, 8], [2, 4, 6]] });
   if (state.gameStatus.status !== "win") throw new Error("Expected a win");
   expect(Object.isFrozen(state.gameStatus.lines)).toBe(true);
   expect(state.gameStatus.lines.every((line) => Object.isFrozen(line))).toBe(true);

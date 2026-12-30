@@ -2,6 +2,7 @@ import type { GameCapabilities } from "./types";
 import type { BuiltinProvider } from "@/ai/providers/builtins";
 import type { AIPlayerSummary } from "@/ai/providers/players";
 import type { AICustomParameters, AIProvider, AIStrategy } from "@/ai/providers/types";
+import type { SessionMode } from "@/sessions/state/types";
 import type { GameStrategy } from "@/strategies/strategies.types";
 
 import { CUSTOM_DIFFICULTY } from "@/ai/difficulty";
@@ -58,7 +59,8 @@ function readSeed(provider: Pick<CatalogProvider, "acceptsSeed">, { seed }: Reco
   return provider.acceptsSeed && typeof seed === "number" && Number.isFinite(seed) ? seed : null;
 }
 
-const PVP_ONLY = Object.freeze(["pvp"] as const);
+/** The modes that need no AI engine. */
+const MODES_WITHOUT_AI = Object.freeze(["pvp", "remote"] as const satisfies readonly SessionMode[]);
 
 /** A frozen provider copy whose option metadata is resolved for the catalog's variant. */
 type CatalogProvider = Omit<AIProvider, "acceptsSeed" | "customParameters" | "algorithm" | "implementation"> & {
@@ -154,7 +156,7 @@ export class ProviderCatalog {
     const hasAlphaBeta = compatible.some((provider) => provider.id === BUILTIN_ENGINE.ALPHA_BETA);
     return Object.freeze({
       variant: this.rules.descriptor,
-      modes: compatible.length > 0 ? SESSION_MODES : PVP_ONLY,
+      modes: compatible.length > 0 ? SESSION_MODES : MODES_WITHOUT_AI,
       defaultAIEngine: hasAlphaBeta ? BUILTIN_ENGINE.ALPHA_BETA : null,
       aiEngines: Object.freeze(compatible.map(({
         id, version, difficulties, defaultDifficulty, acceptsSeed, customParameters, algorithm, implementation,

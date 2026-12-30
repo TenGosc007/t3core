@@ -17,7 +17,7 @@ const result = await game.playMove(4);
 switch (result.status) {
   case 'success': break; // value is undefined; run() returns the final result.
   case 'rejected': console.log(result.reason); break; // For example 'already_selected'.
-  case 'aborted': break; // stop, restart, undo or dispose superseded this action.
+  case 'aborted': break; // stop, restart, undo, forfeit, agreeDraw or dispose superseded this action.
   case 'error': console.error(result.error.code, result.error.message); break; // AI failure.
 }
 ```
@@ -25,13 +25,16 @@ switch (result.status) {
 | Method | Return type | Possible refusal reasons |
 | --- | --- | --- |
 | `start()` | `Promise<StartResult>` | `busy`, `session_error`, `disposed` |
-| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `illegal_move`, `session_error`, `disposed` |
+| `playMove(index)` | `Promise<PlayMoveResult>` | `not_started`, `paused`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `wrong_small_board`, `small_board_closed`, `wrong_turn` (remote), `session_error`, `disposed` |
+| `receiveMove(index, moveNumber)` | `Promise<ReceiveMoveResult>` | `not_started`, `game_finished`, `busy`, `invalid_index`, `already_selected`, `wrong_small_board`, `small_board_closed`, `wrong_turn`, `duplicate_move`, `move_conflict`, `move_gap`, `invalid_move_number`, `session_error`, `disposed` |
 | `step()` | `Promise<StepResult>` | `game_finished`, `busy`, `session_error`, `disposed` |
 | `run()` | `Promise<RunResult>` | `busy`, `session_error`, `disposed` |
 | `restart()` | `Promise<RestartResult>` | `disposed` |
 | `stop()` | `StopResult` | `disabled`, `disposed` |
 | `undo()` | `UndoResult` | `no_history`, `disabled`, `disposed` |
 | `undoTo(movesCount)` | `UndoToResult` | `no_history`, `invalid_undo_target`, `disabled`, `disposed` |
+| `forfeit(player, reason?)` | `ForfeitResult` | `not_started`, `game_finished`, `disposed` |
+| `agreeDraw()` | `AgreeDrawResult` | `not_started`, `game_finished`, `disposed` |
 | `dispose()` | `void` | None; repeated disposal is safe |
 
 - Success carries `value: undefined`, except `run()`, whose value is the win or
@@ -39,11 +42,16 @@ switch (result.status) {
   without notifications.
 - A refusal changes nothing and does not enter the error phase. Use
   `isRejectionReason()` to validate a stored reason.
-- `disabled` means the game was created with `pause: false` (for `stop()`) or
+- [Play over a network](play-over-a-network.md#handle-received-moves) explains
+  the refusals of `receiveMove()`.
+- `wrong_small_board` and `small_board_closed` occur only on `ultimate-9x9`. With
+  the first, the player must play in the small board `snapshot.ultimate.activeBoard`;
+  with the second, in any small board that is not won yet.
+- `disabled` means a remote game, or a game created with `pause: false` (for `stop()`) or
   `undo: false` (for undo); see [Control a game](control-a-game.md#turn-off-undo-or-pause).
   A disposed game reports `disposed` instead.
-- `stop()` and `undo()` can report `aborted` when a callback they trigger starts
-  newer work; neither runs the AI or returns an AI error.
+- `stop()`, `undo()`, `forfeit()` and `agreeDraw()` can report `aborted` when a callback they trigger starts
+  newer work; none of them runs the AI or returns an AI error.
 
 ## AI failures
 
@@ -74,17 +82,23 @@ Built-in engines do not fail on valid positions; these codes matter mostly for
 
 The constructor, `getCapabilities()` and `getVariants()` validate their input
 synchronously and throw. `run()` validates its options the same way, but as an
-async method it returns a rejected promise:
+async method it returns a rejected promise. `forfeit()` throws for an unsupported
+player or reason:
 
 - `TypeError` for a wrong shape or type: unknown options, a missing mode, a
-  mode, variant, engine or human symbol that is not a string, a non-object AI
+  mode, variant, engine or human symbol that is not a string, a missing
+  `localSymbol` or `undo: true` or `pause: true` in a remote game, a non-object AI
   configuration, an unsupported difficulty, a non-finite seed, malformed
   custom parameters or provider metadata, duplicate engine IDs, an `undo`,
   `pause` or `timing` option that is not a boolean, `timing: true` without
-  `undo: false` and `pause: false`.
+  `undo: false` and `pause: false`, a forfeiting player or reason that is not a string,
+  an `initialMoves` that is not an array of `{ player, position }` moves or is
+  combined with `timing: true`.
 - `RangeError` for an unsupported value: an unknown mode, variant or engine, a
-  human symbol other than `O`/`X`, a custom parameter outside its range, a
-  `moveDelayMs` outside 0–2147483647.
+  human or local symbol other than `O`/`X`, a custom parameter outside its range, a move
+  in `initialMoves` that breaks the rules, a `moveDelayMs` outside
+  0–2147483647, an unknown forfeit reason, a forfeiting player other than
+  `O`/`X` or, in singleplayer, the AI's symbol.
 
 Messages name the rejected value, for example `Unsupported game mode: solo`.
 

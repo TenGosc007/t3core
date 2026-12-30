@@ -64,13 +64,15 @@ A singleplayer game on the classic board that the AI won, with timing:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "mode": "singleplayer",
   "variant": "classic-3x3",
   "settings": { "undo": false, "pause": false, "timing": true },
   "result": "win",
   "winner": "X",
+  "endReason": "line",
   "humanSymbol": "O",
+  "localSymbol": null,
   "outcome": "loss",
   "winningLines": [[2, 4, 6]],
   "totalMoves": 6,
@@ -95,13 +97,15 @@ The times depend on the players and the machine.
 
 | Field | Contains |
 | --- | --- |
-| `schemaVersion` | `1`; changes when the shape changes incompatibly |
+| `schemaVersion` | `2`, or `1` in summaries stored by t3core 3.x and 4.x, which lack `endReason`; changes when the shape changes incompatibly |
 | `mode`, `variant` | The mode and the variant ID |
 | `settings` | The game's `undo`, `pause` and `timing` options |
 | `result`, `winner` | `'win'` with the winning symbol, or `'draw'` with `null` |
-| `humanSymbol`, `outcome` | In singleplayer, the human's symbol and `'win'`, `'loss'` or `'draw'` from the human's point of view; `null` in the other modes |
-| `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw. |
-| `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made (`null` for a draw) |
+| `endReason` | `'line'` for a completed line, or `'resignation'`, `'timeout'` or `'abandonment'` after a [forfeit](control-a-game.md#end-a-game-early); for a draw `'position'` when the rules ended the game, or `'agreement'` |
+| `humanSymbol`, `localSymbol` | The human's symbol in singleplayer and the local player's in a remote game; otherwise `null` |
+| `outcome` | `'win'`, `'loss'` or `'draw'` for that player; `null` in PvP and AI vs AI |
+| `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw or a forfeit. |
+| `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made to complete a line (`null` for a draw or a forfeit) |
 | `gameTimeMs` | Game time in milliseconds with timing, otherwise `null` |
 | `players.O`, `players.X` | Each player's `moves`, occupied `cells` in ascending order, `boardShare` (cells divided by all cells), `smallBoardsWon` (on `ultimate-9x9` the numbers of the small boards won, otherwise `null`), `timeMs` with timing (otherwise `null`) and `ai` |
 | `board` | `rows`, `columns`, `totalCells`, `occupiedCells`, `emptyCells` and `fillRatio` (occupied divided by all cells) |
@@ -165,24 +169,28 @@ A seed reproduces the moves of the first game of an instance only:
 ## Measured time
 
 With `timing: true`, `snapshot.timing` holds `{ gameTimeMs, playerTimeMs: { O, X } }`
-in milliseconds, up to the latest move; after a win or draw it covers the
-whole game. Without timing it is `null`.
+in milliseconds, up to the latest move, a forfeit or an agreed draw; after a win or draw it
+covers the whole game. Without timing it is `null`.
 
 - **Game time** is wall-clock time from the first `start()`, or the first
   `step()` or `run()` in AI vs AI, to the latest move. In AI vs AI it includes
   `moveDelayMs` pauses and the time before the next `step()`.
 - **A human's time** runs from the start of the turn, at the start of the game
   or the previous move, to the accepted move. Refused moves do not stop it.
+- **A remote opponent's time** ends when the move arrives, so it includes the
+  time the messages take.
 - **An AI's time** runs from the request to the engine's answer, without
   `moveDelayMs` pauses or the time before the next `step()`, so engines
   compare fairly at any pace. An engine that yields while it calculates, such
   as `mcts`, also lets other work of your application run in that time.
+- **A forfeit or agreed draw** adds the unfinished turn to the player whose turn it was, which
+  after a forfeit can be the other player.
 - `restart()` starts a new measurement. A human-driven game starts it at once,
   AI vs AI at its next `step()` or `run()`.
 - The clock keeps running while the page is hidden; the game cannot be paused.
 
 The time is read from `performance.now()` when moves happen; nothing ticks in
-between, so `snapshot.timing` changes only with a move or a restart.
+between, so `snapshot.timing` changes only with a move, an early end or a restart.
 
 Times measured in the player's browser or process can be manipulated. When a
 ranking depends on them, measure on your server as well.
@@ -213,7 +221,7 @@ await game.start();
 
 | Phase | `getTurnElapsedMs()` |
 | --- | --- |
-| `human-turn` | Time since the previous move, or since the game started |
+| `human-turn`, `remote-turn` | Time since the previous move, or since the game started |
 | `ai-thinking` | Time since the AI's calculation started; `0` until it starts |
 | `idle`, `ai-ready`, `paused`, `finished`, `error`, `disposed` | `0`; in AI vs AI this includes `moveDelayMs` pauses, which the AI's time leaves out |
 
@@ -224,7 +232,9 @@ new game's first turn.
 
 The summary contains only numbers, strings, booleans, `null`, arrays and
 plain objects, so `JSON.stringify(summary)` stores or sends it as is. Check
-`schemaVersion` when you read stored summaries. To accept only fair ranked
+`schemaVersion` when you read stored summaries, and `isWinReason()` or
+`isDrawReason()` when you read a reason from untrusted data; `WIN_REASONS` and
+`DRAW_REASONS` list them. To accept only fair ranked
 games, check `settings.undo === false` before storing a result.
 
 ## Next steps

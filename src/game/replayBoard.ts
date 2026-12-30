@@ -56,7 +56,8 @@ export function replayBoard(variant: VariantId | VariantDescriptor, moves: reado
  * next. Takes the same arguments as {@link replayBoard} and accepts the same moves.
  * @param variant - The variant the moves were played on: `snapshot.variant`, or a variant ID.
  * @param moves - `{ player, position }` moves, oldest first, with zero-based positions.
- * @returns A new frozen position; its fields equal those of the snapshot after the same moves.
+ * @returns A new frozen position; its fields equal those of the snapshot after the same moves,
+ *   except that a forfeit or agreed draw is not a move: such a game replays as running.
  * @throws {RangeError} For an unknown variant or a move that breaks the rules.
  * @throws {TypeError} When `moves` is not an array of `{ player, position }` objects.
  * @example
@@ -75,6 +76,16 @@ export function replayPosition(
     ultimate: rules.getUltimateState?.(board, played[played.length - 1] ?? null) ?? null,
     vanishing: readVanishing(rules, gameStatus, played),
   });
+}
+
+/**
+ * Checks a list of moves from outside the library like {@link replayBoard}.
+ * @returns The moves as new `{ player, position }` objects.
+ * @throws {RangeError} For a move that breaks the rules.
+ * @throws {TypeError} When `moves` is not an array of `{ player, position }` objects.
+ */
+export function checkMoves(variant: VariantId | VariantDescriptor, moves: readonly GameMove[]): readonly GameMove[] {
+  return replay(variant, moves).played;
 }
 
 type Replay = {
@@ -104,7 +115,7 @@ function replay(variant: VariantId | VariantDescriptor, moves: readonly GameMove
     if ((index === last || rules.getVanishing) && rules.getStatus(board, played).status !== "running") {
       throw new RangeError("Move " + index + " follows the end of the game.");
     }
-    if (rules.isCellInPlay?.(board, position, previous) === false) {
+    if (rules.getCellRefusal?.(board, position, previous)) {
       throw new RangeError("Move " + index + " is not in a small board open to it: " + position + ".");
     }
     const oldest = rules.getVanishing?.(played)[player] ?? null;

@@ -11,13 +11,14 @@ mode → variant → [each AI player] engine → difficulty or custom → seed
 
 ## 1. Modes
 
-`SESSION_MODES` lists `pvp`, `singleplayer` and `aivsai`. Show the modes a
+`SESSION_MODES` lists `pvp`, `singleplayer`, `aivsai` and `remote`. Offer `remote`
+only when your application can [connect two devices](play-over-a-network.md). Show the modes a
 variant supports from `getCapabilities({ variant }).modes`: a variant without
-any compatible AI engine supports only `pvp`.
+any compatible AI engine supports only `pvp` and `remote`.
 
 ## 2. Variants for the mode
 
-`TicTacToe.getVariants({ mode })` lists every variant for `pvp` and only the
+`TicTacToe.getVariants({ mode })` lists every variant for `pvp` and `remote` and only the
 variants with a compatible engine for the AI modes. Each entry is the frozen
 variant descriptor (`id`, `rows`, `columns`, `winLength`, `lineRule`,
 `drawRule`, `smallBoards`, `markLimit`), and its `id` is typed as `VariantId`,
