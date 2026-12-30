@@ -308,8 +308,14 @@ board, `getCapabilities()` and `getVariants()`, `getSnapshot()`, `playMove()`
 in PvP on every board, over whole games and separately in their first and
 last quarter, with no, one and ten subscribers, and the longest event-loop
 block while each built-in engine answers a move, which is how long a UI would
-freeze. Each round runs in a
-fresh Node.js process; the table lists the median, p75, p99 and the margin of
+freeze. Each round runs in a fresh Node.js process. Creating a game with an AI
+player runs in one more process per scenario, where V8 optimizes on the main
+thread: background optimization gives different results from process to
+process, which would show up as a difference between identical versions. A
+comparison marks a change as noise when it is under 10%, or when the rounds of
+both versions overlap. A single larger change can still be chance, so repeat
+the comparison before reporting it. The table lists the median, p75, p99 and
+the margin of
 error of every scenario. It fails when a scenario exceeds its budget in
 [`benchmarks/budgets.json`](benchmarks/budgets.json): the median of fast
 synchronous operations, or the p99 of moves and AI replies. Alpha-beta

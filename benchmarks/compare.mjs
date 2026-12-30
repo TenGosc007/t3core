@@ -57,7 +57,7 @@ try {
   const report = [
     `# t3core ${labels[1]} compared with ${labels[0]}`,
     `${describeEnvironment()} · ${rounds} round(s) of runtime benchmarks`,
-    `Changes under 10% are marked as noise. Scenarios ${labels[0]} does not support show "—".`,
+    `Changes under 10%, or with overlapping rounds, are marked as noise. Scenarios ${labels[0]} does not support show "—".`,
     `## Package size and type cost\n\n${packageTable}`,
     `## Runtime: median\n\n${comparisonTable(library[0], library[1], { labels })}`,
     `## Runtime: p99\n\n${comparisonTable(library[0], library[1], { statistic: "p99", labels })}`,
