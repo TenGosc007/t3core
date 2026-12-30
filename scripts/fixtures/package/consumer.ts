@@ -27,6 +27,8 @@ import type {
   TicTacToeOptions,
   UndoResult,
   UndoToResult,
+  ReceiveMoveResult,
+  RemoteInstance,
   ForfeitResult,
   VariantDescriptor,
   VariantId,
@@ -226,6 +228,15 @@ async function verifyConsumer() {
   await resumed.playMove(2);
   if (resumed.snapshot.gameStatus.status !== "win" || resumed.movesCount !== 5) throw new Error("initialMoves are broken");
   resumed.dispose();
+  const online: RemoteInstance = new TicTacToe({ mode: "remote", localSymbol: "X" });
+  await online.start();
+  const received: ReceiveMoveResult = await online.receiveMove(4, 1);
+  const repeated = await online.receiveMove(4, 1);
+  if (received.status !== "success" || repeated.status !== "rejected" || repeated.reason !== "duplicate_move" ||
+      online.snapshot.phase !== "human-turn" || "restart" in online) {
+    throw new Error("Remote play is broken");
+  }
+  online.dispose();
   const jumped: UndoToResult = human.undoTo(1);
   if (jumped.status !== "success" || human.movesCount !== 1 || human.snapshot.undoTargets.join() !== "0" ||
       human.undoTo(3).status !== "rejected") {

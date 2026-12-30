@@ -72,6 +72,7 @@ A singleplayer game on the classic board that the AI won, with timing:
   "winner": "X",
   "endReason": "line",
   "humanSymbol": "O",
+  "localSymbol": null,
   "outcome": "loss",
   "winningLines": [[2, 4, 6]],
   "totalMoves": 6,
@@ -101,7 +102,8 @@ The times depend on the players and the machine.
 | `settings` | The game's `undo`, `pause` and `timing` options |
 | `result`, `winner` | `'win'` with the winning symbol, or `'draw'` with `null` |
 | `endReason` | `'line'` for a completed line, or `'resignation'`, `'timeout'` or `'abandonment'` after a [forfeit](control-a-game.md#end-a-game-early); for a draw `'position'` when the rules ended the game, or `'agreement'` |
-| `humanSymbol`, `outcome` | In singleplayer, the human's symbol and `'win'`, `'loss'` or `'draw'` from the human's point of view; `null` in the other modes |
+| `humanSymbol`, `localSymbol` | The human's symbol in singleplayer and the local player's in a remote game; otherwise `null` |
+| `outcome` | `'win'`, `'loss'` or `'draw'` for that player; `null` in PvP and AI vs AI |
 | `winningLines` | Every line the final move completed, as zero-based cells; one move can complete several. On `ultimate-9x9`, the lines of the winning small boards. Empty for a draw or a forfeit. |
 | `totalMoves`, `movesToWin` | Moves of both players, and the moves the winner made to complete a line (`null` for a draw or a forfeit) |
 | `gameTimeMs` | Game time in milliseconds with timing, otherwise `null` |
@@ -175,6 +177,8 @@ covers the whole game. Without timing it is `null`.
   `moveDelayMs` pauses and the time before the next `step()`.
 - **A human's time** runs from the start of the turn, at the start of the game
   or the previous move, to the accepted move. Refused moves do not stop it.
+- **A remote opponent's time** ends when the move arrives, so it includes the
+  time the messages take.
 - **An AI's time** runs from the request to the engine's answer, without
   `moveDelayMs` pauses or the time before the next `step()`, so engines
   compare fairly at any pace. An engine that yields while it calculates, such
@@ -217,7 +221,7 @@ await game.start();
 
 | Phase | `getTurnElapsedMs()` |
 | --- | --- |
-| `human-turn` | Time since the previous move, or since the game started |
+| `human-turn`, `remote-turn` | Time since the previous move, or since the game started |
 | `ai-thinking` | Time since the AI's calculation started; `0` until it starts |
 | `idle`, `ai-ready`, `paused`, `finished`, `error`, `disposed` | `0`; in AI vs AI this includes `moveDelayMs` pauses, which the AI's time leaves out |
 

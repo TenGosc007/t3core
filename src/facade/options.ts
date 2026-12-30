@@ -140,7 +140,19 @@ export type GameSettingsOptions =
     readonly initialMoves?: never;
   };
 
-type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & {
+/** Undo and pause are off in a remote game: one side alone cannot take back moves or stop the clock. */
+type RemoteSettingsOptions = Extract<GameSettingsOptions, { readonly timing: true }> | {
+  /** Undo is not available in a remote game. */
+  readonly undo?: false;
+  /** Pause is not available in a remote game. */
+  readonly pause?: false;
+  /** Measure the game and each player's move time; default false. */
+  readonly timing?: false;
+  /** Continues from the position after these moves, for example after a lost connection. */
+  readonly initialMoves?: readonly GameMove[];
+};
+
+type CommonOptions<Providers extends readonly AIProvider[]> = {
   /**
    * Board variant: classic-3x3 (default), four-in-row-5x5, five-in-row-7x7, gomoku-15x15,
    * ultimate-9x9, vanishing-3x3, vanishing-5x5 or vanishing-7x7. The larger boards end in
@@ -151,11 +163,14 @@ type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions 
   readonly aiProviders?: Providers;
 };
 
+type BaseOptions<Providers extends readonly AIProvider[]> = GameSettingsOptions & CommonOptions<Providers>;
+
 /** Configuration for local human-vs-human play. AI options are not accepted. */
 export type PvpOptions<Providers extends readonly AIProvider[] = readonly []> = BaseOptions<Providers> & {
   /** Selects local human-vs-human play. */
   readonly mode: "pvp";
   readonly humanSymbol?: never;
+  readonly localSymbol?: never;
   readonly ai?: never;
   readonly aiPlayers?: never;
 };
@@ -166,6 +181,7 @@ export type SinglePlayerOptions<Providers extends readonly AIProvider[] = readon
   readonly mode: "singleplayer";
   /** Human symbol; defaults to O. With X, start() awaits the AI opening. */
   readonly humanSymbol?: PlayerSymbol;
+  readonly localSymbol?: never;
   /** AI engine and options; defaults to alpha-beta at normal difficulty. */
   readonly ai?: AIConfig<NoInfer<Providers>>;
   readonly aiPlayers?: never;
@@ -181,8 +197,21 @@ export type AivsAiOptions<Providers extends readonly AIProvider[] = readonly []>
    */
   readonly aiPlayers?: readonly [AIConfig<NoInfer<Providers>>, AIConfig<NoInfer<Providers>>];
   readonly humanSymbol?: never;
+  readonly localSymbol?: never;
   readonly ai?: never;
 };
+
+/** Configuration for one side of a game between two devices. AI options are not accepted. */
+export type RemoteOptions<Providers extends readonly AIProvider[] = readonly []> =
+  RemoteSettingsOptions & CommonOptions<Providers> & {
+    /** Selects play against a person whose moves your application receives. */
+    readonly mode: "remote";
+    /** The symbol played on this device; the opponent's device uses the other one. */
+    readonly localSymbol: PlayerSymbol;
+    readonly humanSymbol?: never;
+    readonly ai?: never;
+    readonly aiPlayers?: never;
+  };
 
 /** Configuration for a human-driven mode: local PvP or human-vs-AI. */
 export type HumanOptions<Providers extends readonly AIProvider[] = readonly []> =
@@ -190,4 +219,4 @@ export type HumanOptions<Providers extends readonly AIProvider[] = readonly []> 
 
 /** Mode-specific game configuration accepted by the TicTacToe constructor. */
 export type TicTacToeOptions<Providers extends readonly AIProvider[] = readonly []> =
-  | PvpOptions<Providers> | SinglePlayerOptions<Providers> | AivsAiOptions<Providers>;
+  | PvpOptions<Providers> | SinglePlayerOptions<Providers> | AivsAiOptions<Providers> | RemoteOptions<Providers>;

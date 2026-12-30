@@ -67,13 +67,13 @@ export class SessionClock {
 
   /**
    * Time spent in the current turn so far, or null when timing is off. A human
-   * turn counts from the previous move or the game start, an AI turn from the
+   * turn, local or remote, counts from the previous move or the game start, an AI turn from the
    * start of its calculation. Other phases, and ai-thinking before the request
    * starts, report 0.
    */
   turnElapsed(phase: SessionSnapshot["phase"]): number | null {
     if (this._current === null) return null;
-    if (phase === "human-turn") {
+    if (phase === "human-turn" || phase === "remote-turn") {
       return this._startedAt === null ? 0 : this._now() - this._lastMoveAt;
     }
     if (phase === "ai-thinking" && this._request !== null) {

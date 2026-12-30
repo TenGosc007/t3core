@@ -86,7 +86,7 @@ test("the summary counts every move but only the symbols left on the board", asy
 test.each(["vanishing-3x3", "vanishing-5x5", "vanishing-7x7"] as const)("%s runs AI against AI to a result", async (variant) => {
   const { aiEngines, modes } = TicTacToe.getCapabilities({ variant });
   expect(aiEngines.map(({ id }) => id)).toEqual(["alphabeta", "mcts", "random"]);
-  expect(modes).toEqual(["pvp", "singleplayer", "aivsai"]);
+  expect(modes).toEqual(["pvp", "singleplayer", "aivsai", "remote"]);
   const game = new TicTacToe({
     mode: "aivsai", variant,
     aiPlayers: [{ engine: "alphabeta", difficulty: "hard", seed: 1 }, { engine: "random", seed: 2 }],

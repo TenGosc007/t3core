@@ -1,6 +1,7 @@
 import type {
   ActionAborted,
   ActionError,
+  ActionRejected,
   ActionSuccess,
   ForfeitResult,
   OperationResult,
@@ -57,7 +58,8 @@ const DEFAULT_SETTINGS: GameSettings = Object.freeze({ undo: true, pause: true, 
 /** AI seats of a mode when the caller does not describe them. */
 function defaultPlayers(identity: SessionIdentity): GamePlayers {
   switch (identity.mode) {
-    case "pvp": return Object.freeze({ O: null, X: null });
+    case "pvp":
+    case "remote": return Object.freeze({ O: null, X: null });
     case "aivsai": return Object.freeze({ O: EXTERNAL_PLAYER, X: EXTERNAL_PLAYER });
     case "singleplayer":
       return Object.freeze(identity.humanSymbol === "O" ? { O: null, X: EXTERNAL_PLAYER } : { O: EXTERNAL_PLAYER, X: null });
@@ -255,16 +257,19 @@ export abstract class BaseSession {
     return this;
   }
 
-  protected get _readyPhase(): "human-turn" | "ai-ready" {
-    return this._identity.mode === "aivsai" ? "ai-ready" : "human-turn";
+  /** The phase of a running position that waits for its next move. */
+  protected get _readyPhase(): "human-turn" | "remote-turn" | "ai-ready" {
+    if (this._identity.mode === "aivsai") return "ai-ready";
+    const { localSymbol } = this._identity;
+    return localSymbol === null || localSymbol === this._game.currentPlayer ? "human-turn" : "remote-turn";
   }
 
   protected async _startSession(): Promise<StartResult> {
     if (this._delivering && this._superseded(await this._afterDelivery())) return { status: "aborted" };
     const refusal = this._availability();
     if (refusal) return { status: "rejected", reason: refusal };
-    if (this.snapshot.board === this._game.board &&
-        (this.snapshot.phase === "human-turn" || this.snapshot.phase === "finished")) {
+    const { board, phase } = this.snapshot;
+    if (board === this._game.board && (phase === "human-turn" || phase === "remote-turn" || phase === "finished")) {
       return { status: "success", value: undefined };
     }
     this._clock.startGame();
@@ -307,8 +312,16 @@ export abstract class BaseSession {
       // The AI owns the turn even while a cancellation has released the lock
       // and abort listeners run before the paused snapshot is published.
       case "ai-thinking": return { status: "rejected", reason: "busy" };
+      case "remote-turn": return { status: "rejected", reason: "wrong_turn" };
       default: break;
     }
+    return this._moveRefusal(index);
+  }
+
+  /** Why the rules refuse a move of the current player, or null for a legal one. */
+  protected _moveRefusal(
+    index: number,
+  ): ActionRejected<"game_finished" | "illegal_move" | "invalid_index" | "already_selected"> | null {
     // Validate before claiming an operation, so a rejected move from a callback
     // cannot supersede the operation that is still delivering its events.
     const status = this._game.validateMove(index);

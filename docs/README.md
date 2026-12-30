@@ -18,6 +18,7 @@ implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7, Gomoku 
 
 ## Building an application
 
+- [Play over a network](play-over-a-network.md): the remote mode, received moves, reconnecting and ending a game on both sides.
 - [Render a game](render-a-game.md): snapshots, the board, phases, events and the AI-thinking indicator.
 - [Control a game](control-a-game.md): stop, restart, undo, forfeits, agreed draws, saved games, move history and concurrency.
 - [Handle results and errors](handle-results-and-errors.md): action results, AI failures and configuration errors.
@@ -30,7 +31,7 @@ implemented: classic 3×3, four in a row on 5×5, five in a row on 7×7, Gomoku 
 
 ## Upgrading
 
-- [Migrating to 5.0](v5-migration.md): from 4.x, for the `reason` of a win or draw, wins without a line and version 2 of game summaries.
+- [Migrating to 5.0](v5-migration.md): from 4.x, for the `reason` of a win or draw, wins without a line, the remote mode, `localSymbol` and version 2 of game summaries.
 - [Migrating to 4.0](v4-migration.md): from 3.x, for the new variant IDs and boards, the `smallBoards` and `markLimit` fields, the new snapshot fields, `removed` in the `move` event and custom AI providers.
 - [Migrating to 3.0](v3-migration.md): from 2.x, for the new variant IDs and boards, the `drawRule` field, the `disabled` refusal, the new snapshot fields and the option unions.
 - [Migrating to 2.0](v2-migration.md): from the 1.x `Game` class, and from 2.0.0 prereleases.

@@ -61,7 +61,7 @@ the human is to move. Build history controls from `undoTargets` and `movesCount`
 
 ## `stop()`, `undo()` or `undoTo()` is refused with `disabled`
 
-The game was created with `pause: false` or `undo: false`, for example because
+The game is remote, or was created with `pause: false` or `undo: false`, for example because
 it measures time with `timing: true`. These options are fixed for the game;
 create a new game to change them. A component that calls `stop()` when it is
 hidden leaves such a game running. See
@@ -73,6 +73,17 @@ A timed game cannot start from saved moves, because the time spent on them is
 unknown and its result would be wrong. Resume the game without `timing`, or
 start a new timed one. See
 [Save and resume a game](control-a-game.md#save-and-resume-a-game).
+
+## `playMove()` is refused with `wrong_turn`
+
+The game is in `remote` mode and the opponent is to move. Enable input only while
+`snapshot.canPlay` is true, and pass the opponent's moves to `receiveMove()`.
+
+## `receiveMove()` is refused with `move_gap` or `move_conflict`
+
+The two sides no longer have the same moves: messages were lost, or one side
+resumed an older position. See
+[Reconnect and resynchronize](play-over-a-network.md#reconnect-and-resynchronize).
 
 ## A win has no winning line
 

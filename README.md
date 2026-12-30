@@ -12,8 +12,8 @@ a game, publishes its state and runs human and AI turns.
 
 ## Key features
 
-- **Three modes**: local PvP, human vs AI, and AI vs AI move by move or as
-  paced autoplay.
+- **Four modes**: local PvP, human vs AI, AI vs AI move by move or as
+  paced autoplay, and remote play over your own network connection.
 - **Eight variants**: classic 3×3, four in a row on 5×5, five in a row on 7×7,
   Gomoku on 15×15 and Ultimate Tic Tac Toe on 9×9, which end in a draw as soon as nobody can
   win any more, and vanishing symbols on 3×3, 5×5 and 7×7, where a player's
@@ -40,6 +40,7 @@ a game, publishes its state and runs human and AI turns.
 - [Documentation index](https://github.com/TenGosc007/t3core/blob/main/docs/README.md): all guides and references.
 - [Getting started](https://github.com/TenGosc007/t3core/blob/main/docs/getting-started.md): install, create a game, render it and play.
 - [Play in each mode](https://github.com/TenGosc007/t3core/blob/main/docs/game-modes.md): PvP, human vs AI and AI vs AI.
+- [Play over a network](https://github.com/TenGosc007/t3core/blob/main/docs/play-over-a-network.md): two players on two devices.
 - [Configure the AI](https://github.com/TenGosc007/t3core/blob/main/docs/configure-the-ai.md): difficulty presets, custom search and seeds.
 - [Use the Rust engine](https://github.com/TenGosc007/t3core/blob/main/docs/rust-engines.md): the WebAssembly engine of `t3core/rust`.
 - [Build a setup screen](https://github.com/TenGosc007/t3core/blob/main/docs/build-a-setup-screen.md): list modes, variants and AI options.
@@ -90,6 +91,7 @@ Refusals and AI failures come back as results, not exceptions; see
 ```js
 const pvp = new TicTacToe({ mode: 'pvp' }); // start(), then playMove() for each player
 const demo = new TicTacToe({ mode: 'aivsai' }); // step() for one move, run() to the end
+const online = new TicTacToe({ mode: 'remote', localSymbol: 'O' }); // plus receiveMove() for the opponent
 ```
 
 Continue with [Getting started](https://github.com/TenGosc007/t3core/blob/main/docs/getting-started.md) for the full walkthrough.

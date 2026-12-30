@@ -1,5 +1,6 @@
-import type { TicTacToeOptions } from "./options";
+import type { AivsAiOptions, SinglePlayerOptions, TicTacToeOptions } from "./options";
 import type { AIProvider, AIStrategy } from "@/ai/providers/types";
+import type { GameSettings } from "@/sessions/state/types";
 
 import { disposeStrategies } from "@/ai/providers/disposeStrategies";
 import { ProviderMoveStrategy } from "@/ai/providers/ProviderMoveStrategy";
@@ -8,13 +9,17 @@ import { Game } from "@/game/Game";
 import { checkMoves } from "@/game/replayBoard";
 import { AIGame } from "@/sessions/AIGame";
 import { PvPGame } from "@/sessions/PvPGame";
+import { RemoteGame } from "@/sessions/RemoteGame";
 import { reportUncaught } from "@/sessions/reportUncaught";
 import { SinglePlayerGame } from "@/sessions/SinglePlayerGame";
 
 import { ProviderCatalog } from "./catalog/ProviderCatalog";
 import { resolveSettings, validateOptions } from "./validateOptions";
 
-export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): PvPGame | SinglePlayerGame | AIGame {
+/** The session of each mode. */
+export type FacadeSession = PvPGame | SinglePlayerGame | AIGame | RemoteGame;
+
+export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): FacadeSession {
   validateOptions(options);
   const settings = resolveSettings(options);
   const catalog = new ProviderCatalog(options.variant, options.aiProviders);
@@ -23,10 +28,18 @@ export function buildSession(options: TicTacToeOptions<readonly AIProvider[]>): 
   if (options.initialMoves !== undefined) {
     for (const { position } of checkMoves(game.variant, options.initialMoves)) game.savePlayerMove(position);
   }
-  if (options.mode === "pvp") {
-    return new PvPGame({ game, settings, players: Object.freeze({ O: null, X: null }) });
+  switch (options.mode) {
+    case "pvp": return new PvPGame({ game, settings, players: Object.freeze({ O: null, X: null }) });
+    case "remote": return new RemoteGame({ game, settings, localSymbol: options.localSymbol });
+    default: return buildAISession(options, { game, settings, catalog });
   }
+}
 
+/** Creates the AI players of a mode, and disposes of them when a later step fails. */
+function buildAISession(
+  options: SinglePlayerOptions<readonly AIProvider[]> | AivsAiOptions<readonly AIProvider[]>,
+  { game, settings, catalog }: { game: Game; settings: GameSettings; catalog: ProviderCatalog },
+): SinglePlayerGame | AIGame {
   const players = options.mode === "singleplayer"
     ? [catalog.prepare(options.ai)]
     : (options.aiPlayers ?? [{}, {}]).map((player) => catalog.prepare(player));

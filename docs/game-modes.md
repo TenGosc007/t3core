@@ -1,15 +1,17 @@
 # Play in each mode
 
-t3core has three modes. Each instance exposes only the actions of its mode,
+t3core has four modes. Each instance exposes only the actions of its mode,
 at runtime and in TypeScript: human-driven games have `start()`,
 `playMove()` and [`forfeit()`](control-a-game.md#end-a-game-early)
-(PvP also `agreeDraw()`), AI-vs-AI games have `step()` and `run()`.
+(PvP also `agreeDraw()`), AI-vs-AI games have `step()` and `run()`. Remote games
+add `receiveMove()` and have no `restart()`.
 
 | Mode | Players | Entry points | After restart |
 | --- | --- | --- | --- |
 | `pvp` | Two humans on one device | `start()`, then `playMove(index)` | Human turn |
 | `singleplayer` | One human against one AI | `start()`, then `playMove(index)` | Starts automatically, including an AI opening |
 | `aivsai` | Two AI players | `step()` or `run()` | `ai-ready`; call `step()` or `run()` again |
+| `remote` | Two humans on two devices ([guide](play-over-a-network.md)) | `start()`, then `playMove(index)` and `receiveMove(index, moveNumber)` | Not available; create a new game |
 
 Symbols are always `O` and `X`, and `O` always opens the game.
 
@@ -270,5 +272,6 @@ see [Build a setup screen](build-a-setup-screen.md).
 
 ## Next steps
 
+- [Play over a network](play-over-a-network.md): the remote mode.
 - [Configure the AI](configure-the-ai.md).
 - [Control a game](control-a-game.md): stop, restart, undo and history.
