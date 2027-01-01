@@ -400,45 +400,45 @@
     "@eslint/core" "^1.2.1"
     levn "^0.4.1"
 
-"@fallow-cli/darwin-arm64@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/darwin-arm64/-/darwin-arm64-3.58.0.tgz#4d7df2cc8cee1728f8477bafe8e96977d935ba65"
-  integrity sha512-a4HKoPGBUKqrLRLeUUR7SErPDVk01V7FMobn/q4MMEZ262p2t3PBkXKHb2gFWxBs0T5Y0emUvLBhep3rR0xXEA==
+"@fallow-cli/darwin-arm64@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/darwin-arm64/-/darwin-arm64-3.59.1.tgz#5e711765cf3fb8b99a6b575dab90db2f9b28bad6"
+  integrity sha512-LZQbKcyifqFCsJQztkI4YVZ5ULl7d/UcuEpBIZTWMbrhimHiN0H0yrX+sKN6gdeD7yN6v+ZC/GKb4UjjiIV/PA==
 
-"@fallow-cli/darwin-x64@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/darwin-x64/-/darwin-x64-3.58.0.tgz#38e444b99e3e4cb8a20c9fbbc5b37776a65fbc21"
-  integrity sha512-u7JYUVDeM1OKlS2jCgbQNUWqmRNehhB+Q7zuzeVG6S20eKV1WST1JXa7LoKk3NMXpW/NA9B6P2dbyqBVMG7Vdw==
+"@fallow-cli/darwin-x64@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/darwin-x64/-/darwin-x64-3.59.1.tgz#338e786727e15b8b5cc793c3b714bb0b1b0c42f3"
+  integrity sha512-62YDH9gKfIXfwwl0T4VhBRZAjL3MuRI1xbLRPHDNdFddCbFQ+6vdvyMwWdNSYzqi/8pwl8DEQKK8qNmfPzYYUA==
 
-"@fallow-cli/linux-arm64-gnu@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-arm64-gnu/-/linux-arm64-gnu-3.58.0.tgz#68e880e373a5ebc44ee5308815b3851d609b84ba"
-  integrity sha512-X1VuT/drnasRbvXcASI64zViGSUw0OW8XqZHh/v8dAlRicGLkGRYXZHyD7wXCw7grIGVSiiwV4Gyagq9Y8DYvw==
+"@fallow-cli/linux-arm64-gnu@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-arm64-gnu/-/linux-arm64-gnu-3.59.1.tgz#6742fca11dab8a8536f63884ba9963331c376a6a"
+  integrity sha512-p/HcdnoYCSxPZ9JAQRsiOoy/txHGpTEoAo+M6QM03zTS7hO7BDJCdtNaoO7oOvDFZpHGHRvQP7gNQiRBLa5cCQ==
 
-"@fallow-cli/linux-arm64-musl@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-arm64-musl/-/linux-arm64-musl-3.58.0.tgz#af6fb90b29b86388899362ff31597d29f0a11fdf"
-  integrity sha512-coZ8peMUC0GTzJOdd71wCjw5hxrBnK6wxjYRg7Dr+VVgZ5Mr6MJEuPjp/P1RRVyaNCl1qEiiUpru1eK5bqs5hQ==
+"@fallow-cli/linux-arm64-musl@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-arm64-musl/-/linux-arm64-musl-3.59.1.tgz#dfd04e3c644a33b327ebf3f03e7d0c04571ae10e"
+  integrity sha512-RnjSQJm2uOcLIfy1cH8B6kRnf7iueJpNyCuQgjuzEMX2ehBaXDvAoqT9OpcJFztku1KZdnHeJiYa9QXYbSko3Q==
 
-"@fallow-cli/linux-x64-gnu@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-x64-gnu/-/linux-x64-gnu-3.58.0.tgz#943c94c8d681d8589c09e24c463f2be36392fd61"
-  integrity sha512-Wq5KetzYIIx3ssZmZ9VzUJloqSi7ZXY1hu30rYtU3shi6CJqOCU7o2d4Uj89Vz/F5FEcXckjQXt3lrpjEbE68w==
+"@fallow-cli/linux-x64-gnu@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-x64-gnu/-/linux-x64-gnu-3.59.1.tgz#2b2b43a171f3d89c709a68c767dba7980e30f7ae"
+  integrity sha512-73xaHjo9J0nOGQZUqLiGhxmdFkpLMF5o/m4aVIUjo3Uz9uevvrT+GGBOKLhUVoTYQPKPLxwaTGuO+INnyLJLjA==
 
-"@fallow-cli/linux-x64-musl@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-x64-musl/-/linux-x64-musl-3.58.0.tgz#26b2a9a07ca6b5e766fe700d0e37166ef6f9fdac"
-  integrity sha512-oHaQKrdU8PRLbWt/Z1G4tJ3vGALWiUu/JpfOBng96Ixg+AXDstCXCf2sk1KMXlIf/O7fDrY94UitlrzAN6TdJg==
+"@fallow-cli/linux-x64-musl@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/linux-x64-musl/-/linux-x64-musl-3.59.1.tgz#81d727b4737d602401363274f7fe88c6ec8883d2"
+  integrity sha512-rESp6aD+N//npfYPwHf2hs5M5rO/lWVzXP8/pNfLzrjxn/PNGFUJ1J7BwjbmUBCfSevx71xQXkvvu+ruA9A4Yw==
 
-"@fallow-cli/win32-arm64-msvc@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/win32-arm64-msvc/-/win32-arm64-msvc-3.58.0.tgz#f77b5a3e044170c4ab2b496624a75cfe3f5ca39b"
-  integrity sha512-W4GGmhq+aXGOHHWXrU+Ytamhm9mL20ZunA/G1R4Pa9agXnE12ZjP3eZ9scDoppHwnaFNVd7qqUInyEOH38llIA==
+"@fallow-cli/win32-arm64-msvc@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/win32-arm64-msvc/-/win32-arm64-msvc-3.59.1.tgz#0d5fc4e6349d193526b30871e7ba883e9150434d"
+  integrity sha512-BNqkmMZMs/Kvqex11rLG1z3nZHzYnf4fMUbazXder65eYjwnnfOKyIUhF1nEcXkiY1UMhoGUBM60J3SIDjIvfg==
 
-"@fallow-cli/win32-x64-msvc@3.58.0":
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/@fallow-cli/win32-x64-msvc/-/win32-x64-msvc-3.58.0.tgz#9330a0e0dfa9155dfdbc4e9b40a2c942839c18e9"
-  integrity sha512-64mR7/+5R+wwhBj8ddVvIBXGFzXvH8bY558YxW1eVF1ISRLiqqBbkdw4oCJMpwYi0b+HaN9hBGoUHKLSxCKanA==
+"@fallow-cli/win32-x64-msvc@3.59.1":
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/@fallow-cli/win32-x64-msvc/-/win32-x64-msvc-3.59.1.tgz#b1657215d772589076f8c8a17db267f37860bc64"
+  integrity sha512-F+ZPl1wdSDRx2kRnTi+0U0jwUHDihmeITSfmhQzczpqB8XD2K8iZhaMaLXm4B76MQyUmxsiBKv7nMwhjZhphVw==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"
@@ -2000,9 +2000,9 @@ eslint-import-resolver-typescript@^4.4.4:
     unrs-resolver "^1.13.0"
 
 eslint-plugin-import-x@^4.16.2:
-  version "4.20.2"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.20.2.tgz#9c2d55307397927508628021691c1118c33ab8d1"
-  integrity sha512-l0GUt3ZsTJTl+/hyjLDgvqTUbdGhVg2TYfjUvqXEIItxQAh7bF4/2359Y14XLGnV+Hno47VwWXEZ/QSbvj9+VA==
+  version "4.20.5"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.20.5.tgz#fc233cc34630876b14c997659c8ffdfc213899a8"
+  integrity sha512-XdXiy7Lxh+K5wy4rWIIrZ+sGWI/fdwxCmc2qg67MiHCd+J3lRWZX/UuZBCHHCN1+lvqInMmmhCYobmWl+4hqtw==
   dependencies:
     cjs-module-lexer "^2.2.1"
     comment-parser "^1.4.1"
@@ -2136,21 +2136,21 @@ exsolve@^1.0.8, exsolve@^1.1.3:
   resolved "https://registry.yarnpkg.com/exsolve/-/exsolve-1.2.0.tgz#b04645ff58c203984e2f06fd19d2551c914c78ca"
   integrity sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==
 
-fallow@3.58.0:
-  version "3.58.0"
-  resolved "https://registry.yarnpkg.com/fallow/-/fallow-3.58.0.tgz#6d9d752b4c895a281133db9f2d6478cd35f7eac0"
-  integrity sha512-vj1MjBVLC1wq2BYsxTMTV48JSvhgeWg7/0G9mk62YM3gXYquqXIm6kXiRFucKDhbA0bIMDN9iN8IK20Sj2zxlQ==
+fallow@3.59.1:
+  version "3.59.1"
+  resolved "https://registry.yarnpkg.com/fallow/-/fallow-3.59.1.tgz#5db5adde9e61334fc6b6cea69e1caba46d5f6ae8"
+  integrity sha512-po48Xrru/meG1jZFNlvGBYrB4pSbcgSo07cLX1UgyGWW3OM3UoyVVgjRBBiCHMKnc+eKCSmhUYkGJC6JHOcn8Q==
   dependencies:
     detect-libc "2.1.2"
   optionalDependencies:
-    "@fallow-cli/darwin-arm64" "3.58.0"
-    "@fallow-cli/darwin-x64" "3.58.0"
-    "@fallow-cli/linux-arm64-gnu" "3.58.0"
-    "@fallow-cli/linux-arm64-musl" "3.58.0"
-    "@fallow-cli/linux-x64-gnu" "3.58.0"
-    "@fallow-cli/linux-x64-musl" "3.58.0"
-    "@fallow-cli/win32-arm64-msvc" "3.58.0"
-    "@fallow-cli/win32-x64-msvc" "3.58.0"
+    "@fallow-cli/darwin-arm64" "3.59.1"
+    "@fallow-cli/darwin-x64" "3.59.1"
+    "@fallow-cli/linux-arm64-gnu" "3.59.1"
+    "@fallow-cli/linux-arm64-musl" "3.59.1"
+    "@fallow-cli/linux-x64-gnu" "3.59.1"
+    "@fallow-cli/linux-x64-musl" "3.59.1"
+    "@fallow-cli/win32-arm64-msvc" "3.59.1"
+    "@fallow-cli/win32-x64-msvc" "3.59.1"
 
 fast-deep-equal@^3.1.1, fast-deep-equal@^3.1.3:
   version "3.1.3"
@@ -2307,9 +2307,9 @@ global-directory@^5.0.0:
     ini "6.0.0"
 
 globals@^17.6.0:
-  version "17.15.0"
-  resolved "https://registry.yarnpkg.com/globals/-/globals-17.15.0.tgz#7d310b41777bcaa28fd4dfe893d6cf0c9250ca49"
-  integrity sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==
+  version "17.15.1"
+  resolved "https://registry.yarnpkg.com/globals/-/globals-17.15.1.tgz#3499d63c794f56c0cc0b90470fa578306d1e40b3"
+  integrity sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==
 
 hashery@^1.4.0, hashery@^1.5.1:
   version "1.5.1"
@@ -3153,9 +3153,9 @@ readdirp@^5.0.0:
   integrity sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==
 
 release-it@^21.1.2:
-  version "21.2.0"
-  resolved "https://registry.yarnpkg.com/release-it/-/release-it-21.2.0.tgz#d86433b0b3d5e873ae91deb8d34ae3065cb0b70b"
-  integrity sha512-3VQ4bfHm89eG1dFtlfITE065w2VXysJ7dtMaYvrghV91nG+blpDHWSLx+lcAbY0eQ1pVwy9hRtbShNWhbTv4ow==
+  version "21.3.0"
+  resolved "https://registry.yarnpkg.com/release-it/-/release-it-21.3.0.tgz#f7ada78e5e925f29bbaeb1a5644776593664f479"
+  integrity sha512-VxZgLND3X79Hdwpf7IOayKJJO7QYEAcxdFoi3cLeG5x3gLSf6V/wh8XGmg3TQp0eBsBI94uwNmp46svSHFl52g==
   dependencies:
     "@inquirer/prompts" "8.8.2"
     "@octokit/rest" "22.0.1"
